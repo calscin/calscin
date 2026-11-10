@@ -41,3 +41,5 @@ token_kinds_ty!(
     Percent <"%"> ['%'],
     Equal <"="> ['='],
 );
+
+pub(crate) use parse_token_kind;

@@ -11,6 +11,17 @@ macro_rules! token_kinds_ty {
                 $entry $(($val))?
             ),*
         }
+
+        macro_rules! parse_token_kind {
+            ($raw_val: tt => $doIfNot: block) => {
+                match $raw_val {
+                    $(
+                        $($parsing => crate::tokens::TokenKind::$entry,)?
+                    )*,
+                    _ => $doIfNot
+                }
+            };
+        }
     };
 
     (@doc repr $entry:ident <$repr: literal>) => {
