@@ -1,0 +1,33 @@
+//!
+//! Internal macros used to generate types such as enums for token types and more.
+//!
+
+macro_rules! token_kinds_ty {
+    ($($entry:ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty])?),* $(,)?) => {
+        pub enum TokenKind {
+            $(
+                #[doc = token_kinds_ty!(@doc repr $entry $(<$repr>)? )]
+                #[doc = token_kinds_ty!(@doc parse $entry $([$parsing])? )]
+                $entry $(($val))?
+            ),*
+        }
+    };
+
+    (@doc repr $entry:ident <$repr: literal>) => {
+        concat!("Display: `", $repr, "`")
+    };
+
+    (@doc parse $entry:ident [$parsing:literal]) => {
+        concat!("Parsed: `", $parsing, "`")
+    };
+
+    (@doc repr $entry:ident) => {
+        "Display: None"
+    };
+
+    (@doc parse $entry:ident) => {
+        "Parse: None"
+    };
+}
+
+pub(crate) use token_kinds_ty;
