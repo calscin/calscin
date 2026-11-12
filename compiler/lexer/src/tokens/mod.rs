@@ -2,9 +2,11 @@
 //! Definitions for tokens within the lexer. Tokens represent small pieces of code.
 //!
 
+pub mod idents;
 pub mod lits;
 
 use crate::macros::token_kinds_ty;
+use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
 
 #[derive(Debug)]
@@ -17,7 +19,8 @@ pub struct Token<'file> {
 token_kinds_ty!(
     EOF,
 
-    Literal => [Literal<'a>],
+    Literal => [Literal<'file>],
+    Ident => [Ident<'file>],
     Identifier,
 
     SemiColon <";"> [';'],
