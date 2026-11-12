@@ -9,7 +9,10 @@ pub enum Literal<'file_content> {
     /// Represents values such as `1234`.
     Integer {
         /// The actual value of the literal
-        value: i128,
+        value: u128,
+
+        /// The positivity of the value.
+        positive: bool,
 
         /// The format the literal was parsed with.
         parsed_format: NumberLiteralFormat,
@@ -17,7 +20,19 @@ pub enum Literal<'file_content> {
 
     /// The floating / float literal.
     /// Represents values such as `12.34`.
-    Floating(f64),
+    Floating {
+        /// The numerator part of the fraction
+        numerator: u128,
+
+        /// The denominator part of the fraction
+        denominator: u128,
+
+        /// The positivity of the value.
+        positive: bool,
+
+        /// The format the literal was parsed with.
+        parsed_format: NumberLiteralFormat,
+    },
 
     /// The boolean literal.
     /// Represents the values like `true` and `false`.
@@ -41,4 +56,15 @@ pub enum NumberLiteralFormat {
     Decimal,
     Hexadecimal,
     Binary,
+}
+
+impl NumberLiteralFormat {
+    #[inline]
+    pub const fn get_radix(&self) -> u32 {
+        match self {
+            Self::Binary => 2,
+            Self::Decimal => 10,
+            Self::Hexadecimal => 16,
+        }
+    }
 }

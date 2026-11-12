@@ -2,6 +2,7 @@ use std::str::Chars;
 
 use crate::{
     iterator::char::LexerCharReader,
+    parses::num::parse_number,
     tokens::{Token, TokenKind, parse_token_kind},
 };
 
@@ -60,6 +61,18 @@ impl<'contents> LexerTokenIterator<'contents> {
         if let Some(token_kind) = parse_token_kind!(peek_result) {
             let tok = self.char_it.create_tok(token_kind);
             self.char_it.skip();
+
+            return Some(tok);
+        }
+
+        if peek_result.is_ascii_digit()
+            || (peek_result == '-'
+                && self
+                    .char_it
+                    .peek_n(1)
+                    .is_some_and(|inner| inner.is_ascii_digit()))
+        {
+            let tok = parse_number(&mut self.char_it);
 
             return Some(tok);
         }

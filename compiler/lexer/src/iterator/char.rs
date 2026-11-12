@@ -67,6 +67,12 @@ impl<'contents> LexerCharReader<'contents> {
         let _ = self.contents.inner.next();
     }
 
+    pub fn skip_n(&mut self, n: usize) {
+        for _ in 0..n {
+            let _ = self.contents.inner.next();
+        }
+    }
+
     pub fn peek_opt(&mut self) -> Option<char> {
         if !self.can_read() {
             None
@@ -79,6 +85,10 @@ impl<'contents> LexerCharReader<'contents> {
 
     pub fn peek(&mut self) -> char {
         unsafe { self.contents.peek().unwrap_unchecked() } // self.can_read checks for readability
+    }
+
+    pub fn peek_n(&mut self, n: usize) -> Option<char> {
+        self.contents.peek_n(n)
     }
 
     pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
