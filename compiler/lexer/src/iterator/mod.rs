@@ -20,13 +20,13 @@ impl<'contents> LexerTokenIterator<'contents> {
         }
     }
 
-    pub fn peek_token_opt(&self) -> Option<Token> {
+    pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
         let mut cloned = self.clone();
 
         cloned.read_token_opt()
     }
 
-    pub fn peek_token_opt_n(&self, n: usize) -> Option<Token> {
+    pub fn peek_token_opt_n(&self, n: usize) -> Option<Token<'contents>> {
         let mut cloned = self.clone();
 
         for _ in 0..n {
@@ -40,7 +40,7 @@ impl<'contents> LexerTokenIterator<'contents> {
         cloned.read_token_opt()
     }
 
-    pub fn read_token_opt(&mut self) -> Option<Token> {
+    pub fn read_token_opt(&mut self) -> Option<Token<'contents>> {
         if !self.char_it.can_read() {
             return None;
         }
@@ -69,10 +69,10 @@ impl<'contents> LexerTokenIterator<'contents> {
 }
 
 impl<'contents> Iterator for LexerTokenIterator<'contents> {
-    type Item = Token;
+    type Item = Token<'contents>;
 
     #[inline]
-    fn next(&mut self) -> Option<Token> {
+    fn next(&mut self) -> Option<Token<'contents>> {
         self.read_token_opt()
     }
 }

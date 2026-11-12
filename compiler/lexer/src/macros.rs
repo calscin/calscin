@@ -5,7 +5,7 @@
 macro_rules! token_kinds_ty {
     ($($entry:ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty])?),* $(,)?) => {
         #[derive(PartialEq, Debug)]
-        pub enum TokenKind {
+        pub enum TokenKind<'a> {
             $(
                 #[doc = token_kinds_ty!(@doc repr $entry $(<$repr>)? )]
                 #[doc = token_kinds_ty!(@doc parse $entry $([$parsing])? )]

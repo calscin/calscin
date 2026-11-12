@@ -5,10 +5,11 @@
 pub mod lits;
 
 use crate::macros::token_kinds_ty;
+use crate::tokens::lits::Literal;
 
 #[derive(Debug)]
-pub struct Token {
-    pub kind: TokenKind,
+pub struct Token<'file> {
+    pub kind: TokenKind<'file>,
 
     pub has_space_previously: bool,
 }
@@ -16,7 +17,7 @@ pub struct Token {
 token_kinds_ty!(
     EOF,
 
-    Literal,
+    Literal => [Literal<'a>],
     Identifier,
 
     SemiColon <";"> [';'],
@@ -51,8 +52,8 @@ token_kinds_ty!(
     Equal <"="> ['='],
 );
 
-impl Token {
-    pub fn new(kind: TokenKind, has_space_previously: bool) -> Self {
+impl<'file> Token<'file> {
+    pub fn new(kind: TokenKind<'file>, has_space_previously: bool) -> Self {
         Self {
             kind,
             has_space_previously,

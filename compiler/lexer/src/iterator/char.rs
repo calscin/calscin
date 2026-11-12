@@ -81,7 +81,7 @@ impl<'contents> LexerCharReader<'contents> {
         unsafe { self.contents.peek().unwrap_unchecked() } // self.can_read checks for readability
     }
 
-    pub fn create_tok(&self, kind: TokenKind) -> Token {
+    pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
         Token::new(kind, self.has_previously_space(self.tracked_pos))
     }
 }
