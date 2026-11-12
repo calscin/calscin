@@ -2,6 +2,8 @@
 //! Definitions for tokens within the lexer. Tokens represent small pieces of code.
 //!
 
+pub mod lits;
+
 use crate::macros::token_kinds_ty;
 
 #[derive(Debug)]
