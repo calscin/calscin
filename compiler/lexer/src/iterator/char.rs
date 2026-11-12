@@ -1,6 +1,9 @@
 use std::str::Chars;
 
-use crate::utils::PeekableChars;
+use crate::{
+    tokens::{Token, TokenKind},
+    utils::PeekableChars,
+};
 
 pub struct LexerCharReader<'contents> {
     tracked_pos: usize,
@@ -23,6 +26,11 @@ impl<'contents> LexerCharReader<'contents> {
 
     pub fn can_read_n(&mut self, n: usize) -> bool {
         self.contents.peek_n(n).is_some()
+    }
+
+    #[inline]
+    pub const fn has_previously_space(&self, ind: usize) -> bool {
+        ind != 0 && self.last_spacing_pos == ind - 1
     }
 
     #[inline]
@@ -72,5 +80,15 @@ impl<'contents> LexerCharReader<'contents> {
         unsafe { self.contents.peek().unwrap_unchecked() } // self.can_read checks for readability
     }
 
-    const fn handle_special_char(&self, val: char) {}
+    pub fn create_tok(&self, kind: TokenKind) -> Token {
+        Token::new(kind, self.has_previously_space(self.tracked_pos))
+    }
+}
+
+impl<'a> LexerCharReader<'a> {
+    const fn handle_special_char(&mut self, val: char) {
+        if matches!(val, ' ' | '\n' | '\t') {
+            self.last_spacing_pos = self.tracked_pos;
+        }
+    }
 }

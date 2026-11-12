@@ -4,6 +4,13 @@
 
 use crate::macros::token_kinds_ty;
 
+#[derive(Debug)]
+pub struct Token {
+    pub kind: TokenKind,
+
+    pub has_space_previously: bool,
+}
+
 token_kinds_ty!(
     EOF,
 
@@ -41,5 +48,14 @@ token_kinds_ty!(
     Percent <"%"> ['%'],
     Equal <"="> ['='],
 );
+
+impl Token {
+    pub fn new(kind: TokenKind, has_space_previously: bool) -> Self {
+        Self {
+            kind,
+            has_space_previously,
+        }
+    }
+}
 
 pub(crate) use parse_token_kind;

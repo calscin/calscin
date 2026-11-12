@@ -4,6 +4,7 @@
 
 macro_rules! token_kinds_ty {
     ($($entry:ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty])?),* $(,)?) => {
+        #[derive(PartialEq, Debug)]
         pub enum TokenKind {
             $(
                 #[doc = token_kinds_ty!(@doc repr $entry $(<$repr>)? )]
@@ -13,12 +14,12 @@ macro_rules! token_kinds_ty {
         }
 
         macro_rules! parse_token_kind {
-            ($raw_val: tt => $doIfNot: block) => {
+            ($raw_val: tt) => {
                 match $raw_val {
                     $(
-                        $($parsing => crate::tokens::TokenKind::$entry,)?
-                    )*,
-                    _ => $doIfNot
+                        $($parsing => Some(crate::tokens::TokenKind::$entry),)?
+                    )*
+                    _ => None
                 }
             };
         }
