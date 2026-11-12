@@ -1,6 +1,7 @@
 use std::str::Chars;
 
 /// Allows [`Chars`] to be peekable by cloning cheap copies of the char iterator.
+#[derive(Clone)]
 #[repr(transparent)]
 pub struct PeekableChars<'a> {
     pub inner: Chars<'a>,

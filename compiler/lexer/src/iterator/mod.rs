@@ -7,6 +7,7 @@ use crate::{
 
 pub(crate) mod char;
 
+#[derive(Clone)]
 #[repr(transparent)]
 pub struct LexerTokenIterator<'contents> {
     char_it: LexerCharReader<'contents>,
@@ -18,12 +19,28 @@ impl<'contents> LexerTokenIterator<'contents> {
             char_it: LexerCharReader::new(char_it),
         }
     }
-}
 
-impl<'contents> Iterator for LexerTokenIterator<'contents> {
-    type Item = Token;
+    pub fn peek_token_opt(&self) -> Option<Token> {
+        let mut cloned = self.clone();
 
-    fn next(&mut self) -> Option<Token> {
+        cloned.read_token_opt()
+    }
+
+    pub fn peek_token_opt_n(&self, n: usize) -> Option<Token> {
+        let mut cloned = self.clone();
+
+        for _ in 0..n {
+            let opt = cloned.read_token_opt(); // Skip token
+
+            if opt.is_none() {
+                return None;
+            }
+        }
+
+        cloned.read_token_opt()
+    }
+
+    pub fn read_token_opt(&mut self) -> Option<Token> {
         if !self.char_it.can_read() {
             return None;
         }
@@ -47,6 +64,15 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             return Some(tok);
         }
 
-        panic!("Invalid token!");
+        panic!("Invalid token!")
+    }
+}
+
+impl<'contents> Iterator for LexerTokenIterator<'contents> {
+    type Item = Token;
+
+    #[inline]
+    fn next(&mut self) -> Option<Token> {
+        self.read_token_opt()
     }
 }

@@ -5,6 +5,7 @@ use crate::{
     utils::PeekableChars,
 };
 
+#[derive(Clone)]
 pub struct LexerCharReader<'contents> {
     tracked_pos: usize,
     last_spacing_pos: usize,
