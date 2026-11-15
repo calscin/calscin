@@ -1,2 +1,2 @@
 [workspace]
-members = ["compiler/lexer"]
+members = ["compiler/lexer", "compiler/utils"]

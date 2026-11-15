@@ -6,13 +6,13 @@ use crate::{
 };
 
 #[derive(Clone)]
-pub struct LexerCharReader<'contents> {
+pub struct LexerCharReader<'contents, const ESCAPE_CHARS: bool> {
     tracked_pos: usize,
     last_spacing_pos: usize,
     contents: PeekableChars<'contents>,
 }
 
-impl<'contents> LexerCharReader<'contents> {
+impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHARS> {
     pub fn new(chars: Chars<'contents>) -> Self {
         Self {
             tracked_pos: 0,
@@ -65,21 +65,53 @@ impl<'contents> LexerCharReader<'contents> {
 
     pub fn skip(&mut self) {
         let _ = self.contents.inner.next();
+        self.tracked_pos += 1;
     }
 
     pub fn skip_n(&mut self, n: usize) {
         for _ in 0..n {
             let _ = self.contents.inner.next();
         }
+
+        self.tracked_pos += n;
     }
 
     pub fn peek_opt(&mut self) -> Option<char> {
         if !self.can_read() {
             None
         } else {
-            let val = unsafe { self.contents.peek().unwrap_unchecked() }; // self.can_read checks for readability
+            let mut inner_iter = self.contents.clone();
 
-            Some(val)
+            let val = unsafe { inner_iter.inner.next().unwrap_unchecked() }; // self.can_read checks for readability
+
+            if const { ESCAPE_CHARS } {
+                let next_char = inner_iter.inner.next();
+
+                if val != '\\' || next_char.is_none() {
+                    return Some(val);
+                }
+
+                let next_char = unsafe { next_char.unwrap_unchecked() }; // Checked by val != '\\' || next_char.is_none()
+
+                let output = match next_char {
+                    '\\' | '\"' | '\'' => next_char,
+                    'n' => '\n',
+                    't' => '\t',
+                    'r' => '\r',
+                    '0' => '\0',
+                    _ => {
+                        self.skip();
+                        return Some(val);
+                    }
+                };
+
+                self.tracked_pos += 2;
+                self.contents = inner_iter;
+
+                Some(output)
+            } else {
+                Some(val)
+            }
         }
     }
 
@@ -96,7 +128,7 @@ impl<'contents> LexerCharReader<'contents> {
     }
 }
 
-impl<'a> LexerCharReader<'a> {
+impl<'a, const ESCAPE_CHARS: bool> LexerCharReader<'a, ESCAPE_CHARS> {
     const fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
             self.last_spacing_pos = self.tracked_pos;

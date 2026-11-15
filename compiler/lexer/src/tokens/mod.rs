@@ -64,4 +64,9 @@ impl<'file> Token<'file> {
     }
 }
 
+#[inline]
+pub const fn is_terminating_char(char: char) -> bool {
+    matches!(char, '\n' | '\0')
+}
+
 pub(crate) use parse_token_kind;
