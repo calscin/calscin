@@ -77,41 +77,37 @@ impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHAR
     }
 
     pub fn peek_opt(&mut self) -> Option<char> {
-        if !self.can_read() {
-            None
-        } else {
-            let mut inner_iter = self.contents.clone();
+        let mut inner_iter = self.contents.clone();
 
-            let val = unsafe { inner_iter.inner.next().unwrap_unchecked() }; // self.can_read checks for readability
+        let val = inner_iter.inner.next()?; // self.can_read checks for readability
 
-            if const { ESCAPE_CHARS } {
-                let next_char = inner_iter.inner.next();
+        if const { ESCAPE_CHARS } {
+            let next_char = inner_iter.inner.next();
 
-                if val != '\\' || next_char.is_none() {
+            if val != '\\' || next_char.is_none() {
+                return Some(val);
+            }
+
+            let next_char = unsafe { next_char.unwrap_unchecked() }; // Checked by val != '\\' || next_char.is_none()
+
+            let output = match next_char {
+                '\\' | '\"' | '\'' => next_char,
+                'n' => '\n',
+                't' => '\t',
+                'r' => '\r',
+                '0' => '\0',
+                _ => {
+                    self.skip();
                     return Some(val);
                 }
+            };
 
-                let next_char = unsafe { next_char.unwrap_unchecked() }; // Checked by val != '\\' || next_char.is_none()
+            self.tracked_pos += 2;
+            self.contents = inner_iter;
 
-                let output = match next_char {
-                    '\\' | '\"' | '\'' => next_char,
-                    'n' => '\n',
-                    't' => '\t',
-                    'r' => '\r',
-                    '0' => '\0',
-                    _ => {
-                        self.skip();
-                        return Some(val);
-                    }
-                };
-
-                self.tracked_pos += 2;
-                self.contents = inner_iter;
-
-                Some(output)
-            } else {
-                Some(val)
-            }
+            Some(output)
+        } else {
+            Some(val)
         }
     }
 
