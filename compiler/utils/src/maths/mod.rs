@@ -1,3 +1,6 @@
+//! # Math Utilities
+//! Utilities related to maths / numbers used within the compiler.
+
 pub fn gcd(mut a: u128, mut b: u128) -> u128 {
     match 0 {
         _ if a == 0 => return b,

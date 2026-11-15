@@ -2,9 +2,11 @@
 //! Parsing of complex elements within the lexer such as numbers and more.
 //!
 
+use utils::str::PeekableSizedChars;
+
 use crate::{
-    iterator::char::LexerCharReader,
-    tokens::{Token, is_terminating_char},
+    iterator::char::{EscapingCharReader, LexerCharReader},
+    tokens::{Token, TokenKind, is_terminating_char, lits::Literal},
 };
 
 pub mod num;
@@ -36,13 +38,45 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
 
     reader.skip(); // Skip the opening char
 
+    let content_iter = reader.clone().inner_iter();
+    let text_start_pos = reader.position();
+
+    let mut len = 0;
+
     while reader.can_read() {
         let peeked = reader.peek();
 
         if is_terminating_char(peeked) || peeked == delimiter_char {
             break;
         }
+
+        len += 1;
     }
 
-    todo!()
+    let mut content_iter = PeekableSizedChars::new(content_iter, len);
+
+    println!("{:?}", content_iter);
+
+    let lit: Literal<'contents>;
+
+    if const { CHAR_LITERAL } {
+        let (char, _) = content_iter
+            .read_escape_opt(true)
+            .expect("Not enough chars to finish character literal");
+
+        lit = Literal::Char(char)
+    } else {
+        lit = Literal::String(content_iter)
+    }
+
+    assert_eq!(
+        reader.read_opt(),
+        Some(delimiter_char),
+        "The text literal was not properly closed using the delimiter"
+    );
+
+    Token::new(
+        TokenKind::Literal(lit),
+        reader.has_previously_space(text_start_pos),
+    )
 }

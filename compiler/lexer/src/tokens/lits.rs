@@ -2,12 +2,14 @@
 //! Definitions related to literal tokens within the lexer.
 //!
 
+use utils::str::PeekableSizedChars;
+
 /// Represents a literal within the lexer. A literal is a "raw value" (like a number or more!)
 /// The [`Literal`] enum stores said value and some value related metadata (no token related metadata.)
 ///
 /// The lifetime `file_content` represents the lifetime of the initially read string from the file.
 /// This avoids copying the literal's content (for strings).
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 pub enum Literal<'file_content> {
     /// The integer literal.
     /// Represents values such as `1234`.
@@ -48,7 +50,7 @@ pub enum Literal<'file_content> {
 
     /// The string literal.
     /// Represents entire texts (multiple characters) literals such as (`"hello world"`).
-    String(&'file_content str),
+    String(PeekableSizedChars<'file_content>),
 }
 
 ///
@@ -100,5 +102,11 @@ impl NumberLiteralFormat {
             Self::Decimal => 10,
             Self::Hexadecimal => 16,
         }
+    }
+}
+
+impl<'str> PartialEq for Literal<'str> {
+    fn eq(&self, _: &Self) -> bool {
+        panic!("Equality amoungst literals is not supported.")
     }
 }

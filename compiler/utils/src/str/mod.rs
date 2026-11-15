@@ -1,0 +1,97 @@
+//! # String Utilities
+//! Utilities related to strings and text.
+
+use std::{
+    fmt::{Debug, Display},
+    str::Chars,
+};
+
+use crate::common_fmt;
+
+/// Allows [`Chars`] to be peekable by cloning cheap copies of the char iterator.
+#[derive(Clone)]
+#[must_use = "iterators must be used"]
+#[repr(transparent)]
+pub struct PeekableChars<'chars> {
+    pub inner: Chars<'chars>,
+}
+
+#[derive(Clone)]
+#[must_use = "iterators must be used"]
+pub struct PeekableSizedChars<'chars> {
+    pub inner: PeekableChars<'chars>,
+    pub elems_left: usize,
+}
+
+impl<'chars> PeekableChars<'chars> {
+    pub fn peek(&self) -> Option<char> {
+        let mut copy = self.inner.clone();
+        copy.next()
+    }
+
+    pub fn peek_n<const N: usize>(&self) -> Option<char> {
+        let mut copy = self.inner.clone();
+
+        for _ in 0..N {
+            if copy.next().is_none() {
+                return None;
+            }
+        }
+
+        copy.next()
+    }
+}
+
+impl<'chars> Iterator for PeekableChars<'chars> {
+    type Item = char;
+
+    fn next(&mut self) -> Option<char> {
+        self.inner.next()
+    }
+}
+
+impl<'chars> From<Chars<'chars>> for PeekableChars<'chars> {
+    fn from(value: Chars<'chars>) -> Self {
+        Self { inner: value }
+    }
+}
+
+impl<'chars> PeekableSizedChars<'chars> {
+    pub const fn new(inner: PeekableChars<'chars>, length: usize) -> Self {
+        Self {
+            inner,
+            elems_left: length,
+        }
+    }
+}
+
+impl<'chars> Iterator for PeekableSizedChars<'chars> {
+    type Item = char;
+
+    #[inline]
+    fn next(&mut self) -> Option<char> {
+        if self.elems_left == 0 {
+            return None;
+        }
+
+        self.elems_left -= 1;
+        self.inner.next()
+    }
+}
+
+impl<'chars> From<PeekableSizedChars<'chars>> for PeekableChars<'chars> {
+    #[inline]
+    fn from(value: PeekableSizedChars<'chars>) -> Self {
+        value.inner
+    }
+}
+
+common_fmt! {[PeekableSizedChars<'chars>] -> 'chars, f, self, {
+    let raw_str = self.inner.inner.as_str();
+
+    write!(f, "{}", &raw_str[..self.elems_left])
+}}
+
+common_fmt! {[PeekableChars<'chars>] -> 'chars, f, self, {
+  write!(f, "{}", self.inner.as_str())
+}}

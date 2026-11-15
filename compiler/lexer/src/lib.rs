@@ -27,9 +27,11 @@
 //! (such as [`peek_token_opt`](crate::iterator::LexerTokenIterator::peek_token_opt) for peeking).
 //!
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+#![cfg_attr(docsrs, feature(doc_notable_trait))]
+
 pub mod parses;
 pub mod tokens;
 
 pub mod iterator;
 pub(crate) mod macros;
-pub(crate) mod utils;
