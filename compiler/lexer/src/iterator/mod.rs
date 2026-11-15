@@ -1,3 +1,9 @@
+//!
+//! Definition for iterators used within the lexer to compute tokens and other token-related elements.
+//! The lexer uses iterators to compute tokens since collecting them within structs such as a `Vec` would introduce
+//! potentially unneeded overhead.
+//!
+
 use std::str::Chars;
 
 use crate::{
@@ -8,6 +14,28 @@ use crate::{
 
 pub(crate) mod char;
 
+/// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
+///
+/// The lifetime `'contents` represents the validity of the char iterator. Thus, the token iterator can only be used
+/// as long as the [`Chars`] iterator is within scope.
+///
+/// This iterator can be cheaply cloned and doesn't require any additional heap allocations.
+///
+/// The token iterator can be constructed with a [`Chars`] iterator using the [`LexerTokenIterator::new`] function.
+///
+/// # Example
+///
+/// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
+/// ```
+/// use std::fs;
+///
+/// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
+/// let file_chars: Chars<'a> = file_contents.chars();
+///
+/// let tok_iterator: LexerTokenIterator<'a> = LexerTokenIterator::new(file_chars);
+/// ```
+///
+///
 #[derive(Clone)]
 #[repr(transparent)]
 pub struct LexerTokenIterator<'contents> {
@@ -15,33 +43,94 @@ pub struct LexerTokenIterator<'contents> {
 }
 
 impl<'contents> LexerTokenIterator<'contents> {
+    /// Creates a new token iterator using the provided char iterator.
+    ///
+    /// The token iterator is only valid when the char iterator is in scope.
+    ///
+    /// # Example
+    /// ```
+    /// use std::fs;
+    ///
+    /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
+    /// let file_chars: Chars<'a> = file_contents.chars();
+    ///
+    /// let tok_iterator: LexerTokenIterator<'a> = LexerTokenIterator::new(file_chars);
+    /// ```
+    ///
     pub fn new(char_it: Chars<'contents>) -> Self {
         Self {
             char_it: LexerCharReader::new(char_it),
         }
     }
 
+    /// Reads the next token without incrementing the iterator, conditionally returning the
+    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    ///
+    /// <div class="warning">
+    /// This function clones the iterator in order to peek.
+    /// </div>
+    ///
+    /// # Returns
+    /// - [`None`]: There are no tokens left to read (within the char iterator).
+    /// - [`Some`]: The next token was successfully read.
+    ///
+    /// # Example
+    /// ```
+    /// let iter: LexerTokenIterator<'a> = ...;
+    ///
+    /// // Reads the next token without incrementing the iterator.
+    /// let peeked_tok: Option<Token<'a>> = iter.peek_token_opt();
+    /// ```
+    ///
     pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
         let mut cloned = self.clone();
 
-        cloned.read_token_opt()
+        cloned.next()
     }
 
-    pub fn peek_token_opt_n(&self, n: usize) -> Option<Token<'contents>> {
+    /// Reads the `N`-th token after the current one without incrementing the iterator, conditionally returning the
+    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    ///
+    /// <div class="warning">
+    /// This function clones the iterator in order to peek.
+    /// </div>
+    ///
+    /// # Const Params
+    /// - `N`: The amount of tokens to "skip" before reading.
+    ///
+    /// # Returns
+    /// - [`None`]: There are no tokens left to read (within the char iterator).
+    /// - [`Some`]: The next token was successfully read.
+    ///
+    /// # Example
+    /// ```
+    /// let iter: LexerTokenIterator<'a> = ...;
+    ///
+    /// // Reads the 5-th token after this one without incrementing the iterator.
+    /// let peeked_tok: Option<Token<'a>> = iter.peek_token_opt_n::<5>();
+    /// ```
+    ///
+    ///
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
         let mut cloned = self.clone();
 
-        for _ in 0..n {
-            let opt = cloned.read_token_opt(); // Skip token
+        for _ in 0..N {
+            let opt = cloned.next(); // Skip token
 
             if opt.is_none() {
                 return None;
             }
         }
 
-        cloned.read_token_opt()
+        cloned.next()
     }
+}
 
-    pub fn read_token_opt(&mut self) -> Option<Token<'contents>> {
+impl<'contents> Iterator for LexerTokenIterator<'contents> {
+    type Item = Token<'contents>;
+
+    #[inline]
+    fn next(&mut self) -> Option<Token<'contents>> {
         if !self.char_it.can_read() {
             return None;
         }
@@ -78,14 +167,5 @@ impl<'contents> LexerTokenIterator<'contents> {
         }
 
         panic!("Invalid token!")
-    }
-}
-
-impl<'contents> Iterator for LexerTokenIterator<'contents> {
-    type Item = Token<'contents>;
-
-    #[inline]
-    fn next(&mut self) -> Option<Token<'contents>> {
-        self.read_token_opt()
     }
 }

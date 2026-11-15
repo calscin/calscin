@@ -1,3 +1,7 @@
+//!
+//! Definitions related to identifier tokens within the lexer.
+//!
+
 use crate::macros::ident_kinds_ty;
 
 ident_kinds_ty!(

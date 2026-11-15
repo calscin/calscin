@@ -9,10 +9,20 @@ use crate::macros::token_kinds_ty;
 use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
 
+/// A token within the lexer.
+///
+/// A token contains a kind and additional data for broad kinds.
+/// Furthermore, [`Token`] also holds some "context" information about the token's position.
+///
+/// The lifetime `'file` usually refers to the scope of the file's contents, such as the [`Chars`](std::str::Chars) scope if using a [`LexerTokenIterator`](crate::iterator::LexerTokenIterator).
 #[derive(Debug)]
 pub struct Token<'file> {
+    /// The kind of token.
+    /// This kind may hold information such as a literal's value or a string's value.
     pub kind: TokenKind<'file>,
 
+    /// Determines if this token had a space before it's start.
+    /// Used mostly for parsing purposes.
     pub has_space_previously: bool,
 }
 
@@ -21,7 +31,6 @@ token_kinds_ty!(
 
     Literal => [Literal<'file>],
     Ident => [Ident<'file>],
-    Identifier,
 
     SemiColon <";"> [';'],
     Dot <"."> ['.'],
@@ -56,6 +65,7 @@ token_kinds_ty!(
 );
 
 impl<'file> Token<'file> {
+    /// Creates a new token from the given kind and space information.
     pub fn new(kind: TokenKind<'file>, has_space_previously: bool) -> Self {
         Self {
             kind,
@@ -64,11 +74,53 @@ impl<'file> Token<'file> {
     }
 }
 
+/// Determines if the given `char` is a character that terminates most parsing in the lexer (such as string parsing, number parsing or more).
+/// These "terminating" chars being currently the following:
+/// - ```\n```
+/// - ```\0```
+///
+/// This function is simple and should generally be inlined.
+///
+/// # Example
+/// ```
+/// assert!(is_terminating_char('\n'));
+/// assert!(is_terminating_char('\0'));
+/// assert!(!is_terminating_char('a'));
+/// ```
+///
 #[inline]
 pub const fn is_terminating_char(char: char) -> bool {
     matches!(char, '\n' | '\0')
 }
 
+/// Attempts to escape the given `char` as if there was a backspace (`\`) before it.
+/// This function is used for most of the string escaping within the lexer. If this is a valid
+/// "escapable" character, returns a [`Some`] containing the escaped version of the given char, if it isn't escapable, return [`None`].
+///
+/// # Escaped characters
+/// The list of escape characters handled by this function (and thus the lexer) is:
+/// - `\`
+/// - `\n`
+/// - `\t`
+/// - `\r`
+/// - `\0`
+/// - `"`
+/// - `'`
+///
+/// This function is simple and should generally be inlined.
+///
+/// # Examples
+/// ```
+/// assert_eq!(escape_char_backslash('\\'), Some('\\'));
+/// assert_eq!(escape_char_backslash('n'), Some('\n'));
+/// assert_eq!(escape_char_backslash('t'), Some('\t'));
+/// assert_eq!(escape_char_backslash('r'), Some('\r'));
+/// assert_eq!(escape_char_backslash('0'), Some('\0'));
+/// assert_eq!(escape_char_backslash('\"'), Some('\"'));
+/// assert_eq!(escape_char_backslash('\''), Some('\''));
+/// ```
+///
+///
 #[inline]
 pub const fn escape_char_backslash(char: char) -> Option<char> {
     match char {

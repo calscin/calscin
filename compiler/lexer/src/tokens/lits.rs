@@ -1,3 +1,7 @@
+//!
+//! Definitions related to literal tokens within the lexer.
+//!
+
 /// Represents a literal within the lexer. A literal is a "raw value" (like a number or more!)
 /// The [`Literal`] enum stores said value and some value related metadata (no token related metadata.)
 ///
@@ -53,12 +57,42 @@ pub enum Literal<'file_content> {
 ///
 #[derive(Debug, PartialEq)]
 pub enum NumberLiteralFormat {
+    /// The decimal number format.
+    /// Uses a radix of `10`.
+    ///
+    /// # Examples
+    /// - `12345`
+    /// - `123.45`
     Decimal,
+
+    /// The hexadecimal number format.
+    /// Uses a radix of `16`.
+    ///
+    /// # Examples
+    /// - `0x3039`
+    /// - `0x7B.2D`
     Hexadecimal,
+
+    /// The binary number format.
+    /// Uses a radix of `2`.
+    ///
+    /// # Examples
+    /// - `0b0011000000111001`
+    /// - `0b01111011.00101101`
+    ///
     Binary,
 }
 
 impl NumberLiteralFormat {
+    /// Gets the radix corresponding to the given number format.
+    ///
+    /// # Example
+    /// ```
+    /// assert_eq!(NumberLiteralFormat::Decimal.get_radix(), 10);
+    /// assert_eq!(NumberLiteralFormat::Hexadecimal.get_radix(), 16);
+    /// assert_eq!(NumberLiteralFormat::Binary.get_radix(), 2);
+    /// ```
+    ///
     #[inline]
     pub const fn get_radix(&self) -> u32 {
         match self {
