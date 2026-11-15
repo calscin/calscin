@@ -69,4 +69,16 @@ pub const fn is_terminating_char(char: char) -> bool {
     matches!(char, '\n' | '\0')
 }
 
+#[inline]
+pub const fn escape_char_backslash(char: char) -> Option<char> {
+    match char {
+        '\\' | '\"' | '\'' => Some(char),
+        'n' => Some('\n'),
+        't' => Some('\t'),
+        'r' => Some('\r'),
+        '0' => Some('\0'),
+        _ => None,
+    }
+}
+
 pub(crate) use parse_token_kind;

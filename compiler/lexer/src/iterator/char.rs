@@ -1,18 +1,18 @@
 use std::str::Chars;
 
 use crate::{
-    tokens::{Token, TokenKind},
+    tokens::{Token, TokenKind, escape_char_backslash},
     utils::PeekableChars,
 };
 
 #[derive(Clone)]
-pub struct LexerCharReader<'contents, const ESCAPE_CHARS: bool> {
+pub struct LexerCharReader<'contents> {
     tracked_pos: usize,
     last_spacing_pos: usize,
     contents: PeekableChars<'contents>,
 }
 
-impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHARS> {
+impl<'contents> LexerCharReader<'contents> {
     pub fn new(chars: Chars<'contents>) -> Self {
         Self {
             tracked_pos: 0,
@@ -25,8 +25,8 @@ impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHAR
         self.contents.peek().is_some()
     }
 
-    pub fn can_read_n(&mut self, n: usize) -> bool {
-        self.contents.peek_n(n).is_some()
+    pub fn can_read_n<const N: usize>(&mut self) -> bool {
+        self.contents.peek_n::<N>().is_some()
     }
 
     #[inline]
@@ -44,23 +44,50 @@ impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHAR
     }
 
     pub fn read_opt(&mut self) -> Option<char> {
-        if !self.can_read() {
-            return None;
-        }
-
-        let val = unsafe { self.contents.inner.next().unwrap_unchecked() }; // self.can_read checks for readability
+        let val = self.contents.inner.next()?;
         self.tracked_pos += 1;
         self.handle_special_char(val);
 
         Some(val)
     }
 
+    #[inline]
     pub fn read(&mut self) -> char {
-        let val = unsafe { self.contents.inner.next().unwrap_unchecked() }; // self.can_read checks for readability
-        self.tracked_pos += 1;
-        self.handle_special_char(val);
+        unsafe { self.read_opt().unwrap_unchecked() }
+    }
 
-        val
+    pub fn read_escape_opt(&mut self, escaping: bool) -> Option<char> {
+        let mut inner_iter = self.contents.clone();
+
+        let val = inner_iter.inner.next()?;
+
+        if !escaping {
+            Some(val)
+        } else {
+            let next_char = inner_iter.inner.next();
+
+            if val != '\\' || next_char.is_none() {
+                self.skip(); // Skips local iter so that `localIter [val] -> [next val]`.
+                return Some(val);
+            }
+
+            let next_char = unsafe { next_char.unwrap_unchecked() }; // Checked by val != '\\' || next_char.is_none().
+
+            let escaped = escape_char_backslash(next_char);
+
+            if let Some(escaped) = escaped {
+                self.tracked_pos += 2;
+                Some(escaped)
+            } else {
+                self.skip();
+                Some(val)
+            }
+        }
+    }
+
+    #[inline]
+    pub fn read_escape(&mut self, escaping: bool) -> char {
+        unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
     }
 
     pub fn skip(&mut self) {
@@ -68,55 +95,28 @@ impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHAR
         self.tracked_pos += 1;
     }
 
-    pub fn skip_n(&mut self, n: usize) {
-        for _ in 0..n {
+    pub fn skip_n<const N: usize>(&mut self) {
+        for _ in 0..N {
             let _ = self.contents.inner.next();
         }
 
-        self.tracked_pos += n;
+        self.tracked_pos += N;
     }
 
     pub fn peek_opt(&mut self) -> Option<char> {
-        let mut inner_iter = self.contents.clone();
-
-        let val = inner_iter.inner.next()?; // self.can_read checks for readability
-
-        if const { ESCAPE_CHARS } {
-            let next_char = inner_iter.inner.next();
-
-            if val != '\\' || next_char.is_none() {
-                return Some(val);
-            }
-
-            let next_char = unsafe { next_char.unwrap_unchecked() }; // Checked by val != '\\' || next_char.is_none()
-
-            let output = match next_char {
-                '\\' | '\"' | '\'' => next_char,
-                'n' => '\n',
-                't' => '\t',
-                'r' => '\r',
-                '0' => '\0',
-                _ => {
-                    self.skip();
-                    return Some(val);
-                }
-            };
-
-            self.tracked_pos += 2;
-            self.contents = inner_iter;
-
-            Some(output)
-        } else {
-            Some(val)
-        }
+        self.contents.peek()
     }
 
+    #[inline]
     pub fn peek(&mut self) -> char {
-        unsafe { self.contents.peek().unwrap_unchecked() } // self.can_read checks for readability
+        unsafe { self.peek_opt().unwrap_unchecked() }
     }
 
-    pub fn peek_n(&mut self, n: usize) -> Option<char> {
-        self.contents.peek_n(n)
+    pub fn peek_n<const N: usize>(&mut self) -> Option<char> {
+        let mut iter_copy = self.clone();
+        iter_copy.skip_n::<N>();
+
+        iter_copy.peek_opt()
     }
 
     pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
@@ -124,7 +124,7 @@ impl<'contents, const ESCAPE_CHARS: bool> LexerCharReader<'contents, ESCAPE_CHAR
     }
 }
 
-impl<'a, const ESCAPE_CHARS: bool> LexerCharReader<'a, ESCAPE_CHARS> {
+impl<'a> LexerCharReader<'a> {
     const fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
             self.last_spacing_pos = self.tracked_pos;

@@ -54,13 +54,13 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
         reader.skip();
     }
 
-    let format: NumberLiteralFormat = match (reader.peek(), reader.peek_n(1)) {
+    let format: NumberLiteralFormat = match (reader.peek(), reader.peek_n::<1>()) {
         ('0', Some('x')) => {
-            reader.skip_n(2); // Skips '0x'
+            reader.skip_n::<2>(); // Skips '0x'
             NumberLiteralFormat::Hexadecimal
         }
         ('0', Some('b')) => {
-            reader.skip_n(2); // Skips '0b'
+            reader.skip_n::<2>(); // Skips '0b'
             NumberLiteralFormat::Binary
         }
         _ => NumberLiteralFormat::Decimal,

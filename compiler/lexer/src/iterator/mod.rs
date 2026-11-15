@@ -69,7 +69,7 @@ impl<'contents> LexerTokenIterator<'contents> {
             || (peek_result == '-'
                 && self
                     .char_it
-                    .peek_n(1)
+                    .peek_n::<1>()
                     .is_some_and(|inner| inner.is_ascii_digit()))
         {
             let tok = parse_number(&mut self.char_it);

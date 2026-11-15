@@ -13,10 +13,10 @@ impl<'a> PeekableChars<'a> {
         copy.next()
     }
 
-    pub fn peek_n(&self, n: usize) -> Option<char> {
+    pub fn peek_n<const N: usize>(&self) -> Option<char> {
         let mut copy = self.inner.clone();
 
-        for _ in 0..n {
+        for _ in 0..N {
             if copy.next().is_none() {
                 return None;
             }
