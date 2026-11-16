@@ -2,10 +2,12 @@
 //! Definitions for tokens within the lexer. Tokens represent small pieces of code.
 //!
 
+pub mod comments;
 pub mod idents;
 pub mod lits;
 
 use crate::macros::token_kinds_ty;
+use crate::tokens::comments::Comment;
 use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
 
@@ -31,6 +33,7 @@ token_kinds_ty!(
 
     Literal => [Literal<'file>],
     Ident => [Ident<'file>],
+    Comment => [Comment<'file>],
 
     SemiColon <";"> [';'],
     Dot <"."> ['.'],
@@ -42,7 +45,7 @@ token_kinds_ty!(
     BracketOpen <"["> ['['],
     BracketClose <"]"> [']'],
 
-    At <"@"> ['@'],
+    At <"@">,
     Pound <"#"> ['#'],
     Tilde <"~"> ['~'],
     Question <"?"> ['?'],
@@ -57,7 +60,7 @@ token_kinds_ty!(
     Or <"|"> ['|'],
     Plus <"+"> ['+'],
     Star <"*"> ['*'],
-    Slash <"/"> ['/'],
+    Slash <"/">,
     BackSlash <"\\"> ['\\'],
     Caret <"^"> ['^'],
     Percent <"%"> ['%'],

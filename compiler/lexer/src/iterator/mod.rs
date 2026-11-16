@@ -9,6 +9,7 @@ use std::str::Chars;
 use crate::{
     iterator::char::LexerCharReader,
     parses::{
+        comments::parse_comment,
         ident::{can_be_ident_start, parse_identifier},
         num::parse_number,
         parse_text_literal,
@@ -190,6 +191,25 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             let tok = parse_identifier(&mut self.char_it);
 
             return Some(tok);
+        }
+
+        if matches!(peek_result, '/' | '@')
+            && self.char_it.peek_n::<1>() == Some('/')
+            && matches!(self.char_it.peek_n::<2>(), Some('/') | Some('<'))
+        {
+            let tok = parse_comment(&mut self.char_it);
+
+            return Some(tok);
+        }
+
+        if peek_result == '/' {
+            self.char_it.skip();
+            return Some(self.char_it.create_tok(TokenKind::Slash));
+        }
+
+        if peek_result == '@' {
+            self.char_it.skip();
+            return Some(self.char_it.create_tok(TokenKind::At));
         }
 
         panic!("Invalid token!")

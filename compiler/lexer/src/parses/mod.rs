@@ -9,6 +9,7 @@ use crate::{
     tokens::{Token, TokenKind, is_terminating_char, lits::Literal},
 };
 
+pub mod comments;
 pub mod ident;
 pub mod num;
 
