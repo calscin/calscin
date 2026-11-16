@@ -14,7 +14,7 @@
 //!
 //! Assuming you need to tokenize the file `helloworld.txt`, you can use the following:
 //!
-//! ```
+//! ```no_run
 //! use lexer::iterator::LexerTokenIterator;
 //!
 //! let file_contents = std::fs::read_to_string("helloworld.txt").unwrap();

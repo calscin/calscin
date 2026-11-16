@@ -17,7 +17,7 @@ use crate::{
     tokens::{Token, TokenKind, parse_token_kind},
 };
 
-pub(crate) mod char;
+pub mod char;
 
 /// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
 ///
@@ -31,13 +31,15 @@ pub(crate) mod char;
 /// # Example
 ///
 /// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
-/// ```
+/// ```no_run
 /// use std::fs;
+/// use std::str::Chars;
+/// use lexer::iterator::LexerTokenIterator;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: Chars<'a> = file_contents.chars();
+/// let file_chars: Chars<'_> = file_contents.chars();
 ///
-/// let tok_iterator: LexerTokenIterator<'a> = LexerTokenIterator::new(file_chars);
+/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
 /// ```
 ///
 ///
@@ -53,13 +55,15 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// The token iterator is only valid when the char iterator is in scope.
     ///
     /// # Example
-    /// ```
+    /// ```no_run
     /// use std::fs;
+    /// use std::str::Chars;
+    /// use lexer::iterator::LexerTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars<'a> = file_contents.chars();
+    /// let file_chars: Chars<'_> = file_contents.chars();
     ///
-    /// let tok_iterator: LexerTokenIterator<'a> = LexerTokenIterator::new(file_chars);
+    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
     pub fn new(char_it: Chars<'contents>) -> Self {
@@ -81,10 +85,16 @@ impl<'contents> LexerTokenIterator<'contents> {
     ///
     /// # Example
     /// ```
-    /// let iter: LexerTokenIterator<'a> = ...;
+    /// use std::str::Chars;
+    /// use lexer::iterator::LexerTokenIterator;
+    /// use lexer::tokens::{Token, TokenKind};
+    ///
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".chars());
     ///
     /// // Reads the next token without incrementing the iterator.
-    /// let peeked_tok: Option<Token<'a>> = iter.peek_token_opt();
+    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
+    ///
+    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
     pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
@@ -109,12 +119,17 @@ impl<'contents> LexerTokenIterator<'contents> {
     ///
     /// # Example
     /// ```
-    /// let iter: LexerTokenIterator<'a> = ...;
+    /// use std::str::Chars;
+    /// use lexer::iterator::LexerTokenIterator;
+    /// use lexer::tokens::{Token, TokenKind};
+    ///
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".chars());
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
-    /// let peeked_tok: Option<Token<'a>> = iter.peek_token_opt_n::<5>();
-    /// ```
+    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();
     ///
+    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
+    /// ```
     ///
     pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
         let mut cloned = self.clone();
@@ -169,6 +184,12 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             let tok = parse_number(&mut self.char_it);
 
             return Some(tok);
+        }
+
+        if peek_result == '-' {
+            self.char_it.skip();
+
+            return Some(self.char_it.create_tok(TokenKind::Minus));
         }
 
         if peek_result == '\''

@@ -13,32 +13,11 @@ use utils::str::PeekableSizedChars;
 pub enum Literal<'file_content> {
     /// The integer literal.
     /// Represents values such as `1234`.
-    Integer {
-        /// The actual value of the literal
-        value: u128,
-
-        /// The positivity of the value.
-        positive: bool,
-
-        /// The format the literal was parsed with.
-        parsed_format: NumberLiteralFormat,
-    },
+    Integer(IntLiteral),
 
     /// The floating / float literal.
     /// Represents values such as `12.34`.
-    Floating {
-        /// The numerator part of the fraction
-        numerator: u128,
-
-        /// The denominator part of the fraction
-        denominator: u128,
-
-        /// The positivity of the value.
-        positive: bool,
-
-        /// The format the literal was parsed with.
-        parsed_format: NumberLiteralFormat,
-    },
+    Floating(FloatingLiteral),
 
     /// The boolean literal.
     /// Represents the values like `true` and `false`.
@@ -51,6 +30,33 @@ pub enum Literal<'file_content> {
     /// The string literal.
     /// Represents entire texts (multiple characters) literals such as (`"hello world"`).
     String(PeekableSizedChars<'file_content>),
+}
+
+#[derive(Debug, PartialEq)]
+pub struct IntLiteral {
+    /// The actual value of the literal
+    pub value: u128,
+
+    /// The positivity of the value.
+    pub positive: bool,
+
+    /// The format the literal was parsed with.
+    pub parsed_format: NumberLiteralFormat,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct FloatingLiteral {
+    /// The numerator part of the fraction
+    pub numerator: u128,
+
+    /// The denominator part of the fraction
+    pub denominator: u128,
+
+    /// The positivity of the value.
+    pub positive: bool,
+
+    /// The format the literal was parsed with.
+    pub parsed_format: NumberLiteralFormat,
 }
 
 ///
@@ -90,6 +96,8 @@ impl NumberLiteralFormat {
     ///
     /// # Example
     /// ```
+    /// use lexer::tokens::lits::NumberLiteralFormat;
+    ///
     /// assert_eq!(NumberLiteralFormat::Decimal.get_radix(), 10);
     /// assert_eq!(NumberLiteralFormat::Hexadecimal.get_radix(), 16);
     /// assert_eq!(NumberLiteralFormat::Binary.get_radix(), 2);
@@ -105,8 +113,30 @@ impl NumberLiteralFormat {
     }
 }
 
-impl<'str> PartialEq for Literal<'str> {
-    fn eq(&self, _: &Self) -> bool {
-        panic!("Equality amoungst literals is not supported.")
+impl<'file> PartialEq for Literal<'file> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Boolean(a), Self::Boolean(b)) => a == b,
+            (Self::Char(a), Self::Char(b)) => a == b,
+            (Self::Integer(a), Self::Integer(b)) => a == b,
+            (Self::Floating(a), Self::Floating(b)) => a == b,
+            (Self::String(a), Self::String(b)) => {
+                if a.elems_left != b.elems_left {
+                    return false;
+                }
+
+                let mut cloned_a = a.clone();
+                let mut cloned_b = b.clone();
+
+                for _ in 0..a.elems_left {
+                    if cloned_a.next() != cloned_b.next() {
+                        return false;
+                    }
+                }
+
+                true
+            }
+            _ => false,
+        }
     }
 }

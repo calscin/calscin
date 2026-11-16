@@ -17,13 +17,15 @@ use crate::tokens::{Token, TokenKind, escape_char_backslash};
 ///
 /// # Example
 /// Assuming we want to create a reader for the contents of the file `helloworld.txt`, such thing can be done as follows:
-/// ```
+/// ```no_run
 /// use std::fs;
+/// use std::str::Chars;
+/// use lexer::iterator::char::LexerCharReader;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: Chars<'a> = file_contents.chars();
+/// let file_chars: Chars<'_> = file_contents.chars();
 ///
-/// let char_reader: LexerCharReader<'a> = LexerCharReader::new(file_chars);
+/// let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars);
 /// ```
 ///
 #[derive(Clone)]
@@ -89,13 +91,17 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     ///
     /// # Example
-    /// ```
+    /// ```no_run
     /// use std::fs;
+    /// use std::str::Chars;
+    /// use lexer::iterator::char::LexerCharReader;
     ///
+    /// # fn main() {
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars<'a> = file_contents.chars();
+    /// let file_chars: Chars = file_contents.chars();
     ///
-    /// let char_reader: LexerCharReader<'a> = LexerCharReader::new(file_chars);
+    /// let char_reader: LexerCharReader = LexerCharReader::new(file_chars);
+    /// # }
     /// ```
     ///
     pub fn new(chars: Chars<'contents>) -> Self {
@@ -115,9 +121,13 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let reader: LexerCharReader<'_> = ...;
+    /// use lexer::iterator::char::LexerCharReader;
     ///
-    /// println!("has char after? {}", reader.can_read());
+    /// # fn main() {
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// #
+    /// assert!(reader.can_read());
+    /// # }
     /// ```
     ///
     pub fn can_read(&self) -> bool {
@@ -136,9 +146,13 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let reader: LexerCharReader<'_> = ...;
+    ///  use lexer::iterator::char::LexerCharReader;
     ///
-    /// println!("has 3 chars after? {}", reader.can_read_n::<3>());
+    /// # fn main() {
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    ///
+    /// assert!(reader.can_read_n::<2>());
+    /// # }
     /// ```
     ///
     pub fn can_read_n<const N: usize>(&self) -> bool {
@@ -153,14 +167,18 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader = LexerCharReader<'_> = LexerCharReader::new(" e".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
     ///
     /// assert_eq!(reader.read_opt(), Some(' '));
     ///
     /// let e_position = reader.position();
-    /// assert_eq!(reader.read_opt(), Some('e));
+    /// assert_eq!(reader.read_opt(), Some('e'));
     ///
     /// assert!(reader.has_previously_space(e_position));
+    /// # }
     /// ```
     ///
     #[inline]
@@ -176,11 +194,15 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader = LexerCharReader<'_> = LexerCharReader::new(" e".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
     ///
     /// assert_eq!(reader.position(), 0);
-    /// assert_eq!(reader.read_opt(), Some(' ')):
+    /// assert_eq!(reader.read_opt(), Some(' '));
     /// assert_eq!(reader.position(), 1);
+    /// # }
     /// ```
     ///
     #[inline]
@@ -200,11 +222,15 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader = LexerCharReader<'_> = LexerCharReader::new(" e".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
     ///
     /// assert_eq!(reader.position(), 0);
     /// unsafe { reader.set_position(1); }
     /// assert_eq!(reader.position(), 1);
+    /// # }
     /// ```
     ///
     pub const unsafe fn set_position(&mut self, pos: usize) {
@@ -220,8 +246,12 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("a".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
     /// assert_eq!(reader.read_opt(), Some('a'));
+    /// # }
     /// ```
     ///
     pub fn read_opt(&mut self) -> Option<char> {
@@ -243,8 +273,12 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("a".chars());
-    /// unsafe { assert_eq!(reader.read(), Some('a')) };
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
+    /// unsafe { assert_eq!(reader.read(), 'a') };
+    /// # }
     /// ```
     ///
     #[inline]
@@ -259,9 +293,14 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("ab".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".chars());
+    ///
     /// reader.skip();
     /// assert_eq!(reader.read_opt(), Some('b'));
+    /// # }
     /// ```
     ///
     pub fn skip(&mut self) {
@@ -278,9 +317,14 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    ///
     /// reader.skip_n::<2>();
     /// assert_eq!(reader.read_opt(), Some('c'));
+    /// # }
     /// ```
     ///
     pub fn skip_n<const N: usize>(&mut self) {
@@ -308,10 +352,14 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
     ///
     /// assert_eq!(reader.peek_opt(), Some('a'));
     /// assert_eq!(reader.peek_opt(), Some('a')); // iterator hasn't moved.
+    /// # }
     /// ```
     ///
     pub fn peek_opt(&self) -> Option<char> {
@@ -329,10 +377,14 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
     ///
     /// assert_eq!(reader.peek(), 'a');
     /// assert_eq!(reader.peek(), 'a'); // iterator hasn't moved.
+    /// # }
     /// ```
     ///
     #[inline]
@@ -354,9 +406,13 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
+    /// use lexer::iterator::char::LexerCharReader;
     ///
-    /// assert_eq!(reader.peek_n::<3>(), Some('c'));
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    ///
+    /// assert_eq!(reader.peek_n::<2>(), Some('c'));
+    /// # }
     /// ```
     ///
     pub fn peek_n<const N: usize>(&self) -> Option<char> {
@@ -373,10 +429,15 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let mut reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
+    /// use lexer::iterator::char::LexerCharReader;
+    /// use lexer::tokens::TokenKind;
+    ///
+    /// # fn main() {
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
     /// let kind = TokenKind::EOF;
     ///
     /// let tok = reader.create_tok(kind);
+    /// # }
     /// ```
     ///
     pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
@@ -387,8 +448,13 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// let reader: LexerCharReader<'a> = LexerCharReader::new("abc".chars());
-    /// let char_iterator: PeekableChars<'a> = reader.inner_iter();
+    /// use lexer::iterator::char::LexerCharReader;
+    /// use utils::str::PeekableChars;
+    ///
+    /// # fn main() {
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let char_iterator: PeekableChars<'_> = reader.inner_iter();
+    /// # }
     /// ```
     ///
     pub fn inner_iter(self) -> PeekableChars<'contents> {

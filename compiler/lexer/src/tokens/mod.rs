@@ -55,7 +55,7 @@ token_kinds_ty!(
     AngelBracketOpen <"<"> ['<'],
     AngelBracketClose <">"> ['>'],
 
-    Minus <"-"> ['-'],
+    Minus <"-">,
     And <"&"> ['&'],
     Or <"|"> ['|'],
     Plus <"+"> ['+'],
@@ -86,6 +86,8 @@ impl<'file> Token<'file> {
 ///
 /// # Example
 /// ```
+/// use lexer::tokens::is_terminating_char;
+///
 /// assert!(is_terminating_char('\n'));
 /// assert!(is_terminating_char('\0'));
 /// assert!(!is_terminating_char('a'));
@@ -114,6 +116,8 @@ pub const fn is_terminating_char(char: char) -> bool {
 ///
 /// # Examples
 /// ```
+/// use lexer::tokens::escape_char_backslash;
+///
 /// assert_eq!(escape_char_backslash('\\'), Some('\\'));
 /// assert_eq!(escape_char_backslash('n'), Some('\n'));
 /// assert_eq!(escape_char_backslash('t'), Some('\t'));

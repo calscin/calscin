@@ -8,7 +8,7 @@ use crate::{
     iterator::char::LexerCharReader,
     tokens::{
         Token, TokenKind,
-        lits::{Literal, NumberLiteralFormat},
+        lits::{FloatingLiteral, IntLiteral, Literal, NumberLiteralFormat},
     },
 };
 
@@ -106,18 +106,18 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
 
         let divisor = gcd(frac_denominator, number_part);
 
-        Literal::Floating {
+        Literal::Floating(FloatingLiteral {
             numerator: number_part / divisor,
             denominator: frac_denominator / divisor,
             positive: !has_minus_sign,
             parsed_format: format,
-        }
+        })
     } else {
-        Literal::Integer {
+        Literal::Integer(IntLiteral {
             value: number_part,
             positive: !has_minus_sign,
             parsed_format: format,
-        }
+        })
     };
 
     let token = Token::new(
