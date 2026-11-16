@@ -26,3 +26,5 @@ ident_kinds_ty!(
 
     +Generic
 );
+
+pub(crate) use parse_ident_kind;

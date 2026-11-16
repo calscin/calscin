@@ -76,10 +76,11 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
     let mut mantissa_split: u32 = 0;
 
     while reader.can_read() {
-        let char = reader.read();
+        let char = reader.peek();
         match char {
             c if c == '.' && !within_floating_part => {
                 within_floating_part = true;
+                reader.skip();
             }
 
             c if matches!(c, '0'..='9' | 'A'..='Z' | 'a' ..='z')
@@ -93,6 +94,7 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
 
                 let part = number_part.wrapping_mul(format_radix as u128);
                 number_part = part.wrapping_add(num_digit as u128);
+                reader.skip();
             }
 
             _ => break,

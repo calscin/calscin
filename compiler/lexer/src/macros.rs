@@ -80,6 +80,17 @@ macro_rules! ident_kinds_ty {
                 $entry $(($val))?
             ),*
         }
+
+        macro_rules! parse_ident_kind {
+            ($v: tt) => {
+                match $v {
+                    $(
+                        $($parsing => crate::tokens::idents::Ident::$entry,)?
+                    )*
+                    _ => crate::tokens::idents::Ident::Generic($v)
+                }
+            }
+        }
     };
 
     (@doc repr $entry:ident <$repr: literal>) => {

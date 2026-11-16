@@ -1,0 +1,48 @@
+use crate::{
+    iterator::char::LexerCharReader,
+    tokens::{Token, TokenKind, idents::parse_ident_kind},
+};
+
+pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> Token<'contents> {
+    debug_assert!(
+        can_be_ident_start(reader.peek()),
+        "The start of the identifier was not a identifier valid startchar"
+    );
+
+    let ident_start_pos = reader.position();
+    let cloned_iter = reader.clone().inner_iter();
+
+    let mut ident_end_pos = reader.position();
+
+    reader.skip(); // Skips the first char to guarantee that the keyword is at least one thing
+
+    while reader.can_read() {
+        let peeked = reader.peek();
+
+        if !can_be_ident_char(peeked) {
+            ident_end_pos = reader.position();
+            break;
+        }
+
+        reader.skip();
+    }
+
+    let raw_str = &cloned_iter.inner.as_str()[..ident_end_pos - ident_start_pos];
+
+    let ident_kind = parse_ident_kind!(raw_str);
+
+    Token::new(
+        TokenKind::Ident(ident_kind),
+        reader.has_previously_space(ident_start_pos),
+    )
+}
+
+#[inline]
+pub const fn can_be_ident_start(char: char) -> bool {
+    matches!(char, '_' | 'a'..='z' | 'A'..='Z')
+}
+
+#[inline]
+pub const fn can_be_ident_char(char: char) -> bool {
+    matches!(char, '_' | 'a'..='z' | 'A'..='Z' | '0'..='9')
+}

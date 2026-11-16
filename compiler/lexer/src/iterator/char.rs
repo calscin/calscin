@@ -226,8 +226,8 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     pub fn read_opt(&mut self) -> Option<char> {
         let val = self.contents.inner.next()?;
-        self.tracked_pos += 1;
         self.handle_special_char(val);
+        self.tracked_pos += 1;
 
         Some(val)
     }

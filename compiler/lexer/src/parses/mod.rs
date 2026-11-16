@@ -9,6 +9,7 @@ use crate::{
     tokens::{Token, TokenKind, is_terminating_char, lits::Literal},
 };
 
+pub mod ident;
 pub mod num;
 
 /// Parses a *text-like* literal such as a string or a char literal within the lexer.
@@ -30,6 +31,8 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
 ) -> Token<'contents> {
     let delimiter_char = const { if CHAR_LITERAL { '\'' } else { '\"' } };
 
+    let text_start_pos = reader.position();
+
     debug_assert!(
         reader.peek() == delimiter_char,
         "The opening char is not valid for a literal (isChar: {})",
@@ -39,7 +42,6 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     reader.skip(); // Skip the opening char
 
     let content_iter = reader.clone().inner_iter();
-    let text_start_pos = reader.position();
 
     let mut len = 0;
 
@@ -49,6 +51,8 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         if is_terminating_char(peeked) || peeked == delimiter_char {
             break;
         }
+
+        reader.skip();
 
         len += 1;
     }
