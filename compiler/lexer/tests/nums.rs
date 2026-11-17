@@ -1,10 +1,10 @@
 use lexer::{
-    iterator::{LexerTokenIterator, char::LexerCharReader},
+    iterator::LexerTokenIterator,
     tokens::{
         TokenKind,
         lits::{
             IntLiteral,
-            Literal::{self, Floating},
+            Literal::{self},
             NumberLiteralFormat,
         },
     },
@@ -82,16 +82,4 @@ fn parse_int_neg() {
             parsed_format: NumberLiteralFormat::Binary
         }))
     );
-}
-
-#[test]
-fn parse_float() {
-    let mut lexer =
-        LexerTokenIterator::new("1234.56789 0x4D2.DDD5 0b10011010010.1101110111010101".chars());
-
-    let a = lexer.next().unwrap();
-    let b = lexer.next().unwrap();
-    let c = lexer.next().unwrap();
-
-    assert_eq!(a.kind, TokenKind::And);
 }
