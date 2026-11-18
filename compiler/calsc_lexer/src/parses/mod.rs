@@ -2,7 +2,7 @@
 //! Parsing of complex elements within the lexer such as numbers and more.
 //!
 
-use utils::str::PeekableSizedChars;
+use calsc_utils::str::PeekableSizedChars;
 
 use crate::{
     iterator::char::{EscapingCharReader, LexerCharReader},

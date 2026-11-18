@@ -1,4 +1,5 @@
-use lexer::{
+use calsc_lexer::tokens::lits::FloatingLiteral;
+use calsc_lexer::{
     iterator::LexerTokenIterator,
     tokens::{
         TokenKind,

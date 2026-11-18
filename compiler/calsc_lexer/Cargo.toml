@@ -1,10 +1,10 @@
 [package]
-name = "lexer"
+name = "calsc_lexer"
 version = "0.0.0"
 edition = "2024"
 
 [dependencies]
-utils = { path = "../utils", features = ["maths", "str"]}
+calsc_utils = { path = "../calsc_utils", features = ["maths", "str"]}
 
 [package.metadata.docs.rs]
 all-features = true

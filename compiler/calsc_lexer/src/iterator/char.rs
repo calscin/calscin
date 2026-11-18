@@ -1,6 +1,6 @@
 use std::str::Chars;
 
-use utils::str::{PeekableChars, PeekableSizedChars};
+use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::tokens::{Token, TokenKind, escape_char_backslash};
 

@@ -2,7 +2,7 @@
 //! Parsers related to number and numerals.
 //!
 
-use utils::maths::gcd;
+use calsc_utils::maths::gcd;
 
 use crate::{
     iterator::char::LexerCharReader,
