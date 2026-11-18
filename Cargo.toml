@@ -1,2 +1,2 @@
 [workspace]
-members = ["compiler/lexer", "compiler/utils"]
+members = ["compiler/calsc_lexer", "compiler/calsc_utils"]
