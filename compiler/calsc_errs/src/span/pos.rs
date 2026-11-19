@@ -1,65 +1,39 @@
-use std::num::NonZero;
-
-/// Represents a position or a place within a span's source of content.
-/// In order to avoid having to compute a lot of stuff, span positions use indexes instead of columns and lines.
-/// However, they are optionally computed for rendering purporses, they mostly are not used for any "internal" work.
-#[derive(Clone, Debug, Default)]
-pub struct SpanPosition {
-    /// The indice / index of the byte the span position is located in.
-    ind: usize,
-
-    /// The optionally computed position.
-    /// 0: Line number
-    /// 1: Column number
-    ///
-    /// This is mostly used for rendering purposes and no actual computation.
-    comp_pos: Option<(NonZero<usize>, NonZero<usize>)>,
-}
-
-/// Represents a "broad location" of a span rather than a specific point. Most notably it presents the "area" of a Diag rather than just it's start position.
+/// Represents a "bound" of a span's position (basically the span's region).
+/// We are using a very small size to represent it (hence why we're using a [`u64`] to represent it) in order to reduce the possible cost on the AST.
 ///
-/// These bounds can be in various modes, in order to allow for extensive diagnostics.
-/// For example, you can enforce that the bound is the entirety of the source (with [`All`](Self::All)) before or a after a point, between two points, or nothing at all!
+/// In order to represent all scenarios, a [`SpanPosition`] can represent multiple things based on the mode:
+/// - All of the content before a given point (*point included*)
+/// - All of the content after a given point (*point included*)
+/// - All of the content between a given point (*the two points are included*)
+/// - No content at all
 ///
-#[derive(Clone, Debug)]
-pub enum SpanPositionBounds {
-    /// Represents a position bound that is the entirety of the source.
-    All,
-
-    /// Represents a position bound that is everything *before* the given point (itself included).
-    Before(SpanPosition),
-
-    /// Represents a position bound that is everything *after* the given point (itself included).
-    After(SpanPosition),
-
-    /// Represents a position bound that is everything *between* the two points (themselves included).
-    Between(SpanPosition, SpanPosition),
-
-    /// Represents a position bound that is nothing of the source.
-    Nothing,
-}
-
-impl SpanPosition {
-    #[inline]
-    pub const fn new(
-        ind: usize,
-        comp_pos: Option<(NonZero<usize>, NonZero<usize>)>,
-    ) -> SpanPosition {
-        Self { ind, comp_pos }
-    }
-
-    #[inline]
-    pub const fn computed(&self) -> bool {
-        self.comp_pos.is_some()
-    }
-
-    #[inline]
-    pub const fn ind(&self) -> usize {
-        self.ind
-    }
-
-    #[inline]
-    pub const fn get_computed(&self) -> Option<(NonZero<usize>, NonZero<usize>)> {
-        self.comp_pos
-    }
-}
+/// # Structure
+///
+/// <div class="warning">
+/// This is mainly for reference purposes, you shouldn't modify SpanPositions with a bare hand.
+/// </div>
+///
+/// The structure of the [`SpanPosition`] bit-wise is as follows:
+/// ```
+/// |--------------|---------------------------|-----------------------|
+/// |  ID (1 bit)  |  Additional Flags (1 bit) |  Mode Data (62 bits)  |
+/// |--------------|---------------------------|-----------------------|
+/// ```
+/// The *ID* bit represents which mode (or part of the mode) is selected for the current position.
+///
+/// The *Additional Flags* bit represent additional mode properties (such has spacing tracking) for the current [`SpanPosition`].
+///
+/// The *Mode Data* bits are bits that are given to the mode in order to store it's metadata (if needed). Some modes do not take all of this space.
+///
+/// Here's the meaning of the ID and Additional Flags bits:
+/// | ID Bit | Additional Flags Bit | Mode                 | Mode Description |
+/// |--------|----------------------|----------------------|------------------|
+/// |`0`     |`0`                   | Everything before    | Will match any content before this given point (*point included*) |
+/// |`0`     |`1`                   | Everything after     | Will match any content after this given point (*point included*) |
+/// |`1`     |`0`                   | Between              | Will match any content between two points (*points included*) |
+/// |`1`     |`1`                   | Between (with space) | Will match any content between two points (*points included*) but also indicate a space before the starting pos  |
+///
+///
+///
+#[repr(packed(4))]
+pub struct SpanPosition(u64);

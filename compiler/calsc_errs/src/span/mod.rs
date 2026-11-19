@@ -4,9 +4,12 @@
 
 use std::path::Path;
 
-use crate::span::pos::SpanPositionBounds;
+use crate::span::pos2::SpanPositionBounds;
 
 pub mod pos;
+
+#[deprecated = "Replaced with less heavy pos"]
+pub mod pos2;
 
 #[derive(Clone, Debug)]
 pub enum SpanContentSource<'a> {
