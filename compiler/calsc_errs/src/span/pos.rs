@@ -46,6 +46,8 @@
 ///
 /// `Indice` represents here the byte index within the source representing the point.
 ///
+/// If `Indice` is `0`, then this matches **Nothing** in the original source, hence making it the **Nothing** type.
+///
 /// *Note that we are not accouting for storing the presence of a space before this point, this is normal, since this is the start. It canot have a previous space.*
 ///
 /// ### *Everything After* layout
@@ -73,6 +75,7 @@
 /// Space tracking is done independently (not in the mode data) by using the additional flag.
 ///
 ///
+#[derive(Debug, Clone, PartialEq)]
 #[repr(packed(4))]
 pub struct SpanPosition(u64);
 
@@ -80,10 +83,10 @@ impl SpanPosition {
     pub const HEADER_MASK: u64 = 0b11;
     pub const HEADER_ADDITIONAL_MASK: u64 = 0b01;
 
-    pub const MODE_EBEFORE: u64 = 0b00;
-    pub const MODE_EAFTER: u64 = 0b01;
-    pub const MODE_BETWEEN: u64 = 0b10;
-    pub const MODE_BETWEEN_SPACE: u64 = 0b11;
+    pub const MODE_EBEFORE: u8 = 0b00;
+    pub const MODE_EAFTER: u8 = 0b01;
+    pub const MODE_BETWEEN: u8 = 0b10;
+    pub const MODE_BETWEEN_SPACE: u8 = 0b11;
 
     pub const EBEFORE_INDICE_MASK: u64 = (!0b11);
 
@@ -92,4 +95,125 @@ impl SpanPosition {
 
     pub const BETWEEN_START_MASK: u64 = ((1 << 31) - 1) << 2;
     pub const BETWEEN_END_MASK: u64 = ((1 << 31) - 1) << 33;
+}
+
+/// Represents the mode of an [`SpanPosition`]. This is only used to observe the mode, the internal [`SpanPosition`] doesn't use it.
+pub enum PositionMode {
+    EverythingBefore = 0b00,
+    EverythingAfter = 0b01,
+    Between = 0b10,
+    BetweenSpaced = 0b11,
+    Nothing,
+}
+
+impl SpanPosition {
+    #[inline]
+    pub const fn new_before(point: u64) -> Option<SpanPosition> {
+        let point = point.checked_shl(2);
+
+        match point {
+            Some(point) => Some(Self(Self::MODE_EBEFORE as u64 | point)),
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub const fn new_after(point: u64, has_space: bool) -> Option<SpanPosition> {
+        let shl = point.checked_shl(2);
+
+        if point >= (1u64 << 61) || shl.is_none() {
+            return None; // Cannot make SpanPosition since point is too big!
+        }
+
+        let shl = unsafe { shl.unwrap_unchecked() };
+
+        Some(Self(
+            Self::MODE_EAFTER as u64 | shl | ((has_space as u64) << 63),
+        ))
+    }
+
+    #[inline]
+    pub const fn new_between(start: u32, end: u32, has_space: bool) -> Option<SpanPosition> {
+        let start_shl = (start as u64).checked_shl(2);
+        let end_shl = (end as u64).checked_shl(33);
+
+        if start >= (1u32 << 31) || end >= (1u32 << 31) || start_shl.is_none() || end_shl.is_none()
+        {
+            return None;
+        }
+
+        let start_shl = unsafe { start_shl.unwrap_unchecked() };
+        let end_shl = unsafe { end_shl.unwrap_unchecked() };
+
+        let mode = if has_space {
+            Self::MODE_BETWEEN_SPACE as u64
+        } else {
+            Self::MODE_BETWEEN as u64
+        };
+
+        Some(Self(mode | start_shl | end_shl))
+    }
+
+    #[inline]
+    pub const fn mode(&self) -> PositionMode {
+        let masked = (self.0 & Self::HEADER_MASK) as u8;
+
+        if masked != Self::MODE_EAFTER {
+            return unsafe { std::mem::transmute::<u8, PositionMode>(masked) }; // Safe because the enum entries each have a mask value.
+        }
+
+        match self.0 & Self::EBEFORE_INDICE_MASK != 0 {
+            true => PositionMode::EverythingBefore,
+            false => PositionMode::Nothing,
+        }
+    }
+
+    #[inline]
+    pub const fn is_bounded(&self) -> bool {
+        (self.0 & 0b1) == 0b1
+    }
+
+    #[inline]
+    pub const fn has_prev_space(&self) -> bool {
+        match self.mode() {
+            PositionMode::EverythingBefore | PositionMode::Between | PositionMode::Nothing => false,
+            PositionMode::BetweenSpaced => true,
+            PositionMode::EverythingAfter => (self.0 & Self::EAFTER_SPACING_MASK) != 0,
+        }
+    }
+
+    #[inline]
+    pub const fn layout_indice(&self) -> Option<u64> {
+        match self.mode() {
+            PositionMode::EverythingBefore => Some((self.0 & Self::EBEFORE_INDICE_MASK) >> 2),
+            PositionMode::EverythingAfter => Some((self.0 & Self::EAFTER_INDICE_MASK) >> 2),
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub const fn layout_bounds(&self) -> Option<(u64, u64)> {
+        match self.mode() {
+            PositionMode::Between | PositionMode::BetweenSpaced => {
+                let start = (self.0 & Self::BETWEEN_START_MASK) >> 2;
+                let size = (self.0 & Self::BETWEEN_END_MASK) >> 33;
+
+                Some((start, size))
+            }
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub const fn size(&self) -> u64 {
+        match self.mode() {
+            PositionMode::Nothing => 0,
+
+            PositionMode::Between | PositionMode::BetweenSpaced => {
+                (self.0 & Self::BETWEEN_END_MASK) >> 33
+            }
+
+            _ => 1,
+        }
+    }
 }
