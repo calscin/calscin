@@ -8,11 +8,12 @@ pub struct SpanPosition {
     /// The indice / index of the byte the span position is located in.
     ind: usize,
 
-    /// The optionally computed line number.
-    comp_line: Option<NonZero<usize>>,
-
-    /// The optionally computed column number
-    comp_col: Option<NonZero<usize>>,
+    /// The optionally computed position.
+    /// 0: Line number
+    /// 1: Column number
+    ///
+    /// This is mostly used for rendering purposes and no actual computation.
+    comp_pos: Option<(NonZero<usize>, NonZero<usize>)>,
 }
 
 /// Represents a "broad location" of a span rather than a specific point. Most notably it presents the "area" of a Diag rather than just it's start position.
@@ -39,27 +40,26 @@ pub enum SpanPositionBounds {
 }
 
 impl SpanPosition {
+    #[inline]
     pub const fn new(
         ind: usize,
-        comp_line: Option<NonZero<usize>>,
-        comp_col: Option<NonZero<usize>>,
+        comp_pos: Option<(NonZero<usize>, NonZero<usize>)>,
     ) -> SpanPosition {
-        Self {
-            ind,
-            comp_line,
-            comp_col,
-        }
+        Self { ind, comp_pos }
     }
 
+    #[inline]
     pub const fn computed(&self) -> bool {
-        self.comp_line.is_some() && self.comp_col.is_some()
+        self.comp_pos.is_some()
     }
 
+    #[inline]
     pub const fn ind(&self) -> usize {
         self.ind
     }
 
-    pub const fn get_computed(&self) -> (Option<NonZero<usize>>, Option<NonZero<usize>>) {
-        (self.comp_line, self.comp_col)
+    #[inline]
+    pub const fn get_computed(&self) -> Option<(NonZero<usize>, NonZero<usize>)> {
+        self.comp_pos
     }
 }
