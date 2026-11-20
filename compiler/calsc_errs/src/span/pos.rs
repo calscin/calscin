@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 /// Represents a "bound" of a span's position (basically the span's region).
 /// We are using a very small size to represent it (hence why we're using a [`u64`] to represent it) in order to reduce the possible cost on the AST.
 ///
@@ -80,6 +82,13 @@
 #[derive(Debug, Clone, PartialEq)]
 #[repr(packed(4))]
 pub struct SpanPosition(u64);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpanPositionUnit {
+    PositiveInfinity,
+    NegativeInfinity,
+    Real(u64),
+}
 
 impl SpanPosition {
     const HEADER_MASK: u64 = 0b11;
@@ -417,33 +426,31 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode, SpanPositionUnit};
     ///
     /// let pos: SpanPosition = SpanPosition::new_between(10, 50, true).unwrap();
     /// let pos_invalid: SpanPosition = SpanPosition::new_before(1).unwrap();
     ///
-    /// assert_eq!(pos.size(), Some(50));
-    /// assert_eq!(pos_invalid.size(), Some(1));
+    /// assert_eq!(pos.size(), SpanPositionUnit::Real(50));
+    /// assert_eq!(pos_invalid.size(), SpanPositionUnit::Real(1));
     /// ```
     ///
     #[inline]
-    pub const fn size(&self) -> Option<u64> {
+    pub const fn size(&self) -> SpanPositionUnit {
         match self.mode() {
-            PositionMode::Nothing => Some(0),
+            PositionMode::Nothing => SpanPositionUnit::Real(0),
 
             PositionMode::Between | PositionMode::BetweenSpaced => {
-                Some((self.0 & Self::BETWEEN_END_MASK) >> 33)
+                SpanPositionUnit::Real((self.0 & Self::BETWEEN_END_MASK) >> 33)
             }
 
-            PositionMode::EverythingBefore => Some(1),
+            PositionMode::EverythingBefore => {
+                let indice = unsafe { self.layout_indice().unwrap_unchecked() };
 
-            PositionMode::EverythingAfter => {
-                if unsafe { self.layout_indice().unwrap_unchecked() } == 0 {
-                    None // "infinity" if Everything mode
-                } else {
-                    Some(1)
-                }
+                SpanPositionUnit::Real(indice)
             }
+
+            PositionMode::EverythingAfter => SpanPositionUnit::PositiveInfinity,
         }
     }
 
@@ -456,23 +463,23 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode, SpanPositionUnit};
     ///
     /// let pos: SpanPosition = SpanPosition::new_after(15, false).unwrap();
     ///
-    /// assert_eq!(pos.get_start(), Some(15));
+    /// assert_eq!(pos.get_start(), SpanPositionUnit::Real(15));
     /// ```
     ///
     #[inline]
-    pub const fn get_start(&self) -> Option<u64> {
+    pub const fn get_start(&self) -> SpanPositionUnit {
         match self.mode() {
-            PositionMode::Nothing => None,
-            PositionMode::EverythingBefore => Some(0),
+            PositionMode::Nothing => SpanPositionUnit::NegativeInfinity,
+            PositionMode::EverythingBefore => SpanPositionUnit::Real(0),
             PositionMode::Between | PositionMode::BetweenSpaced => {
-                Some((self.0 & Self::BETWEEN_START_MASK) >> 2)
+                SpanPositionUnit::Real((self.0 & Self::BETWEEN_START_MASK) >> 2)
             }
             PositionMode::EverythingAfter => unsafe {
-                Some(self.layout_indice().unwrap_unchecked())
+                SpanPositionUnit::Real(self.layout_indice().unwrap_unchecked())
             },
         }
     }
@@ -485,27 +492,32 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode, SpanPositionUnit};
     ///
     /// let pos: SpanPosition = SpanPosition::new_before(5).unwrap(); // Ends at indice 5 (included)
     ///
-    /// assert_eq!(pos.get_end(), Some(5));
+    /// assert_eq!(pos.get_end(), SpanPositionUnit::Real(5));
     /// ```
     ///
     #[inline]
-    pub const fn get_end(&self) -> Option<u64> {
+    pub const fn get_end(&self) -> SpanPositionUnit {
         match self.mode() {
-            PositionMode::Nothing => None,
-            PositionMode::EverythingAfter => None,
+            PositionMode::Nothing => SpanPositionUnit::NegativeInfinity,
+            PositionMode::EverythingAfter => SpanPositionUnit::PositiveInfinity,
             PositionMode::EverythingBefore => unsafe {
-                Some(self.layout_indice().unwrap_unchecked())
+                SpanPositionUnit::Real(self.layout_indice().unwrap_unchecked())
             },
             PositionMode::Between | PositionMode::BetweenSpaced => {
                 let (start, size) = self.layout_bounds().unwrap();
 
-                Some(start + size)
+                SpanPositionUnit::Real(start + size)
             }
         }
+    }
+
+    #[inline]
+    pub const fn get_region(&self) -> (SpanPositionUnit, SpanPositionUnit) {
+        (self.get_start(), self.get_end())
     }
 
     /// Merges the two given Span positions to obtain the global region they represent.
@@ -521,23 +533,27 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 50, false).unwrap(); // Creates a 50-indice long pos that starts at indice 0
     /// let end = SpanPosition::new_between(65, 10, false).unwrap(); // Creates a 10-indice long pos that starts at indice 65
     ///
     /// let merged = start.merge(end).unwrap();
     ///
-    /// assert_eq!(merged.get_start(), Some(0));
-    /// assert_eq!(merged.get_end(), Some(65 + 10));
+    /// assert_eq!(merged.get_start(), SpanPositionUnit::Real(0));
+    /// assert_eq!(merged.get_end(), SpanPositionUnit::Real(65 + 10));
     /// ```
     ///
     #[inline]
     pub fn merge(self, end: SpanPosition) -> Option<SpanPosition> {
-        let (a, b) = if self < end { (self, end) } else { (end, self) };
+        let (a, b) = if self.get_region() < end.get_region() {
+            (self, end)
+        } else {
+            (end, self)
+        };
 
-        let start = a.get_start()?;
-        let end = b.get_end()?;
+        let start = a.get_start().as_real()?;
+        let end = b.get_end().as_real()?;
 
         let size = (end - start) as u32;
 
@@ -558,20 +574,20 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 50, false).unwrap(); // Creates a 50-indice long pos that starts at indice 0
     /// let end = SpanPosition::new_between(65, 10, false).unwrap(); // Creates a 10-indice long pos that starts at indice 65
     ///
     /// let merged = start.merge_sorted(end).unwrap();
     ///
-    /// assert_eq!(merged.get_start(), Some(0));
-    /// assert_eq!(merged.get_end(), Some(65 + 10));
+    /// assert_eq!(merged.get_start(), SpanPositionUnit::Real(0));
+    /// assert_eq!(merged.get_end(), SpanPositionUnit::Real(65 + 10));
     /// ```
     ///
     pub const fn merge_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
-        let start = self.get_start();
-        let end = end.get_end();
+        let start = self.get_start().as_real();
+        let end = end.get_end().as_real();
 
         if start.is_none() || end.is_none() {
             return None;
@@ -598,22 +614,26 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 3, false).unwrap();
     /// let end = SpanPosition::new_between(10, 5, false).unwrap();
     ///
     /// let until = start.until(end).unwrap();
     ///
-    /// assert_eq!(until.get_start(), Some(0));
-    /// assert_eq!(until.get_end(), Some(9));
+    /// assert_eq!(until.get_start(), SpanPositionUnit::Real(0));
+    /// assert_eq!(until.get_end(), SpanPositionUnit::Real(9));
     /// ```
     ///
     pub fn until(self, end: SpanPosition) -> Option<SpanPosition> {
-        let (max, min) = if self < end { (end, self) } else { (self, end) };
+        let (max, min) = if self.get_region() < end.get_region() {
+            (end, self)
+        } else {
+            (self, end)
+        };
 
-        let start = min.get_start()?;
-        let allowed_end = max.get_start()? - 1; // -1 because the start of the next pos would be first disallowed indice
+        let start = min.get_start().as_real()?;
+        let allowed_end = max.get_start().as_real()? - 1; // -1 because the start of the next pos would be first disallowed indice
 
         let size = (allowed_end - start) as u32;
 
@@ -628,26 +648,26 @@ impl SpanPosition {
     ///
     /// ```text
     /// ____                            ___
-    /// self content between abcdef def end
+    /// self content between abcdef def endSpanPosition
     /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     /// ```
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 3, false).unwrap();
     /// let end = SpanPosition::new_between(10, 5, false).unwrap();
     ///
     /// let until = start.until_sorted(end).unwrap();
     ///
-    /// assert_eq!(until.get_start(), Some(0));
-    /// assert_eq!(until.get_end(), Some(9));
+    /// assert_eq!(until.get_start(), SpanPositionUnit::Real(0));
+    /// assert_eq!(until.get_end(), SpanPositionUnit::Real(9));
     /// ```
     ///
     pub const fn until_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
-        let start = self.get_start();
-        let allowed_end = end.get_start();
+        let start = self.get_start().as_real();
+        let allowed_end = end.get_start().as_real();
 
         if start.is_none() || allowed_end.is_none() {
             return None;
@@ -675,23 +695,27 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 3, false).unwrap();
     /// let end = SpanPosition::new_between(15, 6, true).unwrap();
     ///
     /// let between = start.between(end).unwrap();
     ///
-    /// assert_eq!(between.get_start(), Some(4));
-    /// assert_eq!(between.get_end(), Some(14));
+    /// assert_eq!(between.get_start(), SpanPositionUnit::Real(4));
+    /// assert_eq!(between.get_end(), SpanPositionUnit::Real(14));
     ///
     /// ```
     ///
     pub fn between(self, end: SpanPosition) -> Option<SpanPosition> {
-        let (max, min) = if self < end { (end, self) } else { (self, end) };
+        let (max, min) = if self.get_region() < end.get_region() {
+            (end, self)
+        } else {
+            (self, end)
+        };
 
-        let allowed_start = min.get_end()? + 1;
-        let allowed_end = max.get_start()? - 1;
+        let allowed_start = min.get_end().as_real()? + 1;
+        let allowed_end = max.get_start().as_real()? - 1;
 
         let size = (allowed_end - allowed_start) as u32;
 
@@ -712,20 +736,20 @@ impl SpanPosition {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::pos::SpanPosition;
+    /// use calsc_errs::span::pos::{SpanPosition, SpanPositionUnit};
     ///
     /// let start = SpanPosition::new_between(0, 3, false).unwrap();
     /// let end = SpanPosition::new_between(15, 6, true).unwrap();
     ///
     /// let between = start.between_sorted(end).unwrap();
     ///
-    /// assert_eq!(between.get_start(), Some(4));
-    /// assert_eq!(between.get_end(), Some(14));
+    /// assert_eq!(between.get_start(), SpanPositionUnit::Real(4));
+    /// assert_eq!(between.get_end(), SpanPositionUnit::Real(14));
     /// ```
     ///
     pub const fn between_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
-        let allowed_start = self.get_end();
-        let allowed_end = end.get_start();
+        let allowed_start = self.get_end().as_real();
+        let allowed_end = end.get_start().as_real();
 
         if allowed_start.is_none() || allowed_end.is_none() {
             return None;
@@ -740,8 +764,60 @@ impl SpanPosition {
     }
 }
 
-impl PartialOrd for SpanPosition {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.get_start()?.partial_cmp(&other.get_start()?)
+impl SpanPositionUnit {
+    pub const fn new_infinite(positive: bool) -> SpanPositionUnit {
+        if positive {
+            SpanPositionUnit::PositiveInfinity
+        } else {
+            SpanPositionUnit::NegativeInfinity
+        }
+    }
+
+    pub const fn new_real(v: u64) -> SpanPositionUnit {
+        SpanPositionUnit::Real(v)
+    }
+
+    pub const fn is_infinite(&self) -> bool {
+        matches!(
+            self,
+            SpanPositionUnit::NegativeInfinity | SpanPositionUnit::PositiveInfinity
+        )
+    }
+
+    pub const fn as_real(self) -> Option<u64> {
+        match self {
+            Self::Real(v) => Some(v),
+            _ => None,
+        }
+    }
+}
+
+impl PartialOrd for SpanPositionUnit {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        match (self, other) {
+            (Self::NegativeInfinity, Self::NegativeInfinity) => Some(Ordering::Equal),
+            (Self::PositiveInfinity, Self::PositiveInfinity) => Some(Ordering::Equal),
+            (Self::Real(v1), Self::Real(v2)) => v1.partial_cmp(v2),
+
+            (_, Self::PositiveInfinity) => Some(Ordering::Less),
+            (_, Self::NegativeInfinity) => Some(Ordering::Greater),
+            (Self::PositiveInfinity, Self::Real(_)) => Some(Ordering::Greater),
+            (Self::NegativeInfinity, Self::Real(_)) => Some(Ordering::Less),
+        }
+    }
+}
+
+impl Ord for SpanPositionUnit {
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::NegativeInfinity, Self::NegativeInfinity) => Ordering::Equal,
+            (Self::PositiveInfinity, Self::PositiveInfinity) => Ordering::Equal,
+            (Self::Real(v1), Self::Real(v2)) => v1.cmp(v2),
+
+            (_, Self::PositiveInfinity) => Ordering::Less,
+            (_, Self::NegativeInfinity) => Ordering::Greater,
+            (Self::PositiveInfinity, Self::Real(_)) => Ordering::Greater,
+            (Self::NegativeInfinity, Self::Real(_)) => Ordering::Less,
+        }
     }
 }

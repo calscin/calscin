@@ -22,6 +22,12 @@ pub struct Span<'source> {
     pos: SpanPosition,
 }
 
+#[derive(Clone, Debug)]
+pub struct LabelledSpan<'source> {
+    span: Span<'source>,
+    message: Option<String>,
+}
+
 impl<'source> Span<'source> {
     #[inline]
     pub fn from_file(path: &'source Path, pos: SpanPosition) -> Span<'source> {

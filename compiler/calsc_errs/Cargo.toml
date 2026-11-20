@@ -3,6 +3,10 @@ name = "calsc_errs"
 version = "0.0.0"
 edition = "2024"
 
+[features]
+origin = []
+default = ["origin"]
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--document-private-items"]
