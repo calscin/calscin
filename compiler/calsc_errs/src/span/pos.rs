@@ -452,4 +452,32 @@ impl SpanPosition {
             }
         }
     }
+
+    /// Gets the start indice of the Span's position.
+    ///
+    /// This is available on every mode.
+    ///
+    /// *Nothing* mode is guaranteed to return an indice of [`u64::MAX`] (which is not possible by other modes). *Everything* mode is guaranteed to return an indice of `0`
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(15).unwrap();
+    ///
+    /// assert_eq!(pos.get_start(), 15);
+    /// ```
+    ///
+    #[inline]
+    pub const fn get_start(&self) -> u64 {
+        match self.mode() {
+            PositionMode::Nothing => u64::MAX,
+            PositionMode::Between | PositionMode::BetweenSpaced => {
+                (self.0 & Self::BETWEEN_START_MASK) >> 2
+            }
+            PositionMode::EverythingBefore | PositionMode::EverythingAfter => unsafe {
+                self.layout_indice().unwrap_unchecked()
+            },
+        }
+    }
 }
