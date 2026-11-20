@@ -1,0 +1,13 @@
+//!
+//! Definitions related to diagnostic themselves, their creation and more.
+//!
+
+mod code;
+pub use code::*;
+
+use crate::Level;
+
+pub trait Diagnostic {
+    /// The diagnostic level emitted by such diagnostic.
+    const EMITTED_LEVEL: Level;
+}
