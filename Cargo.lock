@@ -5,6 +5,9 @@ version = 4
 [[package]]
 name = "calsc_errs"
 version = "0.0.0"
+dependencies = [
+ "calsc_utils",
+]
 
 [[package]]
 name = "calsc_lexer"

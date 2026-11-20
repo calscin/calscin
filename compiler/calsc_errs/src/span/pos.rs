@@ -7,6 +7,8 @@
 /// - All of the content between a given point (*the two points are included*)
 /// - No content at all
 ///
+/// It is important to note that a length of `0` means a *true length* of `1`.
+///
 /// # Layout
 ///
 /// <div class="warning">
@@ -411,8 +413,7 @@ impl SpanPosition {
     /// This function can be used on all modes, even ones who do not have a bound.
     ///
     /// *Single-point* modes (like *Everything before* or *Everything after*) will have a guaranteed size of `1`.
-    /// The *Nothing* mode has a guaranteed size of `0`. The *Everything* mode has a guaranteed size of [`u64::MAX`], note that this size is impossible for other modes
-    /// to achieve.
+    /// The *Nothing* mode has a guaranteed size of `0`. The *Everything* is the only mode which returns a [`None`] as it is "infinite".
     ///
     /// # Example
     /// ```
@@ -421,33 +422,26 @@ impl SpanPosition {
     /// let pos: SpanPosition = SpanPosition::new_between(10, 50, true).unwrap();
     /// let pos_invalid: SpanPosition = SpanPosition::new_before(1).unwrap();
     ///
-    /// assert_eq!(pos.size(), 50);
-    /// assert_eq!(pos_invalid.size(), 1);
+    /// assert_eq!(pos.size(), Some(50));
+    /// assert_eq!(pos_invalid.size(), Some(1));
     /// ```
     ///
     #[inline]
-    pub const fn size(&self) -> u64 {
+    pub const fn size(&self) -> Option<u64> {
         match self.mode() {
-            PositionMode::Nothing => 0,
+            PositionMode::Nothing => Some(0),
 
             PositionMode::Between | PositionMode::BetweenSpaced => {
-                (self.0 & Self::BETWEEN_END_MASK) >> 33
+                Some((self.0 & Self::BETWEEN_END_MASK) >> 33)
             }
 
-            PositionMode::EverythingBefore => {
-                // REASON: Mode "Everything before" is guaranteed to have an indice.
-                if unsafe { self.layout_indice().unwrap_unchecked() } == 0 {
-                    0 // 0 if Nothing mode
-                } else {
-                    1
-                }
-            }
+            PositionMode::EverythingBefore => Some(1),
 
             PositionMode::EverythingAfter => {
                 if unsafe { self.layout_indice().unwrap_unchecked() } == 0 {
-                    u64::MAX // "infinity" if Everything mode
+                    None // "infinity" if Everything mode
                 } else {
-                    1
+                    Some(1)
                 }
             }
         }
@@ -457,27 +451,297 @@ impl SpanPosition {
     ///
     /// This is available on every mode.
     ///
-    /// *Nothing* mode is guaranteed to return an indice of [`u64::MAX`] (which is not possible by other modes). *Everything* mode is guaranteed to return an indice of `0`
+    /// The *Nothing* mode is guaranteed to return [`None`] as it doesn't not have a start.
+    /// The *Everything before* mode is guaranteed to return `0` as it starts *at the start*.
     ///
     /// # Example
     /// ```
     /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
     ///
-    /// let pos: SpanPosition = SpanPosition::new_before(15).unwrap();
+    /// let pos: SpanPosition = SpanPosition::new_after(15, false).unwrap();
     ///
-    /// assert_eq!(pos.get_start(), 15);
+    /// assert_eq!(pos.get_start(), Some(15));
     /// ```
     ///
     #[inline]
-    pub const fn get_start(&self) -> u64 {
+    pub const fn get_start(&self) -> Option<u64> {
         match self.mode() {
-            PositionMode::Nothing => u64::MAX,
+            PositionMode::Nothing => None,
+            PositionMode::EverythingBefore => Some(0),
             PositionMode::Between | PositionMode::BetweenSpaced => {
-                (self.0 & Self::BETWEEN_START_MASK) >> 2
+                Some((self.0 & Self::BETWEEN_START_MASK) >> 2)
             }
-            PositionMode::EverythingBefore | PositionMode::EverythingAfter => unsafe {
-                self.layout_indice().unwrap_unchecked()
+            PositionMode::EverythingAfter => unsafe {
+                Some(self.layout_indice().unwrap_unchecked())
             },
         }
+    }
+
+    /// Gets the end indice of the Span's position (included).
+    ///
+    /// This is available on every mode.
+    ///
+    /// *Nothing* mode, *Everything After* and *Everything* mode all return [`None`] as they do not have an end.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(5).unwrap(); // Ends at indice 5 (included)
+    ///
+    /// assert_eq!(pos.get_end(), Some(5));
+    /// ```
+    ///
+    #[inline]
+    pub const fn get_end(&self) -> Option<u64> {
+        match self.mode() {
+            PositionMode::Nothing => None,
+            PositionMode::EverythingAfter => None,
+            PositionMode::EverythingBefore => unsafe {
+                Some(self.layout_indice().unwrap_unchecked())
+            },
+            PositionMode::Between | PositionMode::BetweenSpaced => {
+                let (start, size) = self.layout_bounds().unwrap();
+
+                Some(start + size)
+            }
+        }
+    }
+
+    /// Merges the two given Span positions to obtain the global region they represent.
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// *This function is not const because const `Ord` is unstable*.
+    /// Use [`merge_sorted`](Self::merge_sorted) to use this in a `const` context (*requires to be sorted*).
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 50, false).unwrap(); // Creates a 50-indice long pos that starts at indice 0
+    /// let end = SpanPosition::new_between(65, 10, false).unwrap(); // Creates a 10-indice long pos that starts at indice 65
+    ///
+    /// let merged = start.merge(end).unwrap();
+    ///
+    /// assert_eq!(merged.get_start(), Some(0));
+    /// assert_eq!(merged.get_end(), Some(65 + 10));
+    /// ```
+    ///
+    #[inline]
+    pub fn merge(self, end: SpanPosition) -> Option<SpanPosition> {
+        let (a, b) = if self < end { (self, end) } else { (end, self) };
+
+        let start = a.get_start()?;
+        let end = b.get_end()?;
+
+        let size = (end - start) as u32;
+
+        SpanPosition::new_between(start as u32, size, a.has_prev_space())
+    }
+
+    /// A `const`-compatible variant of [`merge`](Self::merge).
+    ///
+    /// This function **requires** to have `self <= end` (to be already sorted as `self` being the start and `end` being the end).
+    ///
+    /// Using this function with unsorted positions will cause invalid positions.
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 50, false).unwrap(); // Creates a 50-indice long pos that starts at indice 0
+    /// let end = SpanPosition::new_between(65, 10, false).unwrap(); // Creates a 10-indice long pos that starts at indice 65
+    ///
+    /// let merged = start.merge_sorted(end).unwrap();
+    ///
+    /// assert_eq!(merged.get_start(), Some(0));
+    /// assert_eq!(merged.get_end(), Some(65 + 10));
+    /// ```
+    ///
+    pub const fn merge_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
+        let start = self.get_start();
+        let end = end.get_end();
+
+        if start.is_none() || end.is_none() {
+            return None;
+        }
+
+        let start = unsafe { start.unwrap_unchecked() };
+        let end = unsafe { end.unwrap_unchecked() };
+
+        let size = (end - start) as u32;
+
+        SpanPosition::new_between(start as u32, size, self.has_prev_space())
+    }
+
+    /// Gets a Span position that represents the region from the start (*smallest of the two pos*) until the start of the other one (*not included*).
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// *This function is not const because const `Ord` is unstable*.
+    /// Use [`until_sorted`](Self::until_sorted) to use this in a `const` context (*requires to be sorted*).
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 3, false).unwrap();
+    /// let end = SpanPosition::new_between(10, 5, false).unwrap();
+    ///
+    /// let until = start.until(end).unwrap();
+    ///
+    /// assert_eq!(until.get_start(), Some(0));
+    /// assert_eq!(until.get_end(), Some(9));
+    /// ```
+    ///
+    pub fn until(self, end: SpanPosition) -> Option<SpanPosition> {
+        let (max, min) = if self < end { (end, self) } else { (self, end) };
+
+        let start = min.get_start()?;
+        let allowed_end = max.get_start()? - 1; // -1 because the start of the next pos would be first disallowed indice
+
+        let size = (allowed_end - start) as u32;
+
+        SpanPosition::new_between(start as u32, size, min.has_prev_space())
+    }
+
+    /// A `const`-compatible variant of [`until`](Self::until).
+    ///
+    /// This function **requires** to have `self <= end` (to be already sorted as `self` being the start and `end` being the end).
+    ///
+    /// Using this function with unsorted positions will cause invalid positions.
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 3, false).unwrap();
+    /// let end = SpanPosition::new_between(10, 5, false).unwrap();
+    ///
+    /// let until = start.until_sorted(end).unwrap();
+    ///
+    /// assert_eq!(until.get_start(), Some(0));
+    /// assert_eq!(until.get_end(), Some(9));
+    /// ```
+    ///
+    pub const fn until_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
+        let start = self.get_start();
+        let allowed_end = end.get_start();
+
+        if start.is_none() || allowed_end.is_none() {
+            return None;
+        }
+
+        let start = unsafe { start.unwrap_unchecked() };
+        let allowed_end = unsafe { allowed_end.unwrap_unchecked() } - 1; // -1 because the start of the next pos would be first disallowed indice
+
+        let size = (allowed_end - start) as u32;
+
+        SpanPosition::new_between(start as u32, size, self.has_prev_space())
+    }
+
+    /// Obtains the Span position representing the region between the end of the start pos (*earliest pos*)
+    /// and the start of the other one (*both points not included*).
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    ///     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// *This function is not const because const `Ord` is unstable*.
+    /// Use [`between_sorted`](Self::between_sorted) to use this in a `const` context (*requires to be sorted*).
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 3, false).unwrap();
+    /// let end = SpanPosition::new_between(15, 6, true).unwrap();
+    ///
+    /// let between = start.between(end).unwrap();
+    ///
+    /// assert_eq!(between.get_start(), Some(4));
+    /// assert_eq!(between.get_end(), Some(14));
+    ///
+    /// ```
+    ///
+    pub fn between(self, end: SpanPosition) -> Option<SpanPosition> {
+        let (max, min) = if self < end { (end, self) } else { (self, end) };
+
+        let allowed_start = min.get_end()? + 1;
+        let allowed_end = max.get_start()? - 1;
+
+        let size = (allowed_end - allowed_start) as u32;
+
+        SpanPosition::new_between(allowed_start as u32, size, min.has_prev_space())
+    }
+
+    /// A `const`-compatible variant of [`between`](Self::between).
+    ///
+    /// This function **requires** to have `self <= end` (to be already sorted as `self` being the start and `end` being the end).
+    ///
+    /// Using this function with unsorted positions will cause invalid positions.
+    ///
+    /// ```text
+    /// ____                            ___
+    /// self content between abcdef def end
+    ///     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::SpanPosition;
+    ///
+    /// let start = SpanPosition::new_between(0, 3, false).unwrap();
+    /// let end = SpanPosition::new_between(15, 6, true).unwrap();
+    ///
+    /// let between = start.between_sorted(end).unwrap();
+    ///
+    /// assert_eq!(between.get_start(), Some(4));
+    /// assert_eq!(between.get_end(), Some(14));
+    /// ```
+    ///
+    pub const fn between_sorted(self, end: SpanPosition) -> Option<SpanPosition> {
+        let allowed_start = self.get_end();
+        let allowed_end = end.get_start();
+
+        if allowed_start.is_none() || allowed_end.is_none() {
+            return None;
+        }
+
+        let allowed_start = unsafe { allowed_start.unwrap_unchecked() } + 1;
+        let allowed_end = unsafe { allowed_end.unwrap_unchecked() } - 1;
+
+        let size = (allowed_end - allowed_start) as u32;
+
+        SpanPosition::new_between(allowed_start as u32, size, self.has_prev_space())
+    }
+}
+
+impl PartialOrd for SpanPosition {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.get_start()?.partial_cmp(&other.get_start()?)
     }
 }

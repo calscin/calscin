@@ -5,6 +5,8 @@
 mod code;
 pub use code::*;
 
+pub mod span;
+
 use crate::Level;
 
 pub trait Diagnostic {

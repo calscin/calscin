@@ -6,6 +6,7 @@ edition = "2024"
 [features]
 maths = []
 str = []
+unstables = []
 
 [package.metadata.docs.rs]
 all-features = true
