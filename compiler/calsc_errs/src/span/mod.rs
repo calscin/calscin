@@ -4,12 +4,9 @@
 
 use std::path::Path;
 
-use crate::span::pos2::SpanPositionBounds;
+use crate::span::pos::SpanPosition;
 
 pub mod pos;
-
-#[deprecated = "Replaced with less heavy pos"]
-pub mod pos2;
 
 #[derive(Clone, Debug)]
 pub enum SpanContentSource<'a> {
@@ -20,20 +17,17 @@ pub enum SpanContentSource<'a> {
 #[derive(Clone, Debug)]
 pub struct Span<'source> {
     source: SpanContentSource<'source>,
-    bounds: SpanPositionBounds,
+    bounds: SpanPosition,
 }
 
 impl<'source> Span<'source> {
     #[inline]
-    pub const fn new(
-        source: SpanContentSource<'source>,
-        bounds: SpanPositionBounds,
-    ) -> Span<'source> {
+    pub const fn new(source: SpanContentSource<'source>, bounds: SpanPosition) -> Span<'source> {
         Self { source, bounds }
     }
 
     #[inline]
-    pub const fn new_file(path: &'source Path, bounds: SpanPositionBounds) -> Span<'source> {
+    pub const fn new_file(path: &'source Path, bounds: SpanPosition) -> Span<'source> {
         Self {
             bounds,
             source: SpanContentSource::File(path),
@@ -41,7 +35,7 @@ impl<'source> Span<'source> {
     }
 
     #[inline]
-    pub const fn bounds(&self) -> &SpanPositionBounds {
+    pub const fn bounds(&self) -> &SpanPosition {
         &self.bounds
     }
 

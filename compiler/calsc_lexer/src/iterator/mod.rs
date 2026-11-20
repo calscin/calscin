@@ -34,7 +34,7 @@ pub mod char;
 /// ```no_run
 /// use std::fs;
 /// use std::str::Chars;
-/// use lexer::iterator::LexerTokenIterator;
+/// use calsc_lexer::iterator::LexerTokenIterator;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
 /// let file_chars: Chars<'_> = file_contents.chars();
@@ -58,7 +58,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// ```no_run
     /// use std::fs;
     /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::iterator::LexerTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
     /// let file_chars: Chars<'_> = file_contents.chars();
@@ -86,8 +86,8 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
-    /// use lexer::tokens::{Token, TokenKind};
+    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
     /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".chars());
     ///
@@ -120,8 +120,8 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
-    /// use lexer::tokens::{Token, TokenKind};
+    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
     /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".chars());
     ///

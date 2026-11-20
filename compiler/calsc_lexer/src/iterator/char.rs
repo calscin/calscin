@@ -20,7 +20,7 @@ use crate::tokens::{Token, TokenKind, escape_char_backslash};
 /// ```no_run
 /// use std::fs;
 /// use std::str::Chars;
-/// use lexer::iterator::char::LexerCharReader;
+/// use calsc_lexer::iterator::char::LexerCharReader;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
 /// let file_chars: Chars<'_> = file_contents.chars();
@@ -94,7 +94,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```no_run
     /// use std::fs;
     /// use std::str::Chars;
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
@@ -121,7 +121,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -146,7 +146,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    ///  use lexer::iterator::char::LexerCharReader;
+    ///  use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -167,7 +167,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
@@ -194,7 +194,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
@@ -222,7 +222,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
@@ -246,7 +246,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
@@ -273,7 +273,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
@@ -293,7 +293,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".chars());
@@ -317,7 +317,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -352,7 +352,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -377,7 +377,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -406,7 +406,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -429,8 +429,8 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
-    /// use lexer::tokens::TokenKind;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::tokens::TokenKind;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
@@ -448,8 +448,8 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
-    /// use utils::str::PeekableChars;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// use calsc_utils::str::PeekableChars;
     ///
     /// # fn main() {
     /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());

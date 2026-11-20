@@ -14,7 +14,7 @@
 /// </div>
 ///
 /// The layout of the [`SpanPosition`] bit-wise is as follows:
-/// ```
+/// ```ignore
 /// |--------------|---------------------------|-----------------------|
 /// |  ID (1 bit)  |  Additional Flags (1 bit) |  Mode Data (62 bits)  |
 /// |--------------|---------------------------|-----------------------|
@@ -37,7 +37,7 @@
 /// Since modes are given *Mode Data* bits to store properties, we define the given layouts for each mode here for the sake of reference.
 ///
 /// ### *Everything Before* layout
-/// ```
+/// ```ignore
 /// |--------------|---------------------------|--------------------|
 /// |  ID (1 bit)  |  Additional Flags (1 bit) |  Indice (62 bits)  |
 /// |--------------|---------------------------|--------------------|
@@ -51,7 +51,7 @@
 /// *Note that we are not accouting for storing the presence of a space before this point, this is normal, since this is the start. It canot have a previous space.*
 ///
 /// ### *Everything After* layout
-/// ```
+/// ```ignore
 /// |--------------|---------------------------|--------------------|-------------------|
 /// |  ID (1 bit)  |  Additional Flags (1 bit) |  Indice (61 bits)  |  Spacing (1 bit)  |
 /// |--------------|---------------------------|--------------------|-------------------|
@@ -62,7 +62,7 @@
 /// `Spacing` represents here the presence of a space before the given indice (`0` if no space, `1` if yes).
 ///
 /// ### *Between* and *Between (with space)*  layout
-/// ```
+/// ```ignore
 /// |--------------|---------------------------|-------------------|-----------------|
 /// |  ID (1 bit)  |  Additional Flags (1 bit) |  Start (31 bits)  |  Size (31 bits) |
 /// |--------------|---------------------------|-------------------|-----------------|
@@ -80,24 +80,30 @@
 pub struct SpanPosition(u64);
 
 impl SpanPosition {
-    pub const HEADER_MASK: u64 = 0b11;
-    pub const HEADER_ADDITIONAL_MASK: u64 = 0b01;
+    const HEADER_MASK: u64 = 0b11;
 
-    pub const MODE_EBEFORE: u8 = 0b00;
-    pub const MODE_EAFTER: u8 = 0b01;
-    pub const MODE_BETWEEN: u8 = 0b10;
-    pub const MODE_BETWEEN_SPACE: u8 = 0b11;
+    const MODE_EBEFORE: u8 = 0b00;
+    const MODE_EAFTER: u8 = 0b01;
+    const MODE_BETWEEN: u8 = 0b10;
+    const MODE_BETWEEN_SPACE: u8 = 0b11;
 
-    pub const EBEFORE_INDICE_MASK: u64 = (!0b11);
+    const EBEFORE_INDICE_MASK: u64 = (!0b11);
 
-    pub const EAFTER_INDICE_MASK: u64 = !(0b11 | 1 << 63);
-    pub const EAFTER_SPACING_MASK: u64 = 1 << 63;
+    const EAFTER_INDICE_MASK: u64 = !(0b11 | 1 << 63);
+    const EAFTER_SPACING_MASK: u64 = 1 << 63;
 
-    pub const BETWEEN_START_MASK: u64 = ((1 << 31) - 1) << 2;
-    pub const BETWEEN_END_MASK: u64 = ((1 << 31) - 1) << 33;
+    const BETWEEN_START_MASK: u64 = ((1 << 31) - 1) << 2;
+    const BETWEEN_END_MASK: u64 = ((1 << 31) - 1) << 33;
+
+    /// A Bound position that represents nothing in the source.
+    pub const NOTHING: SpanPosition = const { SpanPosition::new_nothing() };
+
+    /// A Bound position that represents everything in the source.
+    pub const EVERYTHING: SpanPosition = const { SpanPosition::new_everything() };
 }
 
 /// Represents the mode of an [`SpanPosition`]. This is only used to observe the mode, the internal [`SpanPosition`] doesn't use it.
+#[derive(PartialEq, Debug)]
 pub enum PositionMode {
     EverythingBefore = 0b00,
     EverythingAfter = 0b01,
@@ -107,6 +113,23 @@ pub enum PositionMode {
 }
 
 impl SpanPosition {
+    /// Creates a new span position with the *Everything Before* mode.
+    ///
+    /// The `point` parameter represents the indice of the point.
+    ///
+    /// This function returns [`None`] if the provided number is too large to be used within.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(5).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::EverythingBefore);
+    /// assert_eq!(pos.layout_indice(), Some(5));
+    /// assert!(!pos.has_prev_space());
+    /// ```
+    ///
     #[inline]
     pub const fn new_before(point: u64) -> Option<SpanPosition> {
         let point = point.checked_shl(2);
@@ -117,8 +140,55 @@ impl SpanPosition {
         }
     }
 
+    /// Creates a new Span position with mode *Nothing*.
+    ///
+    /// Do not use this function directly, use [`SpanPosition::NOTHING`] instead.
+    ///
+    const fn new_nothing() -> SpanPosition {
+        unsafe { Self::new_before(0).unwrap_unchecked() }
+    }
+
+    /// Creates a new span position with the *Everything After* mode.
+    ///
+    /// The `point` parameter represents the indice of the point. The `has_space` parameter determines whether there was a space before this point.
+    ///
+    /// <div class="warning">
+    /// Determining that a space is previously present when the indice is 0 is a wrongly created "Everything" mode and will cause UB.
+    /// </div>
+    ///
+    /// This function returns [`None`] if the provided number is too large to be used within.
+    ///
+    /// # Examples
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_after(8, true).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::EverythingAfter);
+    /// assert_eq!(pos.layout_indice(), Some(8));
+    /// assert!(pos.has_prev_space());
+    /// ```
+    ///
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_after(13, false).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::EverythingAfter);
+    /// assert_eq!(pos.layout_indice(), Some(13));
+    /// assert!(!pos.has_prev_space());
+    ///
+    ///
+    ///
+    /// ```
+    ///
     #[inline]
     pub const fn new_after(point: u64, has_space: bool) -> Option<SpanPosition> {
+        debug_assert!(
+            point != 0 || !has_space,
+            "Never space an indice 0. This would've resulted in an UB if not caught."
+        );
+
         let shl = point.checked_shl(2);
 
         if point >= (1u64 << 61) || shl.is_none() {
@@ -132,18 +202,58 @@ impl SpanPosition {
         ))
     }
 
-    #[inline]
-    pub const fn new_between(start: u32, end: u32, has_space: bool) -> Option<SpanPosition> {
-        let start_shl = (start as u64).checked_shl(2);
-        let end_shl = (end as u64).checked_shl(33);
+    /// Creates a new Span position with mode *Everything*.
+    ///
+    /// Do not use this function directly, use [`SpanPosition::EVERYTHING`] instead.
+    const fn new_everything() -> SpanPosition {
+        unsafe { Self::new_after(0, false).unwrap_unchecked() }
+    }
 
-        if start >= (1u32 << 31) || end >= (1u32 << 31) || start_shl.is_none() || end_shl.is_none()
+    /// Creates a new span position with the *Between* mode.
+    ///
+    /// The `start` parameter represents the starting indice of the point. The `size` parameter represents the size in indices of the span. The `has_space` parameter
+    /// determines whether there was a space before this point.
+    ///
+    /// This function returns [`None`] if the provided number is too large to be used within.
+    ///
+    /// # Examples
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_between(12, 8, true).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::BetweenSpaced);
+    /// assert_eq!(pos.layout_indice(), None);
+    /// assert_eq!(pos.layout_bounds(), Some((12, 8)));
+    /// assert!(pos.has_prev_space());
+    /// ```
+    ///
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_between(12, 13, false).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::Between);
+    /// assert_eq!(pos.layout_indice(), None);
+    /// assert_eq!(pos.layout_bounds(), Some((12, 13)));
+    /// assert!(!pos.has_prev_space());
+    /// ```
+    ///
+    #[inline]
+    pub const fn new_between(start: u32, size: u32, has_space: bool) -> Option<SpanPosition> {
+        let start_shl = (start as u64).checked_shl(2);
+        let size_shl = (size as u64).checked_shl(33);
+
+        if start >= (1u32 << 31)
+            || size >= (1u32 << 31)
+            || start_shl.is_none()
+            || size_shl.is_none()
         {
             return None;
         }
 
         let start_shl = unsafe { start_shl.unwrap_unchecked() };
-        let end_shl = unsafe { end_shl.unwrap_unchecked() };
+        let size_shl = unsafe { size_shl.unwrap_unchecked() };
 
         let mode = if has_space {
             Self::MODE_BETWEEN_SPACE as u64
@@ -151,9 +261,25 @@ impl SpanPosition {
             Self::MODE_BETWEEN as u64
         };
 
-        Some(Self(mode | start_shl | end_shl))
+        Some(Self(mode | start_shl | size_shl))
     }
 
+    /// Obtains the mode of the Span position.
+    ///
+    /// The mode is determined by the *Mode bit* and the *Additional Flags* bit.
+    ///
+    /// Internally, the *Nothing* mode is represented as a `0` indice *Everything Before* mode and the *Everything* mode
+    /// is represented as a `0` indice *Everything After* mode
+    ///
+    /// # Examples
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(12).unwrap();
+    ///
+    /// assert_eq!(pos.mode(), PositionMode::EverythingBefore);
+    /// ```
+    ///
     #[inline]
     pub const fn mode(&self) -> PositionMode {
         let masked = (self.0 & Self::HEADER_MASK) as u8;
@@ -163,16 +289,49 @@ impl SpanPosition {
         }
 
         match self.0 & Self::EBEFORE_INDICE_MASK != 0 {
-            true => PositionMode::EverythingBefore,
+            true => PositionMode::EverythingAfter,
             false => PositionMode::Nothing,
         }
     }
 
+    /// Checks if the Span position is *bounded*. A span position is bounded if both bound indexes are known.
+    /// This basically matches the *Between* mode, and is there since computing it is more trivial than [`mode()`](Self::mode).
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos_a: SpanPosition = SpanPosition::new_after(12, true).unwrap();
+    /// let pos_b: SpanPosition = SpanPosition::new_between(12, 5, true).unwrap();
+    ///
+    /// assert!(!pos_a.is_bounded());
+    /// assert!(pos_b.is_bounded());
+    /// ```
+    ///
     #[inline]
-    pub const fn is_bounded(&self) -> bool {
-        (self.0 & 0b1) == 0b1
+    pub fn is_bounded(&self) -> bool {
+        (self.0 & 0b10) != 0
     }
 
+    /// Determines if the span position has a space before it (*from the span's metadata*).
+    ///
+    /// Be mindful that the following can never have a space:
+    /// - *Everything before* mode
+    /// - *Nothing* mode
+    /// - *Everything* mode
+    ///
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(5).unwrap();
+    /// assert!(!pos.has_prev_space());
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_after(5, true).unwrap();
+    /// assert!(pos.has_prev_space());
+    /// ```
+    ///
     #[inline]
     pub const fn has_prev_space(&self) -> bool {
         match self.mode() {
@@ -182,6 +341,29 @@ impl SpanPosition {
         }
     }
 
+    /// Obtains the **unique point** indice from the mode layout.
+    ///
+    /// This is only available on modes that have a single point, which are:
+    /// - *Everything before* mode
+    /// - *Everything after* mode
+    /// - *Everything* mode
+    /// - *Nothing* mode
+    ///
+    /// This function [`None`] if an incompatible mode is given and the layout point's indice within a [`Some`] if the mode is valid.
+    ///
+    /// The *Everything* and *Nothing* modes are guaranteed to return `0` to this function.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_before(5).unwrap();
+    /// let pos_between: SpanPosition = SpanPosition::new_between(1, 2, true).unwrap();
+    ///
+    /// assert_eq!(pos.layout_indice(), Some(5));
+    /// assert_eq!(pos_between.layout_indice(), None);
+    /// ```
+    ///
     #[inline]
     pub const fn layout_indice(&self) -> Option<u64> {
         match self.mode() {
@@ -191,6 +373,26 @@ impl SpanPosition {
         }
     }
 
+    /// Obtains the **multiple point** bound from the mode layout.
+    ///
+    /// This is only available on modes that have two points, which is:
+    /// - *Between* mode
+    ///
+    /// This function returns [`None`] if an incompatible mode is given and the layout bound within a [`Some`] if the mode is valid.
+    ///
+    /// The first field of the tuple is the start indice and the second one is the size in indices.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_between(10, 50, true).unwrap();
+    /// let pos_invalid: SpanPosition = SpanPosition::new_before(25).unwrap();
+    ///
+    /// assert_eq!(pos.layout_bounds(), Some((10, 50)));
+    /// assert_eq!(pos_invalid.layout_bounds(), None);
+    /// ```
+    ///
     #[inline]
     pub const fn layout_bounds(&self) -> Option<(u64, u64)> {
         match self.mode() {
@@ -204,6 +406,25 @@ impl SpanPosition {
         }
     }
 
+    /// Obtains the size (*in indices*) of the Span's position bound.
+    ///
+    /// This function can be used on all modes, even ones who do not have a bound.
+    ///
+    /// *Single-point* modes (like *Everything before* or *Everything after*) will have a guaranteed size of `1`.
+    /// The *Nothing* mode has a guaranteed size of `0`. The *Everything* mode has a guaranteed size of [`u64::MAX`], note that this size is impossible for other modes
+    /// to achieve.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::span::pos::{SpanPosition, PositionMode};
+    ///
+    /// let pos: SpanPosition = SpanPosition::new_between(10, 50, true).unwrap();
+    /// let pos_invalid: SpanPosition = SpanPosition::new_before(1).unwrap();
+    ///
+    /// assert_eq!(pos.size(), 50);
+    /// assert_eq!(pos_invalid.size(), 1);
+    /// ```
+    ///
     #[inline]
     pub const fn size(&self) -> u64 {
         match self.mode() {
@@ -213,7 +434,22 @@ impl SpanPosition {
                 (self.0 & Self::BETWEEN_END_MASK) >> 33
             }
 
-            _ => 1,
+            PositionMode::EverythingBefore => {
+                // REASON: Mode "Everything before" is guaranteed to have an indice.
+                if unsafe { self.layout_indice().unwrap_unchecked() } == 0 {
+                    0 // 0 if Nothing mode
+                } else {
+                    1
+                }
+            }
+
+            PositionMode::EverythingAfter => {
+                if unsafe { self.layout_indice().unwrap_unchecked() } == 0 {
+                    u64::MAX // "infinity" if Everything mode
+                } else {
+                    1
+                }
+            }
         }
     }
 }
