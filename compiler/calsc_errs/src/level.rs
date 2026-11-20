@@ -63,4 +63,29 @@ impl Level {
     pub const fn should_stop(&self) -> bool {
         matches!(self, Self::Bug | Self::CriticalError)
     }
+
+    /// Determines the prefix of the diagnostic level within an *error code*.
+    /// This is notably used for *error code* displaying.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_errs::Level;
+    ///
+    /// assert_eq!(Level::Bug.code_prefix(), "B");
+    /// assert_eq!(Level::CriticalError.code_prefix(), "E");
+    /// assert_eq!(Level::Error.code_prefix(), "E");
+    /// assert_eq!(Level::Warning.code_prefix(), "W");
+    /// assert_eq!(Level::Info.code_prefix(), "");
+    /// ```
+    ///
+    #[inline]
+    pub const fn code_prefix(&self) -> &'static str {
+        match self {
+            Self::Bug => "B",
+            Self::CriticalError => "E",
+            Self::Error => "E",
+            Self::Warning => "W",
+            Self::Info => "",
+        }
+    }
 }
