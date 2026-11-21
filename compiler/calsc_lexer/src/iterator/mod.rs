@@ -4,7 +4,7 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::Chars;
+use std::str::CharIndices;
 
 use crate::{
     iterator::char::LexerCharReader,
@@ -66,7 +66,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
-    pub fn new(char_it: Chars<'contents>) -> Self {
+    pub fn new(char_it: CharIndices<'contents>) -> Self {
         Self {
             char_it: LexerCharReader::new(char_it),
         }
@@ -158,7 +158,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         let peek_result = self.char_it.peek();
 
         if peek_result == '\0' {
-            return Some(self.char_it.create_tok(TokenKind::EOF));
+            return self.char_it.create_tok(TokenKind::EOF, 1);
         }
 
         if matches!(peek_result, ' ' | '\n' | '\t') {
@@ -168,10 +168,10 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
         // Basic token handling
         if let Some(token_kind) = parse_token_kind!(peek_result) {
-            let tok = self.char_it.create_tok(token_kind);
+            let tok = self.char_it.create_tok(token_kind, 1);
             self.char_it.skip();
 
-            return Some(tok);
+            return tok;
         }
 
         if peek_result.is_ascii_digit()
@@ -189,7 +189,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         if peek_result == '-' {
             self.char_it.skip();
 
-            return Some(self.char_it.create_tok(TokenKind::Minus));
+            return self.char_it.create_tok(TokenKind::Minus, 1);
         }
 
         if peek_result == '\''
@@ -225,12 +225,12 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
         if peek_result == '/' {
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::Slash));
+            return self.char_it.create_tok(TokenKind::Slash, 1);
         }
 
         if peek_result == '@' {
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::At));
+            return self.char_it.create_tok(TokenKind::At, 1);
         }
 
         panic!("Invalid token!")

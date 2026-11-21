@@ -23,9 +23,8 @@ pub struct Token<'file> {
     /// This kind may hold information such as a literal's value or a string's value.
     pub kind: TokenKind<'file>,
 
-    /// Determines if this token had a space before it's start.
-    /// Used mostly for parsing purposes.
-    pub has_space_previously: bool,
+    /// The span representing the token.
+    pub span: SpanPosition,
 }
 
 token_kinds_ty!(
@@ -69,11 +68,16 @@ token_kinds_ty!(
 
 impl<'file> Token<'file> {
     /// Creates a new token from the given kind and space information.
-    pub fn new(kind: TokenKind<'file>, has_space_previously: bool) -> Self {
-        Self {
+    pub fn new(
+        kind: TokenKind<'file>,
+        has_space_previously: bool,
+        start: u32,
+        size: u32,
+    ) -> Option<Self> {
+        Some(Self {
             kind,
-            has_space_previously,
-        }
+            span: SpanPosition::new_between(start, size, has_space_previously)?,
+        })
     }
 }
 
@@ -140,4 +144,5 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
+use calsc_errs::span::pos::SpanPosition;
 pub(crate) use parse_token_kind;

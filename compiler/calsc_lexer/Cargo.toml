@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 calsc_utils = { path = "../calsc_utils", features = ["maths", "str"]}
+calsc_errs = { path = "../calsc_errs" }
 
 [package.metadata.docs.rs]
 all-features = true

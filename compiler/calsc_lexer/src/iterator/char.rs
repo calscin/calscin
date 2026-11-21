@@ -1,11 +1,11 @@
-use std::str::Chars;
+use std::str::CharIndices;
 
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::tokens::{Token, TokenKind, escape_char_backslash};
 
 /// The reader used to read characters given to the lexer.
-/// This is essentially a wrapper of [`Chars`] (however uses [`PeekableChars`] to allow peeking) with
+/// This is essentially a wrapper of [`CharIndices`] (however uses [`PeekableChars`] to allow peeking) with
 /// additionally stored metadata.
 ///
 /// The lifetime `'contents` represents the validity of the char iterator. Thus the reader can only be used as long as the [`Chars`] iterator
@@ -104,7 +104,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn new(chars: Chars<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>) -> Self {
         Self {
             tracked_pos: 0,
             last_spacing_pos: 0,
@@ -210,6 +210,11 @@ impl<'contents> LexerCharReader<'contents> {
         self.tracked_pos
     }
 
+    #[inline]
+    pub fn byte_pos(&self) -> usize {
+        self.contents.offset()
+    }
+
     /// Modifies the currently **tracked** position of the reader.
     /// This position is not the actual iterator position but only the tracked one.
     ///
@@ -255,7 +260,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn read_opt(&mut self) -> Option<char> {
-        let val = self.contents.inner.next()?;
+        let (_, val) = self.contents.inner.next()?;
         self.handle_special_char(val);
         self.tracked_pos += 1;
 
@@ -440,8 +445,13 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
-        Token::new(kind, self.has_previously_space(self.tracked_pos))
+    pub fn create_tok(&self, kind: TokenKind<'contents>, size: u32) -> Option<Token<'contents>> {
+        Token::new(
+            kind,
+            self.has_previously_space(self.tracked_pos),
+            self.byte_pos() as u32,
+            size - 1,
+        )
     }
 
     /// Consumes the reader and hands out the character iterator.
@@ -494,13 +504,13 @@ impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
     }
 }
 
-impl<'a> EscapingCharReader for Chars<'a> {
+impl<'a> EscapingCharReader for CharIndices<'a> {
     fn read_escape(&mut self, escaping: bool) -> (char, bool) {
         unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
     }
 
     fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        let val = self.next()?;
+        let (_, val) = self.next()?;
 
         if !escaping {
             Some((val, false))
@@ -513,7 +523,7 @@ impl<'a> EscapingCharReader for Chars<'a> {
                 return Some((val, false));
             }
 
-            let next_char = unsafe { next_char.unwrap_unchecked() };
+            let (_, next_char) = unsafe { next_char.unwrap_unchecked() };
 
             let escaped = escape_char_backslash(next_char);
 
