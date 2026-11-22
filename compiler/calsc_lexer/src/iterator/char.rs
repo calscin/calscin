@@ -2,7 +2,7 @@ use std::str::CharIndices;
 
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
-use crate::tokens::{Token, TokenKind, escape_char_backslash};
+use crate::tokens::{Token, TokenKind, TokenParsingMetadata, escape_char_backslash};
 
 /// The reader used to read characters given to the lexer.
 /// This is essentially a wrapper of [`CharIndices`] (however uses [`PeekableChars`] to allow peeking) with
@@ -445,12 +445,13 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn create_tok(&self, kind: TokenKind<'contents>, size: u32) -> Option<Token<'contents>> {
+    pub fn create_tok(&self, kind: TokenKind<'contents>, size: u32) -> Token<'contents> {
         Token::new(
             kind,
-            self.has_previously_space(self.tracked_pos),
+            TokenParsingMetadata::default()
+                .with_previous_space(self.has_previously_space(self.tracked_pos)),
             self.byte_pos() as u32,
-            size - 1,
+            size,
         )
     }
 

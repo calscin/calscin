@@ -18,6 +18,7 @@ use crate::{
 };
 
 pub mod char;
+pub mod point;
 
 /// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
 ///
@@ -158,7 +159,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         let peek_result = self.char_it.peek();
 
         if peek_result == '\0' {
-            return self.char_it.create_tok(TokenKind::EOF, 1);
+            return Some(self.char_it.create_tok(TokenKind::EOF, 1));
         }
 
         if matches!(peek_result, ' ' | '\n' | '\t') {
@@ -171,7 +172,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             let tok = self.char_it.create_tok(token_kind, 1);
             self.char_it.skip();
 
-            return tok;
+            return Some(tok);
         }
 
         if peek_result.is_ascii_digit()
@@ -189,7 +190,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         if peek_result == '-' {
             self.char_it.skip();
 
-            return self.char_it.create_tok(TokenKind::Minus, 1);
+            return Some(self.char_it.create_tok(TokenKind::Minus, 1));
         }
 
         if peek_result == '\''
@@ -225,12 +226,12 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
         if peek_result == '/' {
             self.char_it.skip();
-            return self.char_it.create_tok(TokenKind::Slash, 1);
+            return Some(self.char_it.create_tok(TokenKind::Slash, 1));
         }
 
         if peek_result == '@' {
             self.char_it.skip();
-            return self.char_it.create_tok(TokenKind::At, 1);
+            return Some(self.char_it.create_tok(TokenKind::At, 1));
         }
 
         panic!("Invalid token!")
