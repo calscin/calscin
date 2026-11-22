@@ -61,7 +61,7 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         reader.skip();
     }
 
-    let comment_size = reader.position() - post_opening_comment_start;
+    let comment_size = (reader.position().char() - post_opening_comment_start.char()) as usize;
 
     if has_bound {
         reader.skip_n::<3>(); // Skips >//
@@ -79,8 +79,5 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         has_bounds: has_bound,
     };
 
-    Token::new(
-        TokenKind::Comment(comment),
-        reader.has_previously_space(start_pos),
-    )
+    reader.create_tok(TokenKind::Comment(comment), start_pos, reader.position())
 }

@@ -48,7 +48,7 @@ use crate::{
 ///  | Binary      | `0b`   |
 ///
 pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token<'contents> {
-    let start_char_ind = reader.position();
+    let start_ind = reader.position();
 
     let mut within_floating_part = false;
 
@@ -120,10 +120,5 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
         })
     };
 
-    let token = Token::new(
-        TokenKind::Literal(literal),
-        reader.has_previously_space(start_char_ind),
-    );
-
-    token
+    reader.create_tok(TokenKind::Literal(literal), start_ind, reader.position())
 }

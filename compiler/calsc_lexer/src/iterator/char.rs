@@ -2,7 +2,10 @@ use std::str::CharIndices;
 
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
-use crate::tokens::{Token, TokenKind, TokenParsingMetadata, escape_char_backslash};
+use crate::{
+    iterator::point::LexerPoint,
+    tokens::{Token, TokenKind, TokenParsingMetadata, escape_char_backslash},
+};
 
 /// The reader used to read characters given to the lexer.
 /// This is essentially a wrapper of [`CharIndices`] (however uses [`PeekableChars`] to allow peeking) with
@@ -32,11 +35,11 @@ use crate::tokens::{Token, TokenKind, TokenParsingMetadata, escape_char_backslas
 pub struct LexerCharReader<'contents> {
     /// The tracked position indice of the current element within the iterator.
     /// Note that this field is only incremented when using the functions on [`Self`], it is thus recommended to do so.
-    tracked_pos: usize,
+    tracked_pos: u32,
 
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
-    last_spacing_pos: usize,
+    last_spacing_pos: u32,
 
     /// The *inner* character iterator of the reader.
     contents: PeekableChars<'contents>,
@@ -182,37 +185,23 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     #[inline]
-    pub const fn has_previously_space(&self, ind: usize) -> bool {
-        ind != 0 && self.last_spacing_pos == ind - 1
+    pub const fn has_previously_space(&self, point: &LexerPoint) -> bool {
+        point.char() != 0 && self.last_spacing_pos == point.char() - 1
     }
 
-    /// Reads the currently **tracked** position of the reader.
-    ///
-    /// Said position is an indice of the current char, this position does not represent the
-    /// actual position within the string but within the reader. The first element of a newly created
-    /// char reader will have position indice `0` regardless of where it is in the original string.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_lexer::iterator::char::LexerCharReader;
-    ///
-    /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
-    ///
-    /// assert_eq!(reader.position(), 0);
-    /// assert_eq!(reader.read_opt(), Some(' '));
-    /// assert_eq!(reader.position(), 1);
-    /// # }
-    /// ```
-    ///
     #[inline]
-    pub const fn position(&self) -> usize {
+    pub fn position(&self) -> LexerPoint {
+        LexerPoint::new(self.tracked_pos, self.contents.inner.offset() as u32)
+    }
+
+    #[inline]
+    pub const fn position_char(&self) -> u32 {
         self.tracked_pos
     }
 
     #[inline]
-    pub fn byte_pos(&self) -> usize {
-        self.contents.offset()
+    pub fn position_bytes(&self) -> u32 {
+        self.contents.inner.offset() as u32
     }
 
     /// Modifies the currently **tracked** position of the reader.
@@ -233,12 +222,12 @@ impl<'contents> LexerCharReader<'contents> {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
     ///
     /// assert_eq!(reader.position(), 0);
-    /// unsafe { reader.set_position(1); }
+    /// unsafe { reader.set_tracked_char_position(1); }
     /// assert_eq!(reader.position(), 1);
     /// # }
     /// ```
     ///
-    pub const unsafe fn set_position(&mut self, pos: usize) {
+    pub const unsafe fn set_tracked_char_position(&mut self, pos: u32) {
         self.tracked_pos = pos;
     }
 
@@ -332,7 +321,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn skip_n<const N: usize>(&mut self) {
+    pub fn skip_n<const N: u32>(&mut self) {
         for i in 0..N {
             if self.contents.inner.next().is_none() {
                 self.tracked_pos += i + 1;
@@ -420,7 +409,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn peek_n<const N: usize>(&self) -> Option<char> {
+    pub fn peek_n<const N: u32>(&self) -> Option<char> {
         let mut iter_copy = self.clone();
         iter_copy.skip_n::<N>();
 
@@ -445,13 +434,23 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn create_tok(&self, kind: TokenKind<'contents>, size: u32) -> Token<'contents> {
+    pub fn create_tok(
+        &self,
+        kind: TokenKind<'contents>,
+        start: LexerPoint,
+        end: LexerPoint,
+    ) -> Token<'contents> {
+        let (start, end) = if start > end {
+            (end, start)
+        } else {
+            (start, end)
+        };
+
         Token::new(
             kind,
-            TokenParsingMetadata::default()
-                .with_previous_space(self.has_previously_space(self.tracked_pos)),
-            self.byte_pos() as u32,
-            size,
+            TokenParsingMetadata::default().with_previous_space(self.has_previously_space(&start)),
+            start.byte(),
+            end.byte() - start.byte(),
         )
     }
 

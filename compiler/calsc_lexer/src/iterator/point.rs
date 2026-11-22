@@ -4,16 +4,19 @@ use calsc_errs::BytePos;
 pub struct LexerPoint {
     char_ind: u32,
     byte_ind: u32,
-    has_space_prev: bool,
 }
 
 impl LexerPoint {
-    pub(crate) fn new(char_ind: u32, byte_ind: u32, has_space_prev: bool) -> Self {
-        Self {
-            char_ind,
-            byte_ind,
-            has_space_prev,
-        }
+    pub(crate) const fn new(char_ind: u32, byte_ind: u32) -> Self {
+        Self { char_ind, byte_ind }
+    }
+
+    pub const fn char(&self) -> u32 {
+        self.char_ind
+    }
+
+    pub const fn byte(&self) -> u32 {
+        self.byte_ind
     }
 }
 

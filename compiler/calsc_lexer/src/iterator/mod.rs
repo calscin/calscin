@@ -159,7 +159,12 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         let peek_result = self.char_it.peek();
 
         if peek_result == '\0' {
-            return Some(self.char_it.create_tok(TokenKind::EOF, 1));
+            let point = self.char_it.position();
+
+            return Some(
+                self.char_it
+                    .create_tok(TokenKind::EOF, point.clone(), point),
+            );
         }
 
         if matches!(peek_result, ' ' | '\n' | '\t') {
@@ -169,8 +174,11 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
         // Basic token handling
         if let Some(token_kind) = parse_token_kind!(peek_result) {
-            let tok = self.char_it.create_tok(token_kind, 1);
+            let start = self.char_it.position();
             self.char_it.skip();
+            let end = self.char_it.position();
+
+            let tok = self.char_it.create_tok(token_kind, start, end);
 
             return Some(tok);
         }
@@ -188,9 +196,11 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         }
 
         if peek_result == '-' {
+            let start = self.char_it.position();
             self.char_it.skip();
+            let end = self.char_it.position();
 
-            return Some(self.char_it.create_tok(TokenKind::Minus, 1));
+            return Some(self.char_it.create_tok(TokenKind::Minus, start, end));
         }
 
         if peek_result == '\''
@@ -225,13 +235,19 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         }
 
         if peek_result == '/' {
+            let start = self.char_it.position();
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::Slash, 1));
+            let end = self.char_it.position();
+
+            return Some(self.char_it.create_tok(TokenKind::Slash, start, end));
         }
 
         if peek_result == '@' {
+            let start = self.char_it.position();
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::At, 1));
+            let end = self.char_it.position();
+
+            return Some(self.char_it.create_tok(TokenKind::At, start, end));
         }
 
         panic!("Invalid token!")

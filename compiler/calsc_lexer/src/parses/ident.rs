@@ -27,13 +27,15 @@ pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> T
         reader.skip();
     }
 
-    let raw_str = &cloned_iter.inner.as_str()[..ident_end_pos - ident_start_pos];
+    let raw_str = &cloned_iter.inner.as_str()
+        [..ident_end_pos.char() as usize - ident_start_pos.char() as usize];
 
     let ident_kind = parse_ident_kind!(raw_str);
 
-    Token::new(
+    reader.create_tok(
         TokenKind::Ident(ident_kind),
-        reader.has_previously_space(ident_start_pos),
+        ident_start_pos,
+        reader.position(),
     )
 }
 

@@ -80,8 +80,5 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         "The text literal was not properly closed using the delimiter"
     );
 
-    Token::new(
-        TokenKind::Literal(lit),
-        reader.has_previously_space(text_start_pos),
-    )
+    reader.create_tok(TokenKind::Literal(lit), text_start_pos, reader.position())
 }
