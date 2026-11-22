@@ -12,7 +12,7 @@ pub mod maths;
 #[cfg(any(feature = "str", doc))]
 pub mod str;
 
-//#[cfg(any(feature = "bits", doc))]
+#[cfg(any(feature = "bits", doc))]
 pub mod bits;
 
 pub mod macros;
