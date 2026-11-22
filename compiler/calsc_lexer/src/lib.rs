@@ -18,7 +18,7 @@
 //! use calsc_lexer::iterator::LexerTokenIterator;
 //!
 //! let file_contents = std::fs::read_to_string("helloworld.txt").unwrap();
-//! let file_chars = file_contents.chars();
+//! let file_chars = file_contents.char_indices();
 //!
 //! let iterator = LexerTokenIterator::new(file_chars);
 //! ```

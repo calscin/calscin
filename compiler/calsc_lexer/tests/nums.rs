@@ -1,4 +1,3 @@
-use calsc_lexer::tokens::lits::FloatingLiteral;
 use calsc_lexer::{
     iterator::LexerTokenIterator,
     tokens::{
@@ -14,7 +13,7 @@ use calsc_lexer::{
 #[test]
 fn parse_int() {
     let mut lexer =
-        LexerTokenIterator::new("123456789 0x75BCD15 0b111010110111100110100010101".chars());
+        LexerTokenIterator::new("123456789 0x75BCD15 0b111010110111100110100010101".char_indices());
 
     let a = lexer.next().unwrap();
     let b = lexer.next().unwrap();
@@ -50,8 +49,9 @@ fn parse_int() {
 
 #[test]
 fn parse_int_neg() {
-    let mut lexer =
-        LexerTokenIterator::new("-123456789 -0x75BCD15 -0b111010110111100110100010101".chars());
+    let mut lexer = LexerTokenIterator::new(
+        "-123456789 -0x75BCD15 -0b111010110111100110100010101".char_indices(),
+    );
 
     let a = lexer.next().unwrap();
     let b = lexer.next().unwrap();

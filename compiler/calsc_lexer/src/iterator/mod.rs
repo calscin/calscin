@@ -34,11 +34,11 @@ pub mod point;
 /// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
 /// ```no_run
 /// use std::fs;
-/// use std::str::Chars;
+/// use std::str::CharIndices;
 /// use calsc_lexer::iterator::LexerTokenIterator;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: Chars<'_> = file_contents.chars();
+/// let file_chars: CharIndices<'_> = file_contents.char_indices();
 ///
 /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
 /// ```
@@ -58,11 +58,11 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```no_run
     /// use std::fs;
-    /// use std::str::Chars;
+    /// use std::str::CharIndices;
     /// use calsc_lexer::iterator::LexerTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars<'_> = file_contents.chars();
+    /// let file_chars: CharIndices<'_> = file_contents.char_indices();
     ///
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
@@ -90,7 +90,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// use calsc_lexer::iterator::LexerTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".chars());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices());
     ///
     /// // Reads the next token without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
@@ -124,7 +124,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// use calsc_lexer::iterator::LexerTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".chars());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices());
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();
