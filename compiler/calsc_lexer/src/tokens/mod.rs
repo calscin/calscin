@@ -24,7 +24,14 @@ pub struct Token<'file> {
     pub kind: TokenKind<'file>,
 
     /// The span representing the token.
-    pub span: SpanPosition,
+    pub span: Span,
+
+    pub meta: TokenParsingMetadata,
+}
+
+#[derive(Debug, PartialEq, Default)]
+pub struct TokenParsingMetadata {
+    pub has_previously_space: bool,
 }
 
 token_kinds_ty!(
@@ -68,16 +75,17 @@ token_kinds_ty!(
 
 impl<'file> Token<'file> {
     /// Creates a new token from the given kind and space information.
-    pub fn new(
-        kind: TokenKind<'file>,
-        has_space_previously: bool,
-        start: u32,
-        size: u32,
-    ) -> Option<Self> {
-        Some(Self {
-            kind,
-            span: SpanPosition::new_between(start, size, has_space_previously)?,
-        })
+    pub fn new(kind: TokenKind<'file>, meta: TokenParsingMetadata, start: u32, size: u32) -> Self {
+        let span = Span::new(start, size).expect("Lexer token Span did not fit layout!");
+
+        Self { kind, span, meta }
+    }
+}
+
+impl TokenParsingMetadata {
+    pub fn with_previous_space(mut self, prev: bool) -> TokenParsingMetadata {
+        self.has_previously_space = prev;
+        self
     }
 }
 
@@ -144,5 +152,5 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
-use calsc_errs::span::pos::SpanPosition;
+use calsc_errs::span::Span;
 pub(crate) use parse_token_kind;
