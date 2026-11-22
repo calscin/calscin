@@ -2,9 +2,13 @@
 //! Definitions for diagnostic spans. Spans represent positions of diagnostics (whether that be an entire file, a single line, or a small char).
 //!
 
-use std::hint::unreachable_unchecked;
+use std::{cmp, hint::unreachable_unchecked};
 
 use calsc_utils::bits::BitField;
+
+pub(crate) mod source;
+
+pub use self::source::{SourcedSpan, SpanSource};
 
 use crate::BytePos;
 
@@ -146,7 +150,7 @@ impl Span {
     /// ```
     ///
     #[inline]
-    pub fn new(start: u32, len: u32) -> Result<Span, SpanKind> {
+    pub const fn new(start: u32, len: u32) -> Result<Span, SpanKind> {
         ZeroMetaLayoutVariant::attempt_make(len, start)
     }
 
@@ -270,6 +274,67 @@ impl Span {
     #[inline(always)]
     pub const fn start_end(self) -> (BytePos, BytePos) {
         (self.start(), self.end())
+    }
+
+    /// Returns a [`Span`] that would enclose both `self` and `end`.
+    ///
+    /// ```text
+    /// ----                        ___
+    /// self random text in between end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Output
+    /// This function returns [`Err`] if the Span parameters could not fit on the layouts.
+    /// Furthermore, [`Err`] contains the failed layout's kind, this should usually be the *nearest* valid layout.
+    ///
+    pub fn to(self, end: Span) -> Result<Span, SpanKind> {
+        let start = cmp::min(self.start(), end.start());
+        let len = cmp::max(self.end(), end.end()) - start;
+
+        Span::new(start.0, len.0)
+    }
+
+    /// Returns a [`Span`] between the end of `self` to the begining of `end`.
+    ///
+    /// ```text
+    /// ----                        ___
+    /// self random text in between end
+    ///     ^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Output
+    /// This function returns [`Err`] if the Span parameters could not fit on the layouts.
+    /// Furthermore, [`Err`] contains the failed layout's kind, this should usually be the *nearest* valid layout.
+    ///
+    pub fn between(self, end: Span) -> Result<Span, SpanKind> {
+        let start = cmp::min(self.end(), end.end());
+        let end = cmp::max(self.start(), end.start());
+
+        let size = end.0 - start.0;
+
+        Span::new(start.0, size)
+    }
+
+    /// Returns a [`Span`] from the begining of `self` until the begining of `end`.
+    ///
+    /// ```text
+    /// ----                        ___
+    /// self random text in between end
+    /// ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    /// ```
+    ///
+    /// # Output
+    /// This function returns [`Err`] if the Span parameters could not fit on the layouts.
+    /// Furthermore, [`Err`] contains the failed layout's kind, this should usually be the *nearest* valid layout.
+    ///
+    pub fn until(self, end: Span) -> Result<Span, SpanKind> {
+        let start = cmp::min(self.start(), end.start());
+        let end = cmp::max(self.start(), end.start());
+
+        let size = end.0 - start.0;
+
+        Span::new(start.0, size)
     }
 }
 
