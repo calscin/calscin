@@ -1,2 +1,2 @@
 [workspace]
-members = ["compiler/calsc_errs","compiler/calsc_lexer", "compiler/calsc_utils"]
+members = ["compiler/calsc_data_structs","compiler/calsc_errs","compiler/calsc_lexer", "compiler/calsc_span", "compiler/calsc_utils"]

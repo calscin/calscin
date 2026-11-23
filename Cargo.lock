@@ -3,9 +3,14 @@
 version = 4
 
 [[package]]
+name = "calsc_data_structs"
+version = "0.1.0"
+
+[[package]]
 name = "calsc_errs"
 version = "0.0.0"
 dependencies = [
+ "calsc_span",
  "calsc_utils",
 ]
 
@@ -14,6 +19,13 @@ name = "calsc_lexer"
 version = "0.0.0"
 dependencies = [
  "calsc_errs",
+ "calsc_utils",
+]
+
+[[package]]
+name = "calsc_span"
+version = "0.1.0"
+dependencies = [
  "calsc_utils",
 ]
 
