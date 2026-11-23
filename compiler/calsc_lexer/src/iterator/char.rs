@@ -1,5 +1,9 @@
 use std::str::CharIndices;
 
+use calsc_errs::{
+    BytePos,
+    file::{SpannedFile, SpannedLine},
+};
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{
@@ -43,6 +47,11 @@ pub struct LexerCharReader<'contents> {
 
     /// The *inner* character iterator of the reader.
     contents: PeekableChars<'contents>,
+
+    /// The spanned file corresponding to the file's span cache.
+    spanned_file: Option<&'contents SpannedFile>,
+
+    line_start: u32,
 }
 
 /// Represents something that can be used to read characters and "escape" them.
@@ -107,11 +116,13 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn new(chars: CharIndices<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>, file: Option<&'contents SpannedFile>) -> Self {
         Self {
             tracked_pos: 0,
             last_spacing_pos: 0,
             contents: chars.into(),
+            spanned_file: file,
+            line_start: 0,
         }
     }
 
@@ -482,6 +493,19 @@ impl<'a> LexerCharReader<'a> {
         if matches!(val, ' ' | '\n' | '\t') {
             self.last_spacing_pos = self.tracked_pos;
         }
+    }
+
+    pub const fn handle_line_end(&mut self) {
+        if let Some(mut_ref) = self.spanned_file.clone() {
+            let line = SpannedLine::new(
+                BytePos(self.line_start),
+                self.position_bytes() - self.line_start,
+            );
+
+            mut_ref.lines.push(line);
+        }
+
+        self.line_start = self.position_bytes();
     }
 }
 

@@ -6,6 +6,8 @@
 
 use std::str::CharIndices;
 
+use calsc_errs::file::SpannedFile;
+
 use crate::{
     iterator::char::LexerCharReader,
     parses::{
@@ -67,9 +69,15 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
-    pub fn new(char_it: CharIndices<'contents>) -> Self {
+    pub const fn new(char_it: CharIndices<'contents>) -> Self {
         Self {
-            char_it: LexerCharReader::new(char_it),
+            char_it: LexerCharReader::new(char_it, None),
+        }
+    }
+
+    pub const fn new_filed(file: &'contents mut SpannedFile) -> Self {
+        Self {
+            char_it: LexerCharReader::new(file.contents.char_indices(), Some(file)),
         }
     }
 
@@ -159,6 +167,8 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         let peek_result = self.char_it.peek();
 
         if peek_result == '\0' {
+            self.char_it.handle_line_end();
+
             let point = self.char_it.position();
 
             return Some(
@@ -167,8 +177,16 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             );
         }
 
-        if matches!(peek_result, ' ' | '\n' | '\t') {
+        if matches!(peek_result, '\n') {
+            self.char_it.handle_line_end();
             self.char_it.read();
+
+            return self.next();
+        }
+
+        if matches!(peek_result, ' ' | '\t') {
+            self.char_it.read();
+
             return self.next();
         }
 
