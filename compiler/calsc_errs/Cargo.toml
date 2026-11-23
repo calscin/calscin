@@ -14,3 +14,4 @@ rustdoc-args = ["--document-private-items", "--show-type-layout"]
 
 [dependencies]
 calsc_utils = { path = "../calsc_utils", features = ["bits"]}
+calsc_span = { path = "../calsc_span" }

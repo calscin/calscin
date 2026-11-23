@@ -6,10 +6,6 @@ use std::{cmp, hint::unreachable_unchecked};
 
 use calsc_utils::bits::BitField;
 
-pub(crate) mod source;
-
-pub use self::source::{SourcedSpan, SpanSource};
-
 use crate::BytePos;
 
 /// Represents a place in the code.

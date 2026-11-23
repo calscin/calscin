@@ -2,8 +2,6 @@
 //! Span related definitions that are used within diagnostics directly.
 //!
 
-use crate::span::SourcedSpan;
-
 #[derive(Debug, Clone)]
 pub struct LabelledSpan<'span> {
     pub span: SourcedSpan<'span>,
