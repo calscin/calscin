@@ -2,22 +2,24 @@
 //! Span related definitions that are used within diagnostics directly.
 //!
 
+use calsc_span::source::SourcedSpan;
+
 #[derive(Debug, Clone)]
-pub struct LabelledSpan<'span> {
-    pub span: SourcedSpan<'span>,
+pub struct LabelledSpan {
+    pub span: SourcedSpan,
     pub label: String,
 }
 
 #[derive(Debug, Default)]
-pub struct DiagSpans<'source> {
-    pub(crate) primary_spans: Vec<SourcedSpan<'source>>,
-    pub(crate) labelled_spans: Vec<LabelledSpan<'source>>,
-    pub(crate) other_spans: Vec<SourcedSpan<'source>>,
+pub struct DiagSpans {
+    pub(crate) primary_spans: Vec<SourcedSpan>,
+    pub(crate) labelled_spans: Vec<LabelledSpan>,
+    pub(crate) other_spans: Vec<SourcedSpan>,
 }
 
-impl<'source> DiagSpans<'source> {
+impl DiagSpans {
     #[inline]
-    pub const fn new() -> DiagSpans<'source> {
+    pub const fn new() -> DiagSpans {
         Self {
             primary_spans: vec![],
             labelled_spans: vec![],
@@ -25,7 +27,7 @@ impl<'source> DiagSpans<'source> {
         }
     }
 
-    pub fn from_span(primary_span: SourcedSpan<'source>) -> DiagSpans<'source> {
+    pub fn from_span(primary_span: SourcedSpan) -> DiagSpans {
         Self {
             primary_spans: vec![primary_span],
             labelled_spans: vec![],
@@ -33,7 +35,7 @@ impl<'source> DiagSpans<'source> {
         }
     }
 
-    pub fn from_spans(mut primary_spans: Vec<SourcedSpan<'source>>) -> DiagSpans<'source> {
+    pub fn from_spans(mut primary_spans: Vec<SourcedSpan>) -> DiagSpans {
         primary_spans.sort_by_key(|span| span.span.start_end());
         Self {
             primary_spans,
@@ -42,27 +44,27 @@ impl<'source> DiagSpans<'source> {
         }
     }
 
-    pub fn push_primary_span(&mut self, span: SourcedSpan<'source>) {
+    pub fn push_primary_span(&mut self, span: SourcedSpan) {
         self.primary_spans.push(span);
     }
 
-    pub fn push_labelled_span(&mut self, span: LabelledSpan<'source>) {
+    pub fn push_labelled_span(&mut self, span: LabelledSpan) {
         self.labelled_spans.push(span)
     }
 
-    pub fn push_other_span(&mut self, span: SourcedSpan<'source>) {
+    pub fn push_other_span(&mut self, span: SourcedSpan) {
         self.other_spans.push(span);
     }
 
-    pub fn primary_spans(&self) -> &[SourcedSpan<'source>] {
+    pub fn primary_spans(&self) -> &[SourcedSpan] {
         &self.primary_spans
     }
 
-    pub fn labelled_spans(&self) -> &[LabelledSpan<'source>] {
+    pub fn labelled_spans(&self) -> &[LabelledSpan] {
         &self.labelled_spans
     }
 
-    pub fn other_spans(&self) -> &[SourcedSpan<'source>] {
+    pub fn other_spans(&self) -> &[SourcedSpan] {
         &self.other_spans
     }
 }

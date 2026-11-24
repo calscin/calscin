@@ -17,7 +17,7 @@ use crate::diags::origin::DiagEmittedLocation;
 use crate::{Level, diags::span::DiagSpans};
 
 #[derive(Debug)]
-pub struct Diagnostic<'source> {
+pub struct Diagnostic {
     /// The diagnostic level emitted by such diagnostic.
     pub level: Level,
 
@@ -28,27 +28,27 @@ pub struct Diagnostic<'source> {
     pub code: Option<DiagnosticCode>,
 
     /// The spans that the diagnostic refers to.
-    pub spans: DiagSpans<'source>,
+    pub spans: DiagSpans,
 
     /// Diagnostic children
-    pub children: Vec<ChildDiagnostic<'source>>,
+    pub children: Vec<ChildDiagnostic>,
 
     #[cfg(feature = "origin")]
     origin: DiagEmittedLocation,
 }
 
 #[derive(Debug)]
-pub struct ChildDiagnostic<'source> {
+pub struct ChildDiagnostic {
     /// The level of the child
     pub level: Level,
 
     pub messages: Vec<String>,
 
     /// The spans that the diagnostic child refers to.
-    pub spans: DiagSpans<'source>,
+    pub spans: DiagSpans,
 }
 
-impl<'source> Diagnostic<'source> {
+impl Diagnostic {
     #[cfg_attr(feature = "origin", track_caller)]
     pub fn new(level: Level, message: String) -> Self {
         Self::new_with_messages(level, vec![message])
