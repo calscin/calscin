@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::BytePos;
 
+#[derive(Debug)]
 pub struct SpannedFile {
     pub name: PathBuf,
 
@@ -10,6 +11,7 @@ pub struct SpannedFile {
     pub lines: Vec<SpannedLine>,
 }
 
+#[derive(Debug)]
 pub struct SpannedLine {
     pub start_ind: BytePos,
     pub len: u32,

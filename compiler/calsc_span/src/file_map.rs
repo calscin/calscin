@@ -1,15 +1,35 @@
-use calsc_data_structs::fast_cell::FastCell;
-
 use crate::file::SpannedFile;
 
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileMapFileIdx(usize);
+
+#[derive(Debug)]
 pub struct FileMap {
-    pub files: FastCell<Vec<SpannedFile>>,
+    files: Vec<SpannedFile>, // TODO: change to an irreductible vec
 }
 
 impl FileMap {
-    pub fn new() -> Self {
-        Self {
-            files: FastCell::new(vec![]),
-        }
+    #[inline]
+    pub const fn new() -> Self {
+        Self { files: vec![] }
+    }
+
+    #[inline]
+    pub fn append_file(&mut self, file: SpannedFile) -> FileMapFileIdx {
+        let idx = FileMapFileIdx(self.files.len());
+        self.files.push(file);
+
+        idx
+    }
+
+    #[inline]
+    pub fn file(&self, idx: FileMapFileIdx) -> &SpannedFile {
+        &self.files[idx.0]
+    }
+
+    #[inline]
+    pub fn file_mut(&mut self, idx: FileMapFileIdx) -> &mut SpannedFile {
+        &mut self.files[idx.0]
     }
 }
