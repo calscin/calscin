@@ -1,14 +1,12 @@
 use std::str::CharIndices;
 
-use calsc_errs::{
-    BytePos,
-    file::{SpannedFile, SpannedLine},
-};
-use calsc_utils::str::{PeekableChars, PeekableSizedChars};
+use calsc_errs::{BytePos, file::SpannedLine};
+use calsc_utils::str::PeekableChars;
 
 use crate::{
+    LexerContext,
     iterator::point::LexerPoint,
-    tokens::{Token, TokenKind, TokenParsingMetadata, escape_char_backslash},
+    tokens::{Token, TokenKind, TokenParsingMetadata},
 };
 
 /// The reader used to read characters given to the lexer.
@@ -39,61 +37,16 @@ use crate::{
 pub struct LexerCharReader<'contents> {
     /// The tracked position indice of the current element within the iterator.
     /// Note that this field is only incremented when using the functions on [`Self`], it is thus recommended to do so.
-    tracked_pos: u32,
+    pub(crate) tracked_pos: u32,
 
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     last_spacing_pos: u32,
 
     /// The *inner* character iterator of the reader.
-    contents: PeekableChars<'contents>,
-
-    /// The spanned file corresponding to the file's span cache.
-    spanned_file: Option<&'contents SpannedFile>,
+    pub(crate) contents: PeekableChars<'contents>,
 
     line_start: u32,
-}
-
-/// Represents something that can be used to read characters and "escape" them.
-pub trait EscapingCharReader {
-    /// Assumes there is at least one character left within the iterator and attempts to read an escaped character.
-    /// A safe version of this function would be [`Self::read_escape_opt`] since this function is unsafe.
-    ///
-    /// <div class="warning">
-    /// This function clones the iterator in order to peek (only internally, the final iterator is still moved).
-    /// </div>
-    ///
-    /// <div class="warning">
-    /// This function uses unsafe code to skip checks. Make sure there is at least one character left in the iterator, else this function results in UB.
-    /// </div>
-    ///
-    ///
-    /// # Returns
-    ///
-    /// The first element of the tuple is the obtained character, if the two characters can be converted into an escaped character,
-    /// such char will be the escaped result. If they cannot be converted, this result will be the first char.
-    ///
-    /// The second element is whether any escaping happen. If the character was escaped **by the function** (wouldn't count if it was previously), then the second field
-    /// would be `true`, if not: `false`.
-    ///
-    fn read_escape(&mut self, escaping: bool) -> (char, bool);
-
-    /// Attempts to read a potentially escaped character. Returns [`None`] if there isn't at least one character left within the iterator.
-    ///
-    /// <div class="warning">
-    /// This function clones the iterator in order to peek (only internally, the final iterator is still moved).
-    /// </div>
-    ///
-    /// # Returns
-    /// The first element of the tuple is the obtained character, if the two characters can be converted into an escaped character,
-    /// such char will be the escaped result. If they cannot be converted, this result will be the first char.
-    ///
-    /// The second element is whether any escaping happen. If the character was escaped **by the function** (wouldn't count if it was previously), then the second field
-    /// would be `true`, if not: `false`.
-    ///
-    /// The tuple is wrapped within a [`Some`] if there was **at least one character left within the iterator** (regardless if character was escaped or not).
-    /// If there isn't at least one character left, the function returns [`None`].
-    fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)>;
 }
 
 impl<'contents> LexerCharReader<'contents> {
@@ -116,12 +69,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn new(chars: CharIndices<'contents>, file: Option<&'contents SpannedFile>) -> Self {
+    pub const fn new(chars: CharIndices<'contents>) -> Self {
         Self {
             tracked_pos: 0,
             last_spacing_pos: 0,
-            contents: chars.into(),
-            spanned_file: file,
+            contents: PeekableChars { inner: chars },
             line_start: 0,
         }
     }
@@ -495,98 +447,18 @@ impl<'a> LexerCharReader<'a> {
         }
     }
 
-    pub const fn handle_line_end(&mut self) {
-        if let Some(mut_ref) = self.spanned_file.clone() {
-            let line = SpannedLine::new(
-                BytePos(self.line_start),
-                self.position_bytes() - self.line_start,
-            );
+    pub fn handle_line_end<'ctx: 'a>(&mut self, ctx: &'ctx mut LexerContext<'ctx>) {
+        let file_idx = ctx.span_file_idx;
 
-            mut_ref.lines.push(line);
-        }
+        let mut_ref = &mut ctx.span_ctx.file_map;
+
+        let line = SpannedLine::new(
+            BytePos(self.line_start),
+            self.position_bytes() - self.line_start,
+        );
+
+        mut_ref.file_mut(file_idx).lines.push(line);
 
         self.line_start = self.position_bytes();
-    }
-}
-
-impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
-    fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        let res = self.contents.inner.read_escape_opt(escaping)?;
-
-        self.tracked_pos += 1;
-
-        if res.1 {
-            self.tracked_pos += 1; // If escaped, also skipped the escaped char
-        }
-
-        Some(res)
-    }
-
-    #[inline]
-    fn read_escape(&mut self, escaping: bool) -> (char, bool) {
-        unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
-    }
-}
-
-impl<'a> EscapingCharReader for CharIndices<'a> {
-    fn read_escape(&mut self, escaping: bool) -> (char, bool) {
-        unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
-    }
-
-    fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        let (_, val) = self.next()?;
-
-        if !escaping {
-            Some((val, false))
-        } else {
-            let mut iter_clone = self.clone();
-
-            let next_char = iter_clone.next();
-
-            if val != '\\' || next_char.is_none() {
-                return Some((val, false));
-            }
-
-            let (_, next_char) = unsafe { next_char.unwrap_unchecked() };
-
-            let escaped = escape_char_backslash(next_char);
-
-            if let Some(escaped) = escaped {
-                *self = iter_clone;
-                Some((escaped, true))
-            } else {
-                Some((val, false))
-            }
-        }
-    }
-}
-
-impl<'contents> EscapingCharReader for PeekableSizedChars<'contents> {
-    fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        match self.elems_left {
-            0 => None,
-            1 => {
-                let val = self.inner.next()?;
-
-                self.elems_left -= 1;
-
-                Some((val, false))
-            }
-            _ => {
-                let escaped = self.inner.inner.read_escape_opt(escaping)?;
-
-                self.elems_left -= 1;
-
-                if escaped.1 {
-                    self.elems_left -= 1;
-                }
-
-                Some(escaped)
-            }
-        }
-    }
-
-    fn read_escape(&mut self, escaping: bool) -> (char, bool) {
-        unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
     }
 }

@@ -5,7 +5,7 @@
 use calsc_utils::str::PeekableSizedChars;
 
 use crate::{
-    iterator::char::{EscapingCharReader, LexerCharReader},
+    iterator::{EscapingCharReader, char::LexerCharReader},
     tokens::{Token, TokenKind, is_terminating_char, lits::Literal},
 };
 

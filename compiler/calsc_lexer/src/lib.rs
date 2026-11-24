@@ -30,8 +30,17 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
+use calsc_errs::{SpanContext, file_map::FileMapFileIdx};
+
 pub mod parses;
 pub mod tokens;
 
 pub mod iterator;
 pub(crate) mod macros;
+
+pub use crate::iterator::{PureTokenIterator, TokenIterator, point::LexerPoint};
+
+pub struct LexerContext<'ctx> {
+    pub span_ctx: &'ctx mut SpanContext,
+    pub span_file_idx: FileMapFileIdx,
+}
