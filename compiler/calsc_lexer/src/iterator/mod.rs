@@ -4,7 +4,9 @@
 //! potentially unneeded overhead.
 //!
 
-use calsc_errs::{BytePos, file::SpannedLine};
+use std::str::CharIndices;
+
+use calsc_span::{BytePos, file::SpannedLine};
 
 use crate::{LexerContext, tokens::Token};
 
@@ -44,6 +46,71 @@ pub struct TokenIterator<'contents, 'ctx: 'contents> {
     lexer_ctx: &'ctx mut LexerContext<'ctx>,
 
     line_start: BytePos,
+}
+
+impl<'contents, 'ctx: 'contents> TokenIterator<'contents, 'ctx> {
+    #[inline]
+    pub const fn new(
+        char_it: CharIndices<'contents>,
+        lexer_ctx: &'ctx mut LexerContext<'ctx>,
+    ) -> TokenIterator<'contents, 'ctx> {
+        let pure = PureTokenIterator::new(char_it);
+
+        Self {
+            pure,
+            lexer_ctx,
+            line_start: BytePos(0),
+        }
+    }
+
+    /// Reads the next token without incrementing the iterator, conditionally returning the
+    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    ///
+    /// <div class="warning">
+    /// This function clones the iterator in order to peek.
+    /// </div>
+    ///
+    /// # Returns
+    /// - [`None`]: There are no tokens left to read (within the char iterator).
+    /// - [`Some`]: The next token was successfully read.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::SpanContext;
+    /// use calsc_lexer::{TokenIterator, LexerContext};
+    /// use calsc_lexer::tokens::{Token, TokenKind};
+    ///
+    /// let mut span_ctx: SpanContext = SpanContext::new();
+    /// let mut lexer_ctx: LexerContext = LexerContext::new(&mut span_ctx);
+    ///
+    /// let mut iter: TokenIterator<'_, '_> = TokenIterator::new("abc".char_indices(), &mut lexer_ctx);
+    ///
+    /// // Reads the next token without incrementing the iterator.
+    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
+    ///
+    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
+    /// ```
+    ///
+    #[inline]
+    pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
+        let mut cloned = self.pure.clone();
+
+        cloned.next()
+    }
+
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
+        let mut cloned = self.pure.clone();
+
+        for _ in 0..N {
+            let opt = cloned.next();
+
+            if opt.is_none() {
+                return None;
+            }
+        }
+
+        cloned.next()
+    }
 }
 
 impl<'contents, 'ctx: 'contents> Iterator for TokenIterator<'contents, 'ctx> {

@@ -1,6 +1,6 @@
 use std::str::CharIndices;
 
-use calsc_errs::{BytePos, file::SpannedLine};
+use calsc_span::{BytePos, file::SpannedLine};
 use calsc_utils::str::PeekableChars;
 
 use crate::{

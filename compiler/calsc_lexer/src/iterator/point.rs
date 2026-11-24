@@ -1,4 +1,4 @@
-use calsc_errs::BytePos;
+use calsc_span::BytePos;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LexerPoint {

@@ -10,6 +10,7 @@ use crate::macros::token_kinds_ty;
 use crate::tokens::comments::Comment;
 use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
+use calsc_span::span::Span;
 
 /// A token within the lexer.
 ///
@@ -72,6 +73,7 @@ token_kinds_ty!(
     Percent <"%"> ['%'],
     Equal <"="> ['='],
 );
+pub(crate) use parse_token_kind;
 
 impl<'file> Token<'file> {
     /// Creates a new token from the given kind and space information.
@@ -151,6 +153,3 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
         _ => None,
     }
 }
-
-use calsc_errs::span::Span;
-pub(crate) use parse_token_kind;

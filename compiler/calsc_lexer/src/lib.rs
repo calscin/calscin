@@ -6,21 +6,40 @@
 //! Such tokens can be a various amount of things such as literal values, strings or identifiers.
 //!
 //! # Usage of the lexer
-//! The lexer can be used with the [`LexerTokenIterator`](crate::iterator::LexerTokenIterator) iterator. We avoid the usage of heap-allocating containers such as [`Vec`] to limit
+//! The lexer can be used with the [`TokenIterator`](crate::TokenIterator) iterator, or the [`PureTokenIterator`](crate::PureTokenIterator) *if you want to avoid ctx updates*.
+//! We avoid the usage of heap-allocating containers such as [`Vec`] to limit
 //! potentially avoidable overhead, leaving the need to collect all tokens (if needed) to the caller.
 //!
-//! The lexer can be used with any *char-containing* value (as long as it can convert to [`Chars<_>`](std::str::Chars)) and intentionally doesn't force any heap allocation within the
-//! input or output.
+//! The lexer can be used with any *char-containing* value (as long as it can convert to [`CharIndices<_>`](std::str::CharIndices)) and intentionally
+//! doesn't force any heap allocation within the input or output.
 //!
+//! # Example
 //! Assuming you need to tokenize the file `helloworld.txt`, you can use the following:
 //!
+//! Using Pure:
 //! ```no_run
-//! use calsc_lexer::iterator::LexerTokenIterator;
+//! use std::str::CharIndices;
+//! use calsc_lexer::PureTokenIterator;
 //!
-//! let file_contents = std::fs::read_to_string("helloworld.txt").unwrap();
-//! let file_chars = file_contents.char_indices();
+//! let file_contents: String = std::fs::read_to_string("helloworld.txt").unwrap();
+//! let file_chars: CharIndices<'_> = file_contents.char_indices();
 //!
-//! let iterator = LexerTokenIterator::new(file_chars);
+//! let iterator = PureTokenIterator::new(file_chars);
+//! ```
+//!
+//! Using true iterator:
+//! ```no_run
+//! use std::str::CharIndices;
+//! use calsc_span::SpanContext;
+//! use calsc_lexer::{TokenIterator, LexerContext};
+//!
+//! let mut span_ctx: SpanContext = SpanContext::new();
+//! let mut lexer_ctx: LexerContext<'_> = LexerContext::new(&mut span_ctx);
+//!
+//! let file_contents: String = std::fs::read_to_string("helloworld.txt").unwrap();
+//! let file_chars: CharIndices<'_> = file_contents.char_indices();
+//!
+//! let iterator = TokenIterator::new(file_chars, &mut lexer_ctx);
 //! ```
 //!
 //! The token iterators can then be used as classical iterators (trough the [`Iterator`] trait), or with custom utilities
@@ -30,7 +49,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
-use calsc_errs::{SpanContext, file_map::FileMapFileIdx};
+use calsc_span::{SpanContext, file_map::FileMapFileIdx};
 
 pub mod parses;
 pub mod tokens;

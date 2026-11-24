@@ -9,6 +9,5 @@ pub mod diags;
 
 pub mod level;
 
-pub use calsc_span::*;
 pub use diags::{Diagnostic, DiagnosticCode};
 pub use level::Level;
