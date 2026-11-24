@@ -10,10 +10,10 @@ use crate::{LexerContext, tokens::Token};
 
 pub mod char;
 pub mod point;
-pub mod toks;
+pub mod pure;
 pub mod traits;
 
-pub use toks::PureTokenIterator;
+pub use pure::PureTokenIterator;
 pub use traits::EscapingCharReader;
 
 /// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
