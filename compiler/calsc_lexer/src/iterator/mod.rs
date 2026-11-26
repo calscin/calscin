@@ -4,8 +4,6 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::CharIndices;
-
 use calsc_span::{BytePos, file::SpannedLine};
 
 use crate::{LexerContext, tokens::Token};
@@ -41,24 +39,30 @@ pub use traits::EscapingCharReader;
 /// let tok_iterator: TokenIterator<'_> = TokenIterator::new(file_chars);
 /// ```
 ///
-pub struct TokenIterator<'contents, 'ctx: 'contents> {
-    pure: PureTokenIterator<'contents>,
-    lexer_ctx: &'ctx mut LexerContext<'ctx>,
+pub struct TokenIterator<'ctx> {
+    pure: PureTokenIterator<'ctx>,
+
+    spanned_file_lines: &'ctx mut Vec<SpannedLine>,
 
     line_start: BytePos,
 }
 
-impl<'contents, 'ctx: 'contents> TokenIterator<'contents, 'ctx> {
+impl<'ctx> TokenIterator<'ctx> {
     #[inline]
-    pub const fn new(
-        char_it: CharIndices<'contents>,
-        lexer_ctx: &'ctx mut LexerContext<'ctx>,
-    ) -> TokenIterator<'contents, 'ctx> {
-        let pure = PureTokenIterator::new(char_it);
+    pub fn new(lexer_ctx: &'ctx mut LexerContext<'ctx>) -> TokenIterator<'ctx> {
+        let spanned_file = lexer_ctx
+            .span_ctx
+            .file_map
+            .file_mut(lexer_ctx.span_file_idx);
+
+        let spanned_file_contents = &spanned_file.contents.as_str();
+        let spanned_file_lines = &mut spanned_file.lines;
+
+        let pure = PureTokenIterator::new(spanned_file_contents.char_indices());
 
         Self {
             pure,
-            lexer_ctx,
+            spanned_file_lines,
             line_start: BytePos(0),
         }
     }
@@ -92,13 +96,13 @@ impl<'contents, 'ctx: 'contents> TokenIterator<'contents, 'ctx> {
     /// ```
     ///
     #[inline]
-    pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
+    pub fn peek_token_opt(&self) -> Option<Token<'ctx>> {
         let mut cloned = self.pure.clone();
 
         cloned.next()
     }
 
-    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'ctx>> {
         let mut cloned = self.pure.clone();
 
         for _ in 0..N {
@@ -113,26 +117,19 @@ impl<'contents, 'ctx: 'contents> TokenIterator<'contents, 'ctx> {
     }
 }
 
-impl<'contents, 'ctx: 'contents> Iterator for TokenIterator<'contents, 'ctx> {
-    type Item = Token<'contents>;
+impl<'ctx> Iterator for TokenIterator<'ctx> {
+    type Item = Token<'ctx>;
 
-    fn next(&mut self) -> Option<Token<'contents>> {
+    fn next(&mut self) -> Option<Token<'ctx>> {
         let peek = self.pure.inner().peek();
 
         // Line-closing encoutered, we update stuff like the span ctx here
         if peek == '\n' || peek == '\0' {
-            let file_idx = self.lexer_ctx.span_file_idx;
-
             let len = self.pure.inner().position_bytes() - self.line_start.0;
 
             let line = SpannedLine::new(self.line_start, len);
 
-            self.lexer_ctx
-                .span_ctx
-                .file_map
-                .file_mut(file_idx)
-                .lines
-                .push(line);
+            self.spanned_file_lines.push(line);
         }
 
         self.pure.next()
