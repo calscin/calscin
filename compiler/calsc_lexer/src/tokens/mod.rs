@@ -17,7 +17,8 @@ use calsc_span::span::Span;
 /// A token contains a kind and additional data for broad kinds.
 /// Furthermore, [`Token`] also holds some "context" information about the token's position.
 ///
-/// The lifetime `'file` usually refers to the scope of the file's contents, such as the [`Chars`](std::str::Chars) scope if using a [`LexerTokenIterator`](crate::iterator::LexerTokenIterator).
+/// The lifetime `'file` usually refers to the scope of the file's contents, such as the [`CharIndices`](std::str::CharIndices) scope
+/// if using a [`PureTokenIterator`](crate::PureTokenIterator) or the [`LexerContext`](crate::LexerContext) if using a [`TokenIterator`](crate::TokenIterator).
 #[derive(Debug)]
 pub struct Token<'file> {
     /// The kind of token.

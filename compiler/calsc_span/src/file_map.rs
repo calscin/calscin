@@ -1,3 +1,5 @@
+use std::{io, path::PathBuf};
+
 use crate::file::SpannedFile;
 
 #[repr(transparent)]
@@ -13,6 +15,13 @@ impl FileMap {
     #[inline]
     pub const fn new() -> Self {
         Self { files: vec![] }
+    }
+
+    #[inline]
+    pub fn load_file(&mut self, path: PathBuf) -> io::Result<FileMapFileIdx> {
+        let file = SpannedFile::from_load(path)?;
+
+        Ok(self.append_file(file))
     }
 
     #[inline]

@@ -25,7 +25,7 @@ use crate::BytePos;
 ///
 /// For example, this will cause UB on most (*if not all*) interactions with the created [`Span`]:
 /// ```should_panic
-/// use calsc_errs::span::Span;
+/// use calsc_span::span::Span;
 ///
 /// let inner: u64 = u64::MAX; // Junk value
 ///
@@ -124,8 +124,8 @@ impl Span {
     ///
     /// # Examples
     /// ```
-    /// use calsc_errs::BytePos;
-    /// use calsc_errs::span::{Span, SpanKind::{ZeroMeta}};
+    /// use calsc_span::BytePos;
+    /// use calsc_span::span::{Span, SpanKind::{ZeroMeta}};
     ///
     /// // Creates a span that starts at indice 0 and is of length 5.
     /// let span: Span = Span::new(0, 5).expect("Span did not fit in layout!");
@@ -137,7 +137,7 @@ impl Span {
     /// ```
     ///
     /// ```should_panic
-    /// use calsc_errs::span::{Span, SpanKind::{ZeroMeta}};
+    /// use calsc_span::span::{Span, SpanKind::{ZeroMeta}};
     ///
     /// // Creates a span that starts at indice 0 and is of length u32::MAX
     /// let span: Span = Span::new(0, u32::MAX).expect("Span did not fit layout!");
@@ -154,7 +154,7 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::{Span, SpanKind};
+    /// use calsc_span::span::{Span, SpanKind};
     ///
     /// // Creates a span that starts at indice 0 and is of length 5.
     /// let span: Span = Span::new(0, 5).expect("Span did not fit in layout!");
@@ -185,7 +185,7 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::{Span, SpanData};
+    /// use calsc_span::span::{Span, SpanData};
     ///
     /// let span_a: Span = Span::new(0, 5).expect("Did not fit in layout!");
     /// let span_b: Span = Span::new(0, 5).expect("Second did not fit in layout!");
@@ -209,8 +209,8 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::BytePos;
-    /// use calsc_errs::span::Span;
+    /// use calsc_span::BytePos;
+    /// use calsc_span::span::Span;
     ///
     /// let span: Span = Span::new(0, 5).expect("Layout did not fit!");
     ///
@@ -226,7 +226,7 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::span::Span;
+    /// use calsc_span::span::Span;
     ///
     /// let span: Span = Span::new(3, 12).expect("Layout did not fit!");
     ///
@@ -242,8 +242,8 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::{BytePos};
-    /// use calsc_errs::span::Span;
+    /// use calsc_span::BytePos;
+    /// use calsc_span::span::Span;
     ///
     /// let span: Span = Span::new(12, 34).expect("Layout did not fit!");
     ///
@@ -259,8 +259,8 @@ impl Span {
     ///
     /// # Example
     /// ```
-    /// use calsc_errs::{BytePos};
-    /// use calsc_errs::span::Span;
+    /// use calsc_span::{BytePos};
+    /// use calsc_span::span::Span;
     ///
     /// let span: Span = Span::new(12, 34).expect("Layout did not fit!");
     ///

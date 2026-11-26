@@ -31,12 +31,12 @@ impl<'contents> PureTokenIterator<'contents> {
     /// ```no_run
     /// use std::fs;
     /// use std::str::CharIndices;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::PureTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
     /// let file_chars: CharIndices<'_> = file_contents.char_indices();
     ///
-    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
+    /// let tok_iterator: PureTokenIterator<'_> = PureTokenIterator::new(file_chars);
     /// ```
     ///
     pub const fn new(char_it: CharIndices<'contents>) -> Self {
@@ -46,7 +46,7 @@ impl<'contents> PureTokenIterator<'contents> {
     }
 
     /// Reads the next token without incrementing the iterator, conditionally returning the
-    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    /// token (valid under lifetime `'ctx`) as an [`Option<Token<'ctx>>`].
     ///
     /// <div class="warning">
     /// This function clones the iterator in order to peek.
@@ -59,10 +59,10 @@ impl<'contents> PureTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::PureTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices());
+    /// let mut iter: PureTokenIterator<'_> = PureTokenIterator::new("abc".char_indices());
     ///
     /// // Reads the next token without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
@@ -77,7 +77,7 @@ impl<'contents> PureTokenIterator<'contents> {
     }
 
     /// Reads the `N`-th token after the current one without incrementing the iterator, conditionally returning the
-    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    /// token (valid under lifetime `'ctx`) as an [`Option<Token<'ctx>>`].
     ///
     /// <div class="warning">
     /// This function clones the iterator in order to peek.
@@ -93,10 +93,10 @@ impl<'contents> PureTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::PureTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices());
+    /// let mut iter: PureTokenIterator<'_> = PureTokenIterator::new("abc defg".char_indices());
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();

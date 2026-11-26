@@ -6,7 +6,7 @@
 //! Such tokens can be a various amount of things such as literal values, strings or identifiers.
 //!
 //! # Usage of the lexer
-//! The lexer can be used with the [`TokenIterator`](crate::TokenIterator) iterator, or the [`PureTokenIterator`](crate::PureTokenIterator) *if you want to avoid ctx updates*.
+//! The lexer can be used with the [`TokenIterator`] iterator, or the [`PureTokenIterator`] *if you want to avoid ctx updates*.
 //! We avoid the usage of heap-allocating containers such as [`Vec`] to limit
 //! potentially avoidable overhead, leaving the need to collect all tokens (if needed) to the caller.
 //!
@@ -30,26 +30,26 @@
 //! Using true iterator:
 //! ```no_run
 //! use std::str::CharIndices;
-//! use calsc_span::SpanContext;
+//! use calsc_span::{SpanContext, file_map::FileMapFileIdx};
 //! use calsc_lexer::{TokenIterator, LexerContext};
 //!
 //! let mut span_ctx: SpanContext = SpanContext::new();
-//! let mut lexer_ctx: LexerContext<'_> = LexerContext::new(&mut span_ctx);
+//! let span_file_idx: FileMapFileIdx = span_ctx.file_map.load_file("helloworld.txt".into())
+//!     .expect("Could not load file!");
 //!
-//! let file_contents: String = std::fs::read_to_string("helloworld.txt").unwrap();
-//! let file_chars: CharIndices<'_> = file_contents.char_indices();
+//! let mut lexer_ctx: LexerContext<'_> = LexerContext { span_file: span_ctx.file_map.file_mut(span_file_idx), span_file_idx };
 //!
-//! let iterator = TokenIterator::new(file_chars, &mut lexer_ctx);
+//! let iterator: TokenIterator<'_> = TokenIterator::new(&mut lexer_ctx);
 //! ```
 //!
 //! The token iterators can then be used as classical iterators (trough the [`Iterator`] trait), or with custom utilities
-//! (such as [`peek_token_opt`](crate::iterator::LexerTokenIterator::peek_token_opt) for peeking).
+//! (such as [`peek_token_opt`](crate::PureTokenIterator::peek_token_opt) for peeking).
 //!
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
-use calsc_span::{SpanContext, file_map::FileMapFileIdx};
+use calsc_span::{file::SpannedFile, file_map::FileMapFileIdx};
 
 pub mod parses;
 pub mod tokens;
@@ -60,6 +60,6 @@ pub(crate) mod macros;
 pub use crate::iterator::{PureTokenIterator, TokenIterator, point::LexerPoint};
 
 pub struct LexerContext<'ctx> {
-    pub span_ctx: &'ctx mut SpanContext,
+    pub span_file: &'ctx mut SpannedFile,
     pub span_file_idx: FileMapFileIdx,
 }

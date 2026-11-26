@@ -1,4 +1,7 @@
-use std::path::{Path, PathBuf};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use crate::BytePos;
 
@@ -24,12 +27,24 @@ pub struct RealFileLocation<'name> {
 }
 
 impl SpannedFile {
-    pub fn new(name: PathBuf, contents: String) -> Self {
+    #[inline]
+    pub const fn new(name: PathBuf, contents: String) -> SpannedFile {
         Self {
             name,
             contents,
             lines: vec![],
         }
+    }
+
+    #[inline]
+    pub fn from_load(name: PathBuf) -> io::Result<SpannedFile> {
+        let contents = fs::read_to_string(&name)?;
+
+        Ok(Self {
+            name,
+            contents,
+            lines: vec![],
+        })
     }
 
     #[inline]

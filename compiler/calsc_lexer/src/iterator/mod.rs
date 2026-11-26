@@ -16,28 +16,14 @@ pub mod traits;
 pub use pure::PureTokenIterator;
 pub use traits::EscapingCharReader;
 
-/// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
+/// The iterator for lexer tokens from a [`LexerContext`].
+/// This is mainly use to read lexer tokens within the compiler.
 ///
-/// The lifetime `'contents` represents the validity of the char iterator. Thus, the token iterator can only be used
-/// as long as the [`Chars`] iterator is within scope.
+/// The lifetime `'ctx` represents the lifetime where the *context* exists.
 ///
-/// This iterator can be cheaply cloned and doesn't require any additional heap allocations.
+/// This iterator is essentially a wrapper of [`PureTokenIterator`] but with context optimizations (such as helping the generation of [`SpannedLine`]).
 ///
-/// The token iterator can be constructed with a [`Chars`] iterator using the [`LexerTokenIterator::new`] function.
-///
-/// # Example
-///
-/// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
-/// ```no_run
-/// use std::fs;
-/// use std::str::CharIndices;
-/// use calsc_lexer::TokenIterator;
-///
-/// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: CharIndices<'_> = file_contents.char_indices();
-///
-/// let tok_iterator: TokenIterator<'_> = TokenIterator::new(file_chars);
-/// ```
+/// Use [`PureTokenIterator`] if you do not have / need a [`LexerContext`].
 ///
 pub struct TokenIterator<'ctx> {
     pure: PureTokenIterator<'ctx>,
@@ -50,10 +36,7 @@ pub struct TokenIterator<'ctx> {
 impl<'ctx> TokenIterator<'ctx> {
     #[inline]
     pub fn new(lexer_ctx: &'ctx mut LexerContext<'ctx>) -> TokenIterator<'ctx> {
-        let spanned_file = lexer_ctx
-            .span_ctx
-            .file_map
-            .file_mut(lexer_ctx.span_file_idx);
+        let spanned_file = &mut lexer_ctx.span_file;
 
         let spanned_file_contents = &spanned_file.contents.as_str();
         let spanned_file_lines = &mut spanned_file.lines;
@@ -68,7 +51,7 @@ impl<'ctx> TokenIterator<'ctx> {
     }
 
     /// Reads the next token without incrementing the iterator, conditionally returning the
-    /// token (valid under lifetime `'contents`) as an [`Option<Token<'contents>>`].
+    /// token (valid under lifetime `'ctx`) as an [`Option<Token<'ctx>>`].
     ///
     /// <div class="warning">
     /// This function clones the iterator in order to peek.
@@ -79,21 +62,7 @@ impl<'ctx> TokenIterator<'ctx> {
     /// - [`Some`]: The next token was successfully read.
     ///
     /// # Example
-    /// ```
-    /// use calsc_span::SpanContext;
-    /// use calsc_lexer::{TokenIterator, LexerContext};
-    /// use calsc_lexer::tokens::{Token, TokenKind};
-    ///
-    /// let mut span_ctx: SpanContext = SpanContext::new();
-    /// let mut lexer_ctx: LexerContext = LexerContext::new(&mut span_ctx);
-    ///
-    /// let mut iter: TokenIterator<'_, '_> = TokenIterator::new("abc".char_indices(), &mut lexer_ctx);
-    ///
-    /// // Reads the next token without incrementing the iterator.
-    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
-    ///
-    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
-    /// ```
+    /// Check examples from [`PureTokenIterator::peek_token_opt`].
     ///
     #[inline]
     pub fn peek_token_opt(&self) -> Option<Token<'ctx>> {
