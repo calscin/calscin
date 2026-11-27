@@ -8,7 +8,7 @@ pub struct FileMapFileIdx(usize);
 
 #[derive(Debug)]
 pub struct FileMap {
-    files: Vec<SpannedFile>, // TODO: change to an irreductible vec
+    pub files: Vec<SpannedFile>, // TODO: change to an irreductible vec
 }
 
 impl FileMap {
