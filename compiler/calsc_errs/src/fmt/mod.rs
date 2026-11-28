@@ -1,6 +1,7 @@
 //! Implements formatting for diagnostics, also named "Diagnostic rendering".
 
 pub mod ansi;
+pub mod codes;
 
 pub struct DiagnosticFmtContext {}
 
