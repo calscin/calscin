@@ -5,8 +5,8 @@ edition = "2024"
 
 [features]
 origin = []
-pattern = []
-default = ["origin"]
+fmt = []
+default = ["origin", "fmt"]
 
 [package.metadata.docs.rs]
 all-features = true

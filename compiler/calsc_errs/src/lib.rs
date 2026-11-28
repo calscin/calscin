@@ -7,6 +7,9 @@
 
 pub mod diags;
 
+#[cfg(feature = "fmt")]
+pub mod fmt;
+
 pub mod level;
 
 pub use diags::{Diagnostic, DiagnosticCode};
