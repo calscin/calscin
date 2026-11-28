@@ -1,5 +1,3 @@
-use std::range::Range;
-
 use crate::BytePos;
 
 pub const START_LINE: SpannedLine = SpannedLine::new(BytePos(0));
@@ -31,11 +29,6 @@ impl FileLines {
             return None;
         }
 
-        println!(
-            "Lines start: {:?}",
-            self.lines.iter().map(|f| f.start).collect::<Vec<_>>()
-        );
-
         let line_idx = self.lines.partition_point(|line| line.start <= pos) - 1;
 
         let line_col = pos - self.lines[line_idx].start;
@@ -50,7 +43,7 @@ impl FileLines {
             return None;
         }
 
-        let end = self.lines[line_idx_idx + 1].start - 2;
+        let end = self.lines[line_idx_idx + 1].start - 1;
 
         Some(end)
     }

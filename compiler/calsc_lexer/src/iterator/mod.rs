@@ -41,8 +41,8 @@ impl<'tokens, 'ctx> Iterator for TokenIterator<'tokens, 'ctx> {
         if self.pure_iter.inner().can_read() {
             let peek = self.pure_iter.inner().peek();
 
-            if peek == '\n' && self.pure_iter.inner().can_read_n::<2>() {
-                let line = SpannedLine::new(BytePos(self.pure_iter.inner().position_bytes() + 2));
+            if peek == '\n' {
+                let line = SpannedLine::new(BytePos(self.pure_iter.inner().position_bytes() + 1));
 
                 self.spanned_line_vec.append_line(line);
             }
