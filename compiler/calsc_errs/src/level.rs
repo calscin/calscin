@@ -75,7 +75,7 @@ impl Level {
     /// assert_eq!(Level::CriticalError.code_prefix(), "E");
     /// assert_eq!(Level::Error.code_prefix(), "E");
     /// assert_eq!(Level::Warning.code_prefix(), "W");
-    /// assert_eq!(Level::Info.code_prefix(), "");
+    /// assert_eq!(Level::Info.code_prefix(), "I");
     /// ```
     ///
     #[inline]
@@ -85,7 +85,7 @@ impl Level {
             Self::CriticalError => "E",
             Self::Error => "E",
             Self::Warning => "W",
-            Self::Info => "",
+            Self::Info => "I",
         }
     }
 }

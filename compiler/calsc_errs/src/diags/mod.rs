@@ -33,6 +33,7 @@ pub struct Diagnostic {
     /// Diagnostic children
     pub children: Vec<ChildDiagnostic>,
 
+    #[cfg_attr(feature = "origin", allow(unused))]
     #[cfg(feature = "origin")]
     origin: DiagEmittedLocation,
 }
