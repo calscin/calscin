@@ -30,16 +30,17 @@
 //! Using true iterator:
 //! ```no_run
 //! use std::str::CharIndices;
-//! use calsc_span::{SpanContext, file_map::FileMapFileIdx};
+//! use calsc_span::{SpanContext, file_map::FileMapFileIdx, file::SpannedFile};
 //! use calsc_lexer::{TokenIterator, LexerContext};
 //!
 //! let mut span_ctx: SpanContext = SpanContext::new();
 //! let span_file_idx: FileMapFileIdx = span_ctx.file_map.load_file("helloworld.txt".into())
 //!     .expect("Could not load file!");
 //!
-//! let mut lexer_ctx: LexerContext<'_> = LexerContext { span_file: span_ctx.file_map.file_mut(span_file_idx), span_file_idx };
+//! let mut file: &mut SpannedFile = span_ctx.file_map.file_mut(span_file_idx);
+//! let mut lexer_ctx: LexerContext<'_, '_> = LexerContext::new(&file.contents, &mut file.lines);
 //!
-//! let iterator: TokenIterator<'_> = TokenIterator::new(&mut lexer_ctx);
+//! let iterator: TokenIterator<'_, '_> = TokenIterator::new(lexer_ctx);
 //! ```
 //!
 //! The token iterators can then be used as classical iterators (trough the [`Iterator`] trait), or with custom utilities
@@ -49,7 +50,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
-use calsc_span::{file::SpannedFile, file_map::FileMapFileIdx};
+use calsc_span::file::lines::FileLines;
 
 pub mod parses;
 pub mod tokens;
@@ -59,7 +60,16 @@ pub(crate) mod macros;
 
 pub use crate::iterator::{PureTokenIterator, TokenIterator, point::LexerPoint};
 
-pub struct LexerContext<'ctx> {
-    pub span_file: &'ctx mut SpannedFile,
-    pub span_file_idx: FileMapFileIdx,
+pub struct LexerContext<'tokens, 'ctx> {
+    pub(crate) contents: &'tokens str,
+    pub(crate) spanned_line_vec: &'ctx mut FileLines,
+}
+
+impl<'tokens, 'ctx> LexerContext<'tokens, 'ctx> {
+    pub fn new(contents: &'tokens str, spanned_line_vec: &'ctx mut FileLines) -> Self {
+        Self {
+            contents,
+            spanned_line_vec,
+        }
+    }
 }

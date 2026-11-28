@@ -43,8 +43,6 @@ pub struct LexerCharReader<'contents> {
 
     /// The *inner* character iterator of the reader.
     pub(crate) contents: PeekableChars<'contents>,
-
-    line_start: u32,
 }
 
 impl<'contents> LexerCharReader<'contents> {
@@ -72,7 +70,6 @@ impl<'contents> LexerCharReader<'contents> {
             tracked_pos: 0,
             last_spacing_pos: 0,
             contents: PeekableChars { inner: chars },
-            line_start: 0,
         }
     }
 

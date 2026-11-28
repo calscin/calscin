@@ -9,7 +9,7 @@ use calsc_span::{
     file::lines::{FileLines, SpannedLine},
 };
 
-use crate::tokens::Token;
+use crate::{LexerContext, tokens::Token};
 
 pub mod char;
 pub mod point;
@@ -26,10 +26,10 @@ pub struct TokenIterator<'tokens, 'ctx> {
 }
 
 impl<'tokens, 'ctx> TokenIterator<'tokens, 'ctx> {
-    pub fn new(contents: &'tokens str, lines: &'ctx mut FileLines) -> TokenIterator<'tokens, 'ctx> {
+    pub fn new(ctx: LexerContext<'tokens, 'ctx>) -> TokenIterator<'tokens, 'ctx> {
         Self {
-            pure_iter: PureTokenIterator::new(contents.char_indices()),
-            spanned_line_vec: lines,
+            pure_iter: PureTokenIterator::new(ctx.contents.char_indices()),
+            spanned_line_vec: ctx.spanned_line_vec,
         }
     }
 }
