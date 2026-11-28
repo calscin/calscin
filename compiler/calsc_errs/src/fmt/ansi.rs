@@ -1,6 +1,6 @@
 //! Definitions for formatting using Ansi colors.
 
-use std::fmt::{Display, Pointer, Write};
+use std::fmt::{Display, Write};
 
 pub const ANSI_PREFIX: &'static str = "\x1B[";
 pub const ANSI_SUFFIX: &'static str = "m";
@@ -112,7 +112,7 @@ impl AnsiStyle {
 
         if let Some(color) = self.color.as_ref() {
             wrote_any_modifier = true;
-            color.fmt(f)?;
+            color.foreground(f)?;
         }
 
         if self.italic {

@@ -1,6 +1,6 @@
 //! Rendering for error codes
 
-pub(crate) const CATEGORYLESS_STYLE: AnsiStyle = AnsiStyle::new(AnsiColor::BrightGreen);
+pub(crate) const CATEGORYLESS_STYLE: AnsiStyle = AnsiStyle::new(AnsiColor::BrightGreen).bold(true);
 
 use crate::{
     DiagnosticCode, Level,
@@ -14,10 +14,10 @@ impl Level {
     #[inline(always)]
     pub const fn get_style(&self) -> AnsiStyle {
         match self {
-            Self::Bug => AnsiStyle::new(AnsiColor::BrightMagenta),
-            Self::CriticalError | Self::Error => AnsiStyle::new(AnsiColor::BrightRed),
-            Self::Warning => AnsiStyle::new(AnsiColor::BrightYellow),
-            Self::Info => AnsiStyle::new(AnsiColor::BrightCyan),
+            Self::Bug => AnsiStyle::new(AnsiColor::BrightMagenta).bold(true),
+            Self::CriticalError | Self::Error => AnsiStyle::new(AnsiColor::BrightRed).bold(true),
+            Self::Warning => AnsiStyle::new(AnsiColor::BrightYellow).bold(true),
+            Self::Info => AnsiStyle::new(AnsiColor::BrightCyan).bold(true),
         }
     }
 
