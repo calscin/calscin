@@ -4,7 +4,10 @@ use std::{
     range::Range,
 };
 
-use crate::{BytePos, file::lines::FileLines};
+use crate::{
+    BytePos,
+    file::lines::{FileLines, SpannedLine},
+};
 
 pub mod lines;
 
@@ -37,11 +40,26 @@ impl SpannedFile {
     pub fn from_load(name: PathBuf) -> io::Result<SpannedFile> {
         let contents = fs::read_to_string(&name)?;
 
-        Ok(Self {
-            name,
-            contents,
-            lines: FileLines::new(),
-        })
+        let mut instance = Self::new(name, contents);
+        instance.analyze_contents();
+
+        Ok(instance)
+    }
+
+    fn analyze_contents(&mut self) {
+        let mut i = 0;
+        let src_bytes = self.contents.as_bytes();
+
+        while i < src_bytes.len() {
+            let byte = unsafe { *src_bytes.get_unchecked(i) };
+
+            if byte == b'\n' {
+                self.lines
+                    .append_line(SpannedLine::new(BytePos(i as u32 + 1)));
+            }
+
+            i += 1;
+        }
     }
 
     pub fn lined_str_range(&self, start: BytePos, end: BytePos) -> Option<Range<usize>> {
@@ -62,5 +80,23 @@ impl SpannedFile {
                 end: self.contents.len(),
             })
         }
+    }
+
+    pub fn line_size(&self, line_idx: usize) -> BytePos {
+        self.lines
+            .line_end(line_idx as u32)
+            .unwrap_or(BytePos(self.contents.len() as u32))
+            - self.lines.lines[line_idx].start
+    }
+
+    pub fn line_str(&self, line_idx: usize) -> &str {
+        //println!("{:?}", self.lines);
+
+        &self.contents[self.lines.lines[line_idx].start.0 as usize
+            ..self
+                .lines
+                .line_end(line_idx as u32)
+                .unwrap_or(BytePos(self.contents.len() as u32))
+                .0 as usize]
     }
 }

@@ -52,7 +52,7 @@
 
 use std::ptr::NonNull;
 
-use calsc_span::{SpanContext, file::lines::FileLines};
+use calsc_span::{SpanContext, file::lines::FileLines, file_map::FileMapFileIdx};
 
 pub mod parses;
 pub mod tokens;
@@ -66,6 +66,7 @@ pub struct LexerContext<'tokens, 'ctx> {
     pub(crate) contents: &'tokens str,
     pub(crate) spanned_line_vec: &'ctx mut FileLines,
     pub(crate) span_ctx: NonNull<SpanContext>,
+    pub(crate) file_idx: FileMapFileIdx,
 }
 
 impl<'tokens, 'ctx, 'span> LexerContext<'tokens, 'ctx> {
@@ -73,11 +74,13 @@ impl<'tokens, 'ctx, 'span> LexerContext<'tokens, 'ctx> {
         contents: &'tokens str,
         spanned_line_vec: &'ctx mut FileLines,
         span_ctx: NonNull<SpanContext>,
+        file_idx: FileMapFileIdx,
     ) -> Self {
         Self {
             contents,
             spanned_line_vec,
             span_ctx,
+            file_idx,
         }
     }
 }

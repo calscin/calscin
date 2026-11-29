@@ -1,4 +1,4 @@
-use std::{collections::HashMap, hash::Hash, path::PathBuf};
+use std::{collections::HashMap, fmt::Write, hash::Hash, path::PathBuf};
 
 use calsc_span::{BytePos, SpanContext, file_map::FileMapFileIdx};
 
@@ -7,7 +7,10 @@ use crate::{
     fmt::{
         DiagnosticFormat,
         ansi::AnsiStyle,
-        span::{annotations::BlockAnnotation, block::CodeBlock},
+        span::{
+            annotations::{AnnotatedBoard, BlockAnnotation},
+            block::{CodeBlock, PRIMARY_SPAN_UNDER, SECONDARY_SPAN_UNDER},
+        },
     },
 };
 
@@ -35,48 +38,87 @@ impl DiagnosticFormat for Diagnostic {
 
             f.write_str(&self.messages[0])?;
             DIAG_MESSAGE_STYLE.end(f)?;
+
+            f.write_char('\n')?;
         }
 
         // Convert everything into code blocks
-
-        let mut file_to_block_map: HashMap<FileMapFileIdx, CodeBlock> = HashMap::new();
         let span_ctx: &SpanContext = unsafe { ctx.spans.as_ref() };
 
         for primary_span in &self.spans.primary_spans {
-            let span_file = span_ctx.file_map.file(primary_span.source.file_idx);
+            let mut lines: HashMap<usize, &str> = HashMap::new();
+            let mut annotations: Vec<BlockAnnotation> = vec![];
+            let file = span_ctx.file_map.file(primary_span.source.file_idx);
 
-            let (start_line, _) = span_file
-                .lines
-                .search(primary_span.span.start())
-                .expect("Span doesn't refer to any non-empty file!");
-            let (end_line, _) = span_file
-                .lines
-                .search(primary_span.span.end())
-                .expect("Span doesn't refer to any non-empty file!");
+            // Primary span handling
+            {
+                let (line, _) = file.lines.search(primary_span.span.start()).unwrap();
+                let (line_end, _) = file.lines.search(primary_span.span.end()).unwrap();
 
-            // Create annotations for full lines
-            for i in start_line + 1..end_line {
-                let line_start = span_file.lines.line_start(i).unwrap_or(BytePos(0)).0 as usize;
-                let line_end = span_file
-                    .lines
-                    .line_end(i)
-                    .unwrap_or(BytePos(span_file.contents.len() as u32))
-                    .0 as usize;
+                for i in line..line_end + 1 {
+                    lines.insert(i as usize, file.line_str(i as usize));
+                }
+
+                annotations.append(&mut BlockAnnotation::make_multiline_annotation(
+                    primary_span.clone(),
+                    self.code.clone().and_then(|f| f.level_category),
+                    None,
+                    PRIMARY_SPAN_UNDER,
+                    ctx,
+                ));
             }
 
-            let mut block = CodeBlock::new(primary_span.clone());
-            block.annotate_line(primary_span.span, annotation);
+            for span in self.spans.labelled_spans() {
+                if primary_span.source.file_idx != span.span.source.file_idx {
+                    continue;
+                }
 
-            file_to_block_map.insert(primary_span.source.file_idx, block);
-        }
+                let (line, _) = file.lines.search(span.span.span.start()).unwrap();
+                let (line_end, _) = file.lines.search(span.span.span.end()).unwrap();
 
-        for labelled_span in &self.spans.labelled_spans {
-            let block = file_to_block_map.get_mut(&labelled_span.span.source.file_idx);
+                for i in line..line_end + 1 {
+                    lines.insert(i as usize, file.line_str(i as usize));
+                }
 
-            if let Some(block) = block {
-            } else {
-                continue; // This span doesn't belong to anything somehow?
+                annotations.append(&mut BlockAnnotation::make_multiline_annotation(
+                    span.span.clone(),
+                    self.code.clone().and_then(|f| f.level_category),
+                    Some(span.label.clone()),
+                    SECONDARY_SPAN_UNDER,
+                    ctx,
+                ));
             }
+
+            for span in self.spans.other_spans() {
+                if primary_span.source.file_idx != span.source.file_idx {
+                    continue;
+                }
+
+                let (line, _) = file.lines.search(span.span.start()).unwrap();
+                let (line_end, _) = file.lines.search(span.span.end()).unwrap();
+
+                for i in line..line_end + 1 {
+                    lines.insert(i as usize, file.line_str(i as usize));
+                }
+
+                annotations.append(&mut BlockAnnotation::make_multiline_annotation(
+                    span.clone(),
+                    self.code.clone().and_then(|f| f.level_category),
+                    None,
+                    SECONDARY_SPAN_UNDER,
+                    ctx,
+                ));
+            }
+
+            let block = CodeBlock {
+                primary_span: primary_span.clone(),
+                board: AnnotatedBoard::new(
+                    &lines.iter().map(|f| (*f.1, *f.0)).collect::<Vec<_>>(),
+                    &annotations,
+                ),
+            };
+
+            block.diagnostic_fmt(ctx, f)?;
         }
 
         Ok(())

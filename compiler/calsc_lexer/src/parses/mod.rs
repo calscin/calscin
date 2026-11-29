@@ -60,8 +60,6 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
 
     let mut content_iter = PeekableSizedChars::new(content_iter, len);
 
-    println!("{:?}", content_iter);
-
     let lit: Literal<'contents>;
 
     if const { CHAR_LITERAL } {
