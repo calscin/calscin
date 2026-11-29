@@ -10,7 +10,10 @@ pub mod diags;
 #[cfg(feature = "fmt")]
 pub mod fmt;
 
+pub mod emitter;
 pub mod level;
 
 pub use diags::{Diagnostic, DiagnosticCode};
 pub use level::Level;
+
+pub struct DiagnosticEmitContext {}

@@ -8,7 +8,7 @@ pub const DIAG_MESSAGE_STYLE: AnsiStyle = AnsiStyle::colorless().bold(true);
 impl DiagnosticFormat for Diagnostic {
     fn diagnostic_fmt(
         &self,
-        ctx: &super::DiagnosticFmtContext,
+        ctx: &super::DiagnosticEmitContext,
         f: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         if let Some(code) = self.code.as_ref() {
