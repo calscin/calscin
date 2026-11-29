@@ -7,14 +7,14 @@ use crate::{Diagnostic, DiagnosticEmitContext, fmt::DiagnosticFormat};
 pub type DefaultEmitter = ReadableEmitter;
 
 pub trait DiagEmitter {
-    fn emit(&self, diagnostic: Diagnostic, ctx: &DiagnosticEmitContext);
-    fn emit_terminate(&self, diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) -> !;
+    fn emit(diagnostic: Diagnostic, ctx: &DiagnosticEmitContext);
+    fn emit_terminate(diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) -> !;
 }
 
 pub struct ReadableEmitter;
 
 impl DiagEmitter for ReadableEmitter {
-    fn emit(&self, diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) {
+    fn emit(diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) {
         println!(
             "{}",
             DiagFmtWrapper {
@@ -24,7 +24,7 @@ impl DiagEmitter for ReadableEmitter {
         )
     }
 
-    fn emit_terminate(&self, diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) -> ! {
+    fn emit_terminate(diagnostic: Diagnostic, ctx: &DiagnosticEmitContext) -> ! {
         println!(
             "{}",
             DiagFmtWrapper {
@@ -45,4 +45,20 @@ impl<'a, K: DiagnosticFormat> Display for DiagFmtWrapper<'a, K> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.inner.diagnostic_fmt(self.ctx, f)
     }
+}
+
+#[macro_export]
+macro_rules! emit {
+    ($diag: expr, $ctx: expr) => {
+        <calsc_errs::emitter::DefaultEmitter as calsc_errs::emitter::DiagEmitter>::emit(
+            $diag, $ctx,
+        );
+    };
+}
+
+#[macro_export]
+macro_rules! emit_terminate {
+    ($diag: expr, $ctx: expr) => {
+        calsc_errs::emitter::DefaultEmitter::emit_terminate($diag, $ctx);
+    };
 }

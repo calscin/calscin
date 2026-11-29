@@ -18,9 +18,6 @@ use crate::{Level, diags::span::DiagSpans};
 
 #[derive(Debug)]
 pub struct Diagnostic {
-    /// The diagnostic level emitted by such diagnostic.
-    pub level: Level,
-
     /// The messages of the diagnostic
     pub messages: Vec<String>,
 
@@ -50,17 +47,12 @@ pub struct ChildDiagnostic {
 }
 
 impl Diagnostic {
+    #[inline]
     #[cfg_attr(feature = "origin", track_caller)]
-    pub fn new(level: Level, message: String) -> Self {
-        Self::new_with_messages(level, vec![message])
-    }
-
-    #[cfg_attr(feature = "origin", track_caller)]
-    pub fn new_with_messages(level: Level, messages: Vec<String>) -> Self {
-        Self {
-            level,
+    pub fn new(code: Option<DiagnosticCode>, messages: Vec<String>) -> Diagnostic {
+        Diagnostic {
             messages,
-            code: None,
+            code,
             spans: DiagSpans::new(),
             children: vec![],
 
