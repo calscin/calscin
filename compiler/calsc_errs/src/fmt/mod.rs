@@ -2,6 +2,7 @@
 
 pub mod ansi;
 pub mod codes;
+pub mod span;
 
 pub struct DiagnosticFmtContext {}
 

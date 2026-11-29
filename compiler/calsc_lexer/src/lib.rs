@@ -50,7 +50,9 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
-use calsc_span::file::lines::FileLines;
+use std::ptr::NonNull;
+
+use calsc_span::{SpanContext, file::lines::FileLines};
 
 pub mod parses;
 pub mod tokens;
@@ -63,13 +65,19 @@ pub use crate::iterator::{PureTokenIterator, TokenIterator, point::LexerPoint};
 pub struct LexerContext<'tokens, 'ctx> {
     pub(crate) contents: &'tokens str,
     pub(crate) spanned_line_vec: &'ctx mut FileLines,
+    pub(crate) span_ctx: NonNull<SpanContext>,
 }
 
-impl<'tokens, 'ctx> LexerContext<'tokens, 'ctx> {
-    pub fn new(contents: &'tokens str, spanned_line_vec: &'ctx mut FileLines) -> Self {
+impl<'tokens, 'ctx, 'span> LexerContext<'tokens, 'ctx> {
+    pub fn new(
+        contents: &'tokens str,
+        spanned_line_vec: &'ctx mut FileLines,
+        span_ctx: NonNull<SpanContext>,
+    ) -> Self {
         Self {
             contents,
             spanned_line_vec,
+            span_ctx,
         }
     }
 }

@@ -4,8 +4,10 @@
 //! potentially unneeded overhead.
 //!
 
+use std::{pin::Pin, ptr::NonNull};
+
 use calsc_span::{
-    BytePos,
+    BytePos, SpanContext,
     file::lines::{FileLines, SpannedLine},
 };
 
@@ -21,8 +23,21 @@ pub use traits::EscapingCharReader;
 
 pub struct TokenIterator<'tokens, 'ctx> {
     pub pure_iter: PureTokenIterator<'tokens>,
-
     pub spanned_line_vec: &'ctx mut FileLines,
+
+    /// Pointer to the SpanContext for diagnostic purposes.
+    /// We force NonNull to try to make this safer.
+    /// This is there because the TokenIterator already borrows file_map
+    /// and stuff.
+    ///
+    /// # Safety
+    /// This should be relatively safe since the [`SpanContext`] owns
+    /// the mutable reference of the field `spanned_line_vec` of lifetime `'ctx`
+    /// and the char iter of the field `pure_iter` of lifetime `'tokens`.
+    ///
+    /// This enforces that `spanned_ctx` is available for the lifetimes `'ctx` and `'tokens`
+    ///
+    pub(crate) spanned_ctx: NonNull<SpanContext>,
 }
 
 impl<'tokens, 'ctx> TokenIterator<'tokens, 'ctx> {
@@ -30,6 +45,7 @@ impl<'tokens, 'ctx> TokenIterator<'tokens, 'ctx> {
         Self {
             pure_iter: PureTokenIterator::new(ctx.contents.char_indices()),
             spanned_line_vec: ctx.spanned_line_vec,
+            spanned_ctx: ctx.span_ctx,
         }
     }
 }
