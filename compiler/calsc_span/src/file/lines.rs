@@ -47,6 +47,16 @@ impl FileLines {
 
         Some(end)
     }
+
+    pub fn line_start(&self, line_idx: u32) -> Option<BytePos> {
+        let line_idx_idx = line_idx as usize;
+
+        if self.lines.len() <= line_idx_idx {
+            return None;
+        }
+
+        Some(self.lines[line_idx_idx].start)
+    }
 }
 
 impl SpannedLine {

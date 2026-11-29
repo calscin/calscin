@@ -3,7 +3,7 @@ use std::{io, path::PathBuf};
 use crate::file::SpannedFile;
 
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileMapFileIdx(usize);
 
 #[derive(Debug)]

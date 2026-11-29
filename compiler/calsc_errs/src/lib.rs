@@ -13,7 +13,12 @@ pub mod fmt;
 pub mod emitter;
 pub mod level;
 
+use std::ptr::NonNull;
+
+use calsc_span::SpanContext;
 pub use diags::{Diagnostic, DiagnosticCode};
 pub use level::Level;
 
-pub struct DiagnosticEmitContext {}
+pub struct DiagnosticEmitContext {
+    pub spans: NonNull<SpanContext>,
+}

@@ -8,6 +8,21 @@ use std::{
 
 use crate::common_fmt;
 
+pub fn split_at_len<'a>(str: &'a str, split_len: usize) -> Vec<&'a str> {
+    let mut splits = Vec::with_capacity(str.len() / split_len + 1);
+    let mut leftover = str.len();
+
+    while leftover > 0 {
+        let offset_from_start = str.len() - leftover;
+        let leftover_to_apply = leftover.max(split_len);
+
+        splits.push(&str[offset_from_start..offset_from_start + leftover_to_apply]);
+        leftover -= leftover_to_apply;
+    }
+
+    splits
+}
+
 /// Allows [`Chars`] to be peekable by cloning cheap copies of the char iterator.
 #[derive(Clone)]
 #[must_use = "iterators must be used"]
