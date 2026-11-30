@@ -3,12 +3,16 @@
 version = 4
 
 [[package]]
+name = "calsc_span"
+version = "0.0.0"
+
+[[package]]
 name = "lexer"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "utils",
 ]
 
 [[package]]
 name = "utils"
-version = "0.1.0"
+version = "0.0.0"
