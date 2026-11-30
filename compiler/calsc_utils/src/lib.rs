@@ -12,4 +12,6 @@ pub mod maths;
 #[cfg(any(feature = "str", doc))]
 pub mod str;
 
+pub mod bitfield;
+
 pub mod macros;
