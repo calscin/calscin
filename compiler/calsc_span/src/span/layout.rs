@@ -1,5 +1,3 @@
-use std::num::NonZero;
-
 use calsc_utils::bitfield::BitField;
 
 use crate::span::Span;
@@ -8,22 +6,22 @@ pub enum SpanLayout {
     ZeroMeta,
 }
 
-pub(crate) struct ZetaMetaLayoutVariant;
+pub(crate) struct ZeroMetaLayoutVariant;
 
 impl SpanLayout {
     #[inline(always)] // We strictly enforce inlining because we only have one layout.
     pub const fn attempt_make(start: u32, len: u32) -> Option<Span> {
-        ZetaMetaLayoutVariant::new(len, start)
+        ZeroMetaLayoutVariant::new(len, start)
     }
 }
 
-impl ZetaMetaLayoutVariant {
-    const PREFIX_VAL: u32 = 0b1;
+impl ZeroMetaLayoutVariant {
+    pub(crate) const PREFIX_VAL: u32 = 0b1;
 
-    const PREFIX: BitField = BitField::first(1);
+    pub(crate) const PREFIX: BitField = BitField::first(1);
 
-    const LEN: BitField = Self::PREFIX.below(32 - 1);
-    const START: BitField = Self::LEN.below(32);
+    pub(crate) const LEN: BitField = Self::PREFIX.below(32 - 1);
+    pub(crate) const START: BitField = Self::LEN.below(32);
 
     #[inline]
     pub const fn new(len: u32, start: u32) -> Option<Span> {
