@@ -1,7 +1,22 @@
+//!
+//! Crate containing the spanning system of the Calscin compiler!
+//!
+//! For more informations about Spans, check out [`span`].
+//!
+//!
+
+#![warn(missing_docs)]
+
 use std::ops::{Add, Deref, Sub};
+
+pub use span::Span;
 
 pub mod span;
 
+/// Represents a position in terms of *byte indices*.
+/// This is usually used with `Span`. Underneath, it has the capacity of a
+/// [`u32`].
+///
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);

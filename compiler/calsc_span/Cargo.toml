@@ -5,3 +5,7 @@ edition = "2024"
 
 [dependencies]
 calsc_utils = { path = "../calsc_utils"}
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--document-private-items"]
