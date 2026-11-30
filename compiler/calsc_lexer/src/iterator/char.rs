@@ -1,6 +1,6 @@
 use std::str::Chars;
 
-use utils::str::{PeekableChars, PeekableSizedChars};
+use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::tokens::{Token, TokenKind, escape_char_backslash};
 
@@ -449,7 +449,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use lexer::iterator::char::LexerCharReader;
-    /// use utils::str::PeekableChars;
+    /// use calsc_utils::str::PeekableChars;
     ///
     /// # fn main() {
     /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());

@@ -2,6 +2,7 @@ use calsc_utils::bitfield::BitField;
 
 use crate::span::Span;
 
+#[derive(Debug, PartialEq)]
 pub enum SpanLayout {
     ZeroMeta,
 }
