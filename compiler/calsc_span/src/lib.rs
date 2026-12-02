@@ -17,8 +17,13 @@ pub mod file;
 pub mod map;
 pub mod span;
 
+/// The global context of the spanning system within the Calscin compiler.
+///
+/// This contains useful things such as the [`SourceMap`] (container of the contents and parsed metadata of all files).
+///
 #[derive(Debug)]
 pub struct SpanContext {
+    /// The source code map of the context.
     pub source_map: SourceMap,
 }
 
@@ -31,6 +36,16 @@ pub struct SpanContext {
 pub struct BytePos(pub(crate) u32);
 
 impl SpanContext {
+    /// Creates a new default [`SpanContext`].
+    /// By default, contexts do not have any information.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::SpanContext;
+    ///
+    /// let ctx: SpanContext = SpanContext::new();
+    /// ```
+    ///
     #[inline]
     pub const fn new() -> SpanContext {
         Self {
