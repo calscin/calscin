@@ -12,6 +12,7 @@ use std::ops::{Add, Deref, Sub};
 pub use span::Span;
 
 pub mod file;
+pub mod map;
 pub mod span;
 
 /// Represents a position in terms of *byte indices*.
