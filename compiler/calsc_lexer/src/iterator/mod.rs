@@ -4,7 +4,7 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::Chars;
+use std::str::CharIndices;
 
 use crate::{
     iterator::char::LexerCharReader,
@@ -33,11 +33,11 @@ pub mod char;
 /// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
 /// ```no_run
 /// use std::fs;
-/// use std::str::Chars;
-/// use lexer::iterator::LexerTokenIterator;
+/// use std::str::CharIndices;
+/// use calsc_lexer::iterator::LexerTokenIterator;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: Chars<'_> = file_contents.chars();
+/// let file_chars: CharIndices<'_> = file_contents.char_indices();
 ///
 /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
 /// ```
@@ -49,6 +49,12 @@ pub struct LexerTokenIterator<'contents> {
     char_it: LexerCharReader<'contents>,
 }
 
+#[derive(Debug, Clone, Copy)]
+#[repr(transparent)]
+pub struct LexerPos {
+    pub ind: u32,
+}
+
 impl<'contents> LexerTokenIterator<'contents> {
     /// Creates a new token iterator using the provided char iterator.
     ///
@@ -57,16 +63,16 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```no_run
     /// use std::fs;
-    /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
+    /// use std::str::CharIndices;
+    /// use calsc_lexer::iterator::LexerTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars<'_> = file_contents.chars();
+    /// let file_chars: CharIndices<'_> = file_contents.char_indices();
     ///
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
-    pub fn new(char_it: Chars<'contents>) -> Self {
+    pub fn new(char_it: CharIndices<'contents>) -> Self {
         Self {
             char_it: LexerCharReader::new(char_it),
         }
@@ -86,10 +92,10 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
-    /// use lexer::tokens::{Token, TokenKind};
+    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".chars());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices());
     ///
     /// // Reads the next token without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
@@ -120,10 +126,10 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```
     /// use std::str::Chars;
-    /// use lexer::iterator::LexerTokenIterator;
-    /// use lexer::tokens::{Token, TokenKind};
+    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::tokens::{Token, TokenKind};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".chars());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices());
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();
@@ -158,7 +164,9 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         let peek_result = self.char_it.peek();
 
         if peek_result == '\0' {
-            return Some(self.char_it.create_tok(TokenKind::EOF));
+            let curr = self.char_it.pos();
+
+            return Some(self.char_it.create_tok(TokenKind::EOF, curr, curr));
         }
 
         if matches!(peek_result, ' ' | '\n' | '\t') {
@@ -168,8 +176,11 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
         // Basic token handling
         if let Some(token_kind) = parse_token_kind!(peek_result) {
-            let tok = self.char_it.create_tok(token_kind);
+            let start = self.char_it.pos();
             self.char_it.skip();
+            let end = self.char_it.pos();
+
+            let tok = self.char_it.create_tok(token_kind, start, end);
 
             return Some(tok);
         }
@@ -187,9 +198,11 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         }
 
         if peek_result == '-' {
+            let start = self.char_it.pos();
             self.char_it.skip();
+            let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::Minus));
+            return Some(self.char_it.create_tok(TokenKind::Minus, start, end));
         }
 
         if peek_result == '\''
@@ -224,15 +237,33 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         }
 
         if peek_result == '/' {
+            let start = self.char_it.pos();
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::Slash));
+            let end = self.char_it.pos();
+
+            return Some(self.char_it.create_tok(TokenKind::Slash, start, end));
         }
 
         if peek_result == '@' {
+            let start = self.char_it.pos();
             self.char_it.skip();
-            return Some(self.char_it.create_tok(TokenKind::At));
+            let end = self.char_it.pos();
+
+            return Some(self.char_it.create_tok(TokenKind::At, start, end));
         }
 
         panic!("Invalid token!")
+    }
+}
+
+impl Into<u32> for LexerPos {
+    fn into(self) -> u32 {
+        self.ind
+    }
+}
+
+impl Into<usize> for LexerPos {
+    fn into(self) -> usize {
+        self.ind as usize
     }
 }

@@ -1,8 +1,12 @@
-use std::str::Chars;
+use std::str::CharIndices;
 
+use calsc_span::Span;
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
-use crate::tokens::{Token, TokenKind, escape_char_backslash};
+use crate::{
+    iterator::LexerPos,
+    tokens::{Token, TokenKind, escape_char_backslash},
+};
 
 /// The reader used to read characters given to the lexer.
 /// This is essentially a wrapper of [`Chars`] (however uses [`PeekableChars`] to allow peeking) with
@@ -19,21 +23,17 @@ use crate::tokens::{Token, TokenKind, escape_char_backslash};
 /// Assuming we want to create a reader for the contents of the file `helloworld.txt`, such thing can be done as follows:
 /// ```no_run
 /// use std::fs;
-/// use std::str::Chars;
-/// use lexer::iterator::char::LexerCharReader;
+/// use std::str::CharIndices;
+/// use calsc_lexer::iterator::char::LexerCharReader;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: Chars<'_> = file_contents.chars();
+/// let file_chars: CharIndices<'_> = file_contents.char_indices();
 ///
 /// let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars);
 /// ```
 ///
 #[derive(Clone)]
 pub struct LexerCharReader<'contents> {
-    /// The tracked position indice of the current element within the iterator.
-    /// Note that this field is only incremented when using the functions on [`Self`], it is thus recommended to do so.
-    tracked_pos: usize,
-
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     last_spacing_pos: usize,
@@ -93,20 +93,19 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```no_run
     /// use std::fs;
-    /// use std::str::Chars;
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use std::str::CharIndices;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars = file_contents.chars();
+    /// let file_chars: CharIndices = file_contents.char_indices();
     ///
     /// let char_reader: LexerCharReader = LexerCharReader::new(file_chars);
     /// # }
     /// ```
     ///
-    pub fn new(chars: Chars<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>) -> Self {
         Self {
-            tracked_pos: 0,
             last_spacing_pos: 0,
             contents: chars.into(),
         }
@@ -121,10 +120,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     /// #
     /// assert!(reader.can_read());
     /// # }
@@ -146,10 +145,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    ///  use lexer::iterator::char::LexerCharReader;
+    ///  use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     ///
     /// assert!(reader.can_read_n::<2>());
     /// # }
@@ -167,10 +166,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices());
     ///
     /// assert_eq!(reader.read_opt(), Some(' '));
     ///
@@ -186,55 +185,22 @@ impl<'contents> LexerCharReader<'contents> {
         ind != 0 && self.last_spacing_pos == ind - 1
     }
 
-    /// Reads the currently **tracked** position of the reader.
-    ///
-    /// Said position is an indice of the current char, this position does not represent the
-    /// actual position within the string but within the reader. The first element of a newly created
-    /// char reader will have position indice `0` regardless of where it is in the original string.
+    /// Obtains the current position (within the lexer) of iterator.
+    /// This is equivalent to the byte offset count from the start of the content string.
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::{LexerPos, char::LexerCharReader};
     ///
-    /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
-    ///
-    /// assert_eq!(reader.position(), 0);
-    /// assert_eq!(reader.read_opt(), Some(' '));
-    /// assert_eq!(reader.position(), 1);
-    /// # }
+    /// let mut reader: LexerCharReader = LexerCharReader::new(" e".char_indices());
+    /// let pos: LexerPos = reader.pos();
     /// ```
     ///
-    #[inline]
-    pub const fn position(&self) -> usize {
-        self.tracked_pos
-    }
+    #[inline(always)]
+    pub fn pos(&self) -> LexerPos {
+        let ind = self.contents.inner.offset();
 
-    /// Modifies the currently **tracked** position of the reader.
-    /// This position is not the actual iterator position but only the tracked one.
-    ///
-    /// Said position is an indice of the current char, this position does not represent the
-    /// actual position within the string but within the reader. The first element of a newly created
-    /// char reader will have position indice `0` regardless of where it is in the original string.
-    ///
-    /// This function is unsafe because it will break stuff like diagnostics and anything that relies on knowing the position of a character inside of a file.
-    /// This should thus be used cautiously.
-    ///
-    /// # Example
-    /// ```
-    /// use lexer::iterator::char::LexerCharReader;
-    ///
-    /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".chars());
-    ///
-    /// assert_eq!(reader.position(), 0);
-    /// unsafe { reader.set_position(1); }
-    /// assert_eq!(reader.position(), 1);
-    /// # }
-    /// ```
-    ///
-    pub const unsafe fn set_position(&mut self, pos: usize) {
-        self.tracked_pos = pos;
+        LexerPos { ind: ind as u32 }
     }
 
     /// Potentially reads the next character contained within the iterator and updates tracked data.
@@ -246,18 +212,17 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices());
     /// assert_eq!(reader.read_opt(), Some('a'));
     /// # }
     /// ```
     ///
     pub fn read_opt(&mut self) -> Option<char> {
-        let val = self.contents.inner.next()?;
+        let (_, val) = self.contents.inner.next()?;
         self.handle_special_char(val);
-        self.tracked_pos += 1;
 
         Some(val)
     }
@@ -273,10 +238,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices());
     /// unsafe { assert_eq!(reader.read(), 'a') };
     /// # }
     /// ```
@@ -293,10 +258,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".char_indices());
     ///
     /// reader.skip();
     /// assert_eq!(reader.read_opt(), Some('b'));
@@ -304,9 +269,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn skip(&mut self) {
-        if self.contents.inner.next().is_some() {
-            self.tracked_pos += 1;
-        }
+        let _ = self.contents.inner.next();
     }
 
     /// A version of [`skip`](Self::skip) that skips a given amount (`N`) of characters.
@@ -317,10 +280,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     ///
     /// reader.skip_n::<2>();
     /// assert_eq!(reader.read_opt(), Some('c'));
@@ -328,14 +291,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn skip_n<const N: usize>(&mut self) {
-        for i in 0..N {
+        for _ in 0..N {
             if self.contents.inner.next().is_none() {
-                self.tracked_pos += i + 1;
                 return;
             }
         }
-
-        self.tracked_pos += N;
     }
 
     /// Reads the next token if there is one without incrementing the iterator, conditionally returning the char as an [`Option<char>`].
@@ -352,10 +312,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     ///
     /// assert_eq!(reader.peek_opt(), Some('a'));
     /// assert_eq!(reader.peek_opt(), Some('a')); // iterator hasn't moved.
@@ -377,10 +337,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     ///
     /// assert_eq!(reader.peek(), 'a');
     /// assert_eq!(reader.peek(), 'a'); // iterator hasn't moved.
@@ -406,10 +366,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     ///
     /// assert_eq!(reader.peek_n::<2>(), Some('c'));
     /// # }
@@ -429,30 +389,39 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
-    /// use lexer::tokens::TokenKind;
+    /// use calsc_lexer::iterator::{char::LexerCharReader, LexerPos};
+    /// use calsc_lexer::tokens::TokenKind;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// let pos: LexerPos = reader.pos();
+    ///
     /// let kind = TokenKind::EOF;
     ///
-    /// let tok = reader.create_tok(kind);
+    /// let tok = reader.create_tok(kind, pos, pos);
     /// # }
     /// ```
     ///
-    pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
-        Token::new(kind, self.has_previously_space(self.tracked_pos))
+    pub fn create_tok(
+        &self,
+        kind: TokenKind<'contents>,
+        start: LexerPos,
+        end: LexerPos,
+    ) -> Token<'contents> {
+        let span = Span::from_start_end(start.ind, end.ind).unwrap(); // TODO: add a compiler bug diagnostic here!
+
+        Token::new(kind, span, self.has_previously_space(start.ind as usize))
     }
 
     /// Consumes the reader and hands out the character iterator.
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
     /// use calsc_utils::str::PeekableChars;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
     /// let char_iterator: PeekableChars<'_> = reader.inner_iter();
     /// # }
     /// ```
@@ -468,9 +437,9 @@ impl<'a> LexerCharReader<'a> {
     ///
     /// You generally should not use this function by yourself (outside of self implementations.)
     ///
-    const fn handle_special_char(&mut self, val: char) {
+    fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
-            self.last_spacing_pos = self.tracked_pos;
+            self.last_spacing_pos = self.pos().ind as usize;
         }
     }
 }
@@ -478,12 +447,6 @@ impl<'a> LexerCharReader<'a> {
 impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
     fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
         let res = self.contents.inner.read_escape_opt(escaping)?;
-
-        self.tracked_pos += 1;
-
-        if res.1 {
-            self.tracked_pos += 1; // If escaped, also skipped the escaped char
-        }
 
         Some(res)
     }
@@ -494,13 +457,13 @@ impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
     }
 }
 
-impl<'a> EscapingCharReader for Chars<'a> {
+impl<'a> EscapingCharReader for CharIndices<'a> {
     fn read_escape(&mut self, escaping: bool) -> (char, bool) {
         unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
     }
 
     fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        let val = self.next()?;
+        let (_, val) = self.next()?;
 
         if !escaping {
             Some((val, false))
@@ -513,7 +476,7 @@ impl<'a> EscapingCharReader for Chars<'a> {
                 return Some((val, false));
             }
 
-            let next_char = unsafe { next_char.unwrap_unchecked() };
+            let (_, next_char) = unsafe { next_char.unwrap_unchecked() };
 
             let escaped = escape_char_backslash(next_char);
 

@@ -9,10 +9,10 @@ pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> T
         "The start of the identifier was not a identifier valid startchar"
     );
 
-    let ident_start_pos = reader.position();
+    let ident_start_pos = reader.pos();
     let cloned_iter = reader.clone().inner_iter();
 
-    let mut ident_end_pos = reader.position();
+    let mut ident_end_pos = reader.pos();
 
     reader.skip(); // Skips the first char to guarantee that the keyword is at least one thing
 
@@ -20,21 +20,21 @@ pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> T
         let peeked = reader.peek();
 
         if !can_be_ident_char(peeked) {
-            ident_end_pos = reader.position();
+            ident_end_pos = reader.pos();
             break;
         }
 
         reader.skip();
     }
 
-    let raw_str = &cloned_iter.inner.as_str()[..ident_end_pos - ident_start_pos];
+    let ident_end_pos_ind: usize = ident_end_pos.into();
+    let ident_start_pos_ind: usize = ident_start_pos.into();
+
+    let raw_str = &cloned_iter.inner.as_str()[..ident_end_pos_ind - ident_start_pos_ind];
 
     let ident_kind = parse_ident_kind!(raw_str);
 
-    Token::new(
-        TokenKind::Ident(ident_kind),
-        reader.has_previously_space(ident_start_pos),
-    )
+    reader.create_tok(TokenKind::Ident(ident_kind), ident_start_pos, ident_end_pos)
 }
 
 #[inline]

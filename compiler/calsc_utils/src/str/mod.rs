@@ -3,7 +3,7 @@
 
 use std::{
     fmt::{Debug, Display},
-    str::Chars,
+    str::CharIndices,
 };
 
 use crate::common_fmt;
@@ -13,7 +13,7 @@ use crate::common_fmt;
 #[must_use = "iterators must be used"]
 #[repr(transparent)]
 pub struct PeekableChars<'chars> {
-    pub inner: Chars<'chars>,
+    pub inner: CharIndices<'chars>,
 }
 
 #[derive(Clone)]
@@ -26,7 +26,9 @@ pub struct PeekableSizedChars<'chars> {
 impl<'chars> PeekableChars<'chars> {
     pub fn peek(&self) -> Option<char> {
         let mut copy = self.inner.clone();
-        copy.next()
+
+        // We discard the indice here, we don't really care about it.
+        copy.next().and_then(|res| Some(res.1))
     }
 
     pub fn peek_n<const N: usize>(&self) -> Option<char> {
@@ -38,7 +40,7 @@ impl<'chars> PeekableChars<'chars> {
             }
         }
 
-        copy.next()
+        copy.next().and_then(|res| Some(res.1))
     }
 }
 
@@ -46,12 +48,12 @@ impl<'chars> Iterator for PeekableChars<'chars> {
     type Item = char;
 
     fn next(&mut self) -> Option<char> {
-        self.inner.next()
+        self.inner.next().and_then(|res| Some(res.1))
     }
 }
 
-impl<'chars> From<Chars<'chars>> for PeekableChars<'chars> {
-    fn from(value: Chars<'chars>) -> Self {
+impl<'chars> From<CharIndices<'chars>> for PeekableChars<'chars> {
+    fn from(value: CharIndices<'chars>) -> Self {
         Self { inner: value }
     }
 }

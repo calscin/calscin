@@ -26,6 +26,10 @@ pub struct Token<'file> {
     /// Determines if this token had a space before it's start.
     /// Used mostly for parsing purposes.
     pub has_space_previously: bool,
+
+    /// The span of the token.
+    /// Represents the position and size of the token alongside some other metadata.
+    pub span: Span,
 }
 
 token_kinds_ty!(
@@ -69,9 +73,10 @@ token_kinds_ty!(
 
 impl<'file> Token<'file> {
     /// Creates a new token from the given kind and space information.
-    pub fn new(kind: TokenKind<'file>, has_space_previously: bool) -> Self {
+    pub fn new(kind: TokenKind<'file>, span: Span, has_space_previously: bool) -> Self {
         Self {
             kind,
+            span,
             has_space_previously,
         }
     }
@@ -86,7 +91,7 @@ impl<'file> Token<'file> {
 ///
 /// # Example
 /// ```
-/// use lexer::tokens::is_terminating_char;
+/// use calsc_lexer::tokens::is_terminating_char;
 ///
 /// assert!(is_terminating_char('\n'));
 /// assert!(is_terminating_char('\0'));
@@ -116,7 +121,7 @@ pub const fn is_terminating_char(char: char) -> bool {
 ///
 /// # Examples
 /// ```
-/// use lexer::tokens::escape_char_backslash;
+/// use calsc_lexer::tokens::escape_char_backslash;
 ///
 /// assert_eq!(escape_char_backslash('\\'), Some('\\'));
 /// assert_eq!(escape_char_backslash('n'), Some('\n'));
@@ -140,4 +145,5 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
+use calsc_span::Span;
 pub(crate) use parse_token_kind;

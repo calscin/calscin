@@ -54,6 +54,13 @@ impl SpanContext {
     }
 }
 
+impl BytePos {
+    #[inline]
+    pub const fn inner(self) -> u32 {
+        self.0
+    }
+}
+
 impl Add for BytePos {
     type Output = BytePos;
 

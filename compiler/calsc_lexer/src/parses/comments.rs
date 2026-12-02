@@ -21,7 +21,7 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         "The comment literal doesn't start with a valid comment start"
     );
 
-    let start_pos = reader.position();
+    let start_pos = reader.pos();
 
     let is_global = reader.read() == '@';
 
@@ -40,7 +40,7 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
 
     let cloned_iter = reader.clone().inner_iter();
 
-    let post_opening_comment_start = reader.position();
+    let post_opening_comment_start = reader.pos();
 
     while reader.can_read() {
         let peeked_char = reader.peek();
@@ -61,7 +61,9 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         reader.skip();
     }
 
-    let comment_size = reader.position() - post_opening_comment_start;
+    let current_pos: usize = reader.pos().into();
+    let post_opening_ind: usize = post_opening_comment_start.into();
+    let comment_size: usize = current_pos - post_opening_ind;
 
     if has_bound {
         reader.skip_n::<3>(); // Skips >//
@@ -79,8 +81,7 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         has_bounds: has_bound,
     };
 
-    Token::new(
-        TokenKind::Comment(comment),
-        reader.has_previously_space(start_pos),
-    )
+    let end = reader.pos();
+
+    reader.create_tok(TokenKind::Comment(comment), start_pos, end)
 }
