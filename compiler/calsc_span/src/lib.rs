@@ -11,7 +11,7 @@ use std::ops::{Add, Deref, Sub};
 
 pub use span::Span;
 
-use crate::map::SourceMap;
+use crate::map::{SourceMap, SourceMapFileIdx};
 
 pub mod file;
 pub mod map;
@@ -34,6 +34,12 @@ pub struct SpanContext {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);
+
+#[derive(Debug, Clone)]
+pub struct SpannedSource {
+    pub span: Span,
+    pub source: SourceMapFileIdx,
+}
 
 impl SpanContext {
     /// Creates a new default [`SpanContext`].

@@ -1,10 +1,16 @@
-use crate::code::{DiagnosticCode, level::Level};
+use crate::{
+    code::{DiagnosticCode, level::Level},
+    diags::spans::DiagnosticSpans,
+};
+
+pub mod spans;
 
 #[derive(Debug)]
 pub struct Diagnostic {
     pub code: DiagnosticCode,
-
     pub messages: Vec<DiagnosticMessage>,
+
+    pub spans: DiagnosticSpans,
 }
 
 #[derive(Debug)]
