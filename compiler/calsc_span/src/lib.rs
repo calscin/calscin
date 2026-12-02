@@ -9,9 +9,9 @@
 
 use std::ops::{Add, Deref, Sub};
 
+pub use file::{FileLines, FilePos};
+pub use map::{SourceMap, SourceMapFileIdx};
 pub use span::Span;
-
-use crate::map::{SourceMap, SourceMapFileIdx};
 
 pub mod file;
 pub mod map;
@@ -35,10 +35,28 @@ pub struct SpanContext {
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);
 
+/// A [`Span`] with a source (usually a source file map indice.)
 #[derive(Debug, Clone)]
 pub struct SpannedSource {
+    /// The inner span.
     pub span: Span,
+
+    /// The source
     pub source: SourceMapFileIdx,
+}
+
+impl SpannedSource {
+    /// Creates a new [`SpannedSource`] based on the given `span` and `source`.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::{Span, map::SourceMapFileIdx, SpannedSource};
+    /// ```
+    ///
+    #[inline]
+    pub const fn new(span: Span, source: SourceMapFileIdx) -> Self {
+        Self { span, source }
+    }
 }
 
 impl SpanContext {
