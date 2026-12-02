@@ -1,2 +1,3 @@
 [workspace]
 members = ["compiler/calsc_diagnostics","compiler/calsc_lexer", "compiler/calsc_span", "compiler/calsc_utils"]
+resolver = "3"
