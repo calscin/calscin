@@ -74,10 +74,10 @@ impl FileLines {
     ///
     /// # Example
     /// ```
-    /// use calsc_span::file::FileLines;
+    /// use calsc_span::file::{FileLines, SpanLine};
     ///
     /// let mut lines: FileLines = FileLines::new();
-    /// lines.append_line(SpanLine::new(BytePos(1)));
+    /// lines.append_line(SpanLine::new(1.into()));
     /// ```
     ///
     #[inline]
@@ -131,11 +131,11 @@ impl FileLines {
     /// use calsc_span::file::FileLines;
     ///
     /// let mut lines: FileLines = FileLines::new();
-    /// assert_eq!(lines.line_start(0), BytePos(0));
+    /// assert_eq!(lines.line_start(0), 0.into());
     /// ```
     ///
     #[inline]
-    pub fn line_sart(&self, line_idx: usize) -> BytePos {
+    pub fn line_start(&self, line_idx: usize) -> BytePos {
         self.lines[line_idx].start
     }
 
@@ -216,7 +216,7 @@ impl SpanLine {
     /// ```
     /// use calsc_span::file::SpanLine;
     ///
-    /// let mut line: SpanLine = SpanLine::new(BytePos(15));
+    /// let mut line: SpanLine = SpanLine::new(15.into());
     /// ```
     ///
     #[inline]

@@ -63,9 +63,9 @@ impl SourceFile {
     ///
     /// # Example
     /// ```no_run
-    /// use calsc_span::file::SpanFile;
+    /// use calsc_span::file::SourceFile;
     ///
-    /// let file: SpanFile = SpanFile::from_file("helloworld.txt".into())
+    /// let file: SourceFile = SourceFile::from_file("helloworld.txt".into())
     ///     .expect("Couldn't read helloworld.txt!");
     /// ```
     ///
@@ -88,6 +88,8 @@ impl SourceFile {
     ///
     /// # Example
     /// ```no_run
+    /// use calsc_span::file::SourceFile;
+    ///
     /// let content: String = "hello world :3".to_string();
     /// let mut file: SourceFile = SourceFile::from_str(content);
     ///

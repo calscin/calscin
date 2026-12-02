@@ -51,7 +51,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_load("helloworld.txt")
+    /// let idx: SourceMapFileIdx = map.append_load("helloworld.txt".into())
     ///     .expect("Couldn't load file helloworld.txt!");
     /// ```
     ///
@@ -70,7 +70,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3");
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
@@ -87,7 +87,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let file: SourceFile = SourceFile::from_str("hello!!");
+    /// let file: SourceFile = SourceFile::from_str("hello!!".to_string());
     ///
     /// let idx: SourceMapFileIdx = map.append(file);
     /// ```
@@ -110,7 +110,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3");
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
     ///
     /// let myfile: &SourceFile = map.file(idx);
     /// ```
@@ -130,7 +130,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3");
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
     ///
     /// let myfile: &mut SourceFile = map.file_mut(idx);
     /// ```
