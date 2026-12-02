@@ -1,4 +1,4 @@
-use std::str::Chars;
+use std::str::CharIndices;
 
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
@@ -104,7 +104,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn new(chars: Chars<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>) -> Self {
         Self {
             tracked_pos: 0,
             last_spacing_pos: 0,
@@ -255,7 +255,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn read_opt(&mut self) -> Option<char> {
-        let val = self.contents.inner.next()?;
+        let (_, val) = self.contents.inner.next()?;
         self.handle_special_char(val);
         self.tracked_pos += 1;
 
@@ -494,13 +494,13 @@ impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
     }
 }
 
-impl<'a> EscapingCharReader for Chars<'a> {
+impl<'a> EscapingCharReader for CharIndices<'a> {
     fn read_escape(&mut self, escaping: bool) -> (char, bool) {
         unsafe { self.read_escape_opt(escaping).unwrap_unchecked() }
     }
 
     fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
-        let val = self.next()?;
+        let (_, val) = self.next()?;
 
         if !escaping {
             Some((val, false))
@@ -513,7 +513,7 @@ impl<'a> EscapingCharReader for Chars<'a> {
                 return Some((val, false));
             }
 
-            let next_char = unsafe { next_char.unwrap_unchecked() };
+            let (_, next_char) = unsafe { next_char.unwrap_unchecked() };
 
             let escaped = escape_char_backslash(next_char);
 
