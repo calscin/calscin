@@ -13,6 +13,5 @@ pub struct DiagnosticMessage(pub String, pub MsgCategory);
 #[derive(Clone, Debug, PartialEq)]
 pub enum MsgCategory {
     Info,
-    Help,
     Level(Level),
 }
