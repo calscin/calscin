@@ -1,21 +1,52 @@
+//!
+//! Definitions related to files within the spanning system.
+//! Usually files here contain their original content (*and said content serves as a source-of-content for all compiler steps*) as well
+//! as information like their line bounds.
+//!
+
+use crate::BytePos;
 use std::{fs, io, path::PathBuf};
 
-use crate::{
-    BytePos,
-    file::lines::{FileLines, SpanLine},
-};
-
 pub mod lines;
+pub use lines::{FileLines, FilePos, SpanLine};
 
+/// Represents a source code file.
+/// This usually contains the name (*path*) of the file (*optionally*), the contents
+/// of the file and other metadata like the line positions.
+///
 #[derive(Debug)]
 pub struct SourceFile {
+    /// The name / path of the file.
+    ///
+    /// This is wrapped within an [`Option`] to potentially allow for non-file code
+    /// but might be unecessary.
+    ///
     pub name: Option<PathBuf>,
+
+    /// The loaded contents of the file.
+    /// Storing this here avoids having to read the file multiple times,
+    /// potentially reducing the IO cost.
     pub contents: String,
 
+    /// The parsed lines of the source code file.
+    /// Some calculations are made by the lexer whilst some are made within this crate.
+    ///
+    /// Check [`FileLines`] for more information about the calculations.
+    ///
     pub lines: FileLines,
 }
 
 impl SourceFile {
+    /// Creates a [`SourceFile`] from a [`String`], assuming it does not come from any file.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::file::SourceFile;
+    ///
+    /// let content: String = "hello world :3".to_string();
+    /// let file: SourceFile = SourceFile::from_str(content);
+    /// ```
+    ///
     pub fn from_str(contents: String) -> SourceFile {
         Self {
             name: None,
@@ -24,6 +55,20 @@ impl SourceFile {
         }
     }
 
+    /// Creates a [`SourceFile`] belonging to an actual file! (of path `path`).
+    /// This loads the file and then uses the loaded contents as the reference content.
+    ///
+    /// # Output
+    /// This returns an [`Err`] when reading the file failed, it hence returns an [`io::Result`] instead of [`Result`].
+    ///
+    /// # Example
+    /// ```no_run
+    /// use calsc_span::file::SpanFile;
+    ///
+    /// let file: SpanFile = SpanFile::from_file("helloworld.txt".into())
+    ///     .expect("Couldn't read helloworld.txt!");
+    /// ```
+    ///
     pub fn from_file(path: PathBuf) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
 
@@ -34,6 +79,21 @@ impl SourceFile {
         })
     }
 
+    /// Completes the potentially incomplete [`FileLines`]
+    /// by manually parsing the content string instead of relying on the lexer
+    /// for a progressive parsing.
+    ///
+    /// **This function should only be ran if lines aren't complete and will panic if
+    /// not done**
+    ///
+    /// # Example
+    /// ```no_run
+    /// let content: String = "hello world :3".to_string();
+    /// let mut file: SourceFile = SourceFile::from_str(content);
+    ///
+    /// file.complete_lines();
+    /// ```
+    ///
     pub fn complete_lines(&mut self) {
         debug_assert!(!self.lines.is_complete());
 
