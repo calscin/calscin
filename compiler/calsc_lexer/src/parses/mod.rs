@@ -74,13 +74,13 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         lit = Literal::String(content_iter)
     }
 
-    let text_lit_end = reader.pos();
-
     assert_eq!(
         reader.read_opt(),
         Some(delimiter_char),
         "The text literal was not properly closed using the delimiter"
     );
+
+    let text_lit_end = reader.pos();
 
     reader.create_tok(TokenKind::Literal(lit), text_start_pos, text_lit_end)
 }
