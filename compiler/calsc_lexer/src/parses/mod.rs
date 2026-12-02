@@ -32,7 +32,7 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
 ) -> Token<'contents> {
     let delimiter_char = const { if CHAR_LITERAL { '\'' } else { '\"' } };
 
-    let text_start_pos = reader.position();
+    let text_start_pos = reader.pos();
 
     debug_assert!(
         reader.peek() == delimiter_char,
@@ -74,14 +74,13 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         lit = Literal::String(content_iter)
     }
 
+    let text_lit_end = reader.pos();
+
     assert_eq!(
         reader.read_opt(),
         Some(delimiter_char),
         "The text literal was not properly closed using the delimiter"
     );
 
-    Token::new(
-        TokenKind::Literal(lit),
-        reader.has_previously_space(text_start_pos),
-    )
+    reader.create_tok(TokenKind::Literal(lit), text_start_pos, text_lit_end)
 }
