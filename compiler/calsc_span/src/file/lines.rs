@@ -1,5 +1,7 @@
 use crate::BytePos;
 
+pub const START_LINE: SpanLine = SpanLine::new(BytePos(0));
+
 #[derive(Debug)]
 pub struct SpanLine {
     pub start: BytePos,
@@ -15,9 +17,9 @@ pub type FilePos = (usize, BytePos);
 
 impl FileLines {
     #[inline]
-    pub const fn new() -> FileLines {
+    pub fn new() -> FileLines {
         Self {
-            lines: vec![],
+            lines: vec![START_LINE],
             is_completed: false,
         }
     }
@@ -73,5 +75,12 @@ impl FileLines {
         );
 
         self.is_completed = true;
+    }
+}
+
+impl SpanLine {
+    #[inline]
+    pub const fn new(start: BytePos) -> SpanLine {
+        Self { start }
     }
 }
