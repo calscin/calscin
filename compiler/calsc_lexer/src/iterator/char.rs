@@ -34,11 +34,6 @@ use crate::{
 ///
 #[derive(Clone)]
 pub struct LexerCharReader<'contents> {
-    /// The tracked position indice of the current element within the iterator.
-    /// Note that this field is only incremented when using the functions on [`Self`], it is thus recommended to do so.
-    #[deprecated]
-    tracked_pos: usize,
-
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     last_spacing_pos: usize,
@@ -111,7 +106,6 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     pub fn new(chars: CharIndices<'contents>) -> Self {
         Self {
-            tracked_pos: 0,
             last_spacing_pos: 0,
             contents: chars.into(),
         }
@@ -191,59 +185,6 @@ impl<'contents> LexerCharReader<'contents> {
         ind != 0 && self.last_spacing_pos == ind - 1
     }
 
-    /// Reads the currently **tracked** position of the reader.
-    ///
-    /// Said position is an indice of the current char, this position does not represent the
-    /// actual position within the string but within the reader. The first element of a newly created
-    /// char reader will have position indice `0` regardless of where it is in the original string.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_lexer::iterator::char::LexerCharReader;
-    ///
-    /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices());
-    ///
-    /// assert_eq!(reader.position(), 0);
-    /// assert_eq!(reader.read_opt(), Some(' '));
-    /// assert_eq!(reader.position(), 1);
-    /// # }
-    /// ```
-    ///
-    #[inline]
-    #[deprecated]
-    pub const fn position(&self) -> usize {
-        self.tracked_pos
-    }
-
-    /// Modifies the currently **tracked** position of the reader.
-    /// This position is not the actual iterator position but only the tracked one.
-    ///
-    /// Said position is an indice of the current char, this position does not represent the
-    /// actual position within the string but within the reader. The first element of a newly created
-    /// char reader will have position indice `0` regardless of where it is in the original string.
-    ///
-    /// This function is unsafe because it will break stuff like diagnostics and anything that relies on knowing the position of a character inside of a file.
-    /// This should thus be used cautiously.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_lexer::iterator::char::LexerCharReader;
-    ///
-    /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices());
-    ///
-    /// assert_eq!(reader.position(), 0);
-    /// unsafe { reader.set_position(1); }
-    /// assert_eq!(reader.position(), 1);
-    /// # }
-    /// ```
-    ///
-    #[deprecated]
-    pub const unsafe fn set_position(&mut self, pos: usize) {
-        self.tracked_pos = pos;
-    }
-
     /// Obtains the current position (within the lexer) of iterator.
     /// This is equivalent to the byte offset count from the start of the content string.
     ///
@@ -282,7 +223,6 @@ impl<'contents> LexerCharReader<'contents> {
     pub fn read_opt(&mut self) -> Option<char> {
         let (_, val) = self.contents.inner.next()?;
         self.handle_special_char(val);
-        self.tracked_pos += 1;
 
         Some(val)
     }
@@ -329,9 +269,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn skip(&mut self) {
-        if self.contents.inner.next().is_some() {
-            self.tracked_pos += 1;
-        }
+        let _ = self.contents.inner.next();
     }
 
     /// A version of [`skip`](Self::skip) that skips a given amount (`N`) of characters.
@@ -353,14 +291,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     pub fn skip_n<const N: usize>(&mut self) {
-        for i in 0..N {
+        for _ in 0..N {
             if self.contents.inner.next().is_none() {
-                self.tracked_pos += i + 1;
                 return;
             }
         }
-
-        self.tracked_pos += N;
     }
 
     /// Reads the next token if there is one without incrementing the iterator, conditionally returning the char as an [`Option<char>`].
@@ -502,9 +437,9 @@ impl<'a> LexerCharReader<'a> {
     ///
     /// You generally should not use this function by yourself (outside of self implementations.)
     ///
-    const fn handle_special_char(&mut self, val: char) {
+    fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
-            self.last_spacing_pos = self.tracked_pos;
+            self.last_spacing_pos = self.pos().ind as usize;
         }
     }
 }
@@ -512,12 +447,6 @@ impl<'a> LexerCharReader<'a> {
 impl<'contents> EscapingCharReader for LexerCharReader<'contents> {
     fn read_escape_opt(&mut self, escaping: bool) -> Option<(char, bool)> {
         let res = self.contents.inner.read_escape_opt(escaping)?;
-
-        self.tracked_pos += 1;
-
-        if res.1 {
-            self.tracked_pos += 1; // If escaped, also skipped the escaped char
-        }
 
         Some(res)
     }
