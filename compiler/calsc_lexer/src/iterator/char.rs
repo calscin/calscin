@@ -1,5 +1,6 @@
 use std::str::CharIndices;
 
+use calsc_span::Span;
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{
@@ -243,6 +244,17 @@ impl<'contents> LexerCharReader<'contents> {
         self.tracked_pos = pos;
     }
 
+    /// Obtains the current position (within the lexer) of iterator.
+    /// This is equivalent to the byte offset count from the start of the content string.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_lexer::iterator::{LexerPos, char::LexerCharReader};
+    ///
+    /// let mut reader: LexerCharReader = LexerCharReader::new(" e".chars());
+    /// let pos: LexerPos = reader.pos();
+    /// ```
+    ///
     #[inline(always)]
     pub fn pos(&self) -> LexerPos {
         let ind = self.contents.inner.offset();
@@ -442,19 +454,28 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    /// use lexer::iterator::char::LexerCharReader;
+    /// use lexer::iterator::{char::LexerCharReader, LexerPos};
     /// use lexer::tokens::TokenKind;
     ///
     /// # fn main() {
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".chars());
+    /// let pos: LexerPos = reader.pos();
+    ///
     /// let kind = TokenKind::EOF;
     ///
-    /// let tok = reader.create_tok(kind);
+    /// let tok = reader.create_tok(kind, pos, pos);
     /// # }
     /// ```
     ///
-    pub fn create_tok(&self, kind: TokenKind<'contents>) -> Token<'contents> {
-        Token::new(kind, self.has_previously_space(self.tracked_pos))
+    pub fn create_tok(
+        &self,
+        kind: TokenKind<'contents>,
+        start: LexerPos,
+        end: LexerPos,
+    ) -> Token<'contents> {
+        let span = Span::from_start_end(start.ind, end.ind).unwrap(); // TODO: add a compiler bug diagnostic here!
+
+        Token::new(kind, span, self.has_previously_space(start.ind as usize))
     }
 
     /// Consumes the reader and hands out the character iterator.
