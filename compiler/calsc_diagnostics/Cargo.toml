@@ -1,0 +1,12 @@
+[package]
+name = "calsc_diagnostics"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+calsc_span = { path = "../calsc_span"}
+
+[features]
+diag_origin_track = []
+
+default = ["diag_origin_track"]

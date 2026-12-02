@@ -36,7 +36,7 @@ use crate::{
 pub struct LexerCharReader<'contents> {
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
-    last_spacing_pos: usize,
+    pub last_spacing_pos: usize,
 
     /// The *inner* character iterator of the reader.
     contents: PeekableChars<'contents>,
@@ -173,10 +173,10 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// assert_eq!(reader.read_opt(), Some(' '));
     ///
-    /// let e_position = reader.position();
+    /// let e_position = reader.pos();
     /// assert_eq!(reader.read_opt(), Some('e'));
     ///
-    /// assert!(reader.has_previously_space(e_position));
+    /// assert!(reader.has_previously_space(e_position.into()));
     /// # }
     /// ```
     ///
@@ -439,7 +439,7 @@ impl<'a> LexerCharReader<'a> {
     ///
     fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
-            self.last_spacing_pos = self.pos().ind as usize;
+            self.last_spacing_pos = self.pos().ind.saturating_sub(1) as usize;
         }
     }
 }

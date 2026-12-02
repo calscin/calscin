@@ -8,7 +8,7 @@ use std::{
 
 use crate::common_fmt;
 
-/// Allows [`Chars`] to be peekable by cloning cheap copies of the char iterator.
+/// Allows [`CharIndices`] to be peekable by cloning cheap copies of the char iterator.
 #[derive(Clone)]
 #[must_use = "iterators must be used"]
 #[repr(transparent)]
