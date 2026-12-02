@@ -96,7 +96,7 @@ impl NumberLiteralFormat {
     ///
     /// # Example
     /// ```
-    /// use lexer::tokens::lits::NumberLiteralFormat;
+    /// use calsc_lexer::tokens::lits::NumberLiteralFormat;
     ///
     /// assert_eq!(NumberLiteralFormat::Decimal.get_radix(), 10);
     /// assert_eq!(NumberLiteralFormat::Hexadecimal.get_radix(), 16);

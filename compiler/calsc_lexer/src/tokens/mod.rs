@@ -91,7 +91,7 @@ impl<'file> Token<'file> {
 ///
 /// # Example
 /// ```
-/// use lexer::tokens::is_terminating_char;
+/// use calsc_lexer::tokens::is_terminating_char;
 ///
 /// assert!(is_terminating_char('\n'));
 /// assert!(is_terminating_char('\0'));
@@ -121,7 +121,7 @@ pub const fn is_terminating_char(char: char) -> bool {
 ///
 /// # Examples
 /// ```
-/// use lexer::tokens::escape_char_backslash;
+/// use calsc_lexer::tokens::escape_char_backslash;
 ///
 /// assert_eq!(escape_char_backslash('\\'), Some('\\'));
 /// assert_eq!(escape_char_backslash('n'), Some('\n'));
