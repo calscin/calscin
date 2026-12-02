@@ -55,6 +55,7 @@ impl SpanContext {
 }
 
 impl BytePos {
+    /// Get the [`BytePos`] as the underlying [`u32`]
     #[inline]
     pub const fn inner(self) -> u32 {
         self.0
