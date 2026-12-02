@@ -4,7 +4,7 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::Chars;
+use std::str::CharIndices;
 
 use crate::{
     iterator::char::LexerCharReader,
@@ -57,16 +57,16 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// # Example
     /// ```no_run
     /// use std::fs;
-    /// use std::str::Chars;
+    /// use std::str::CharIndices;
     /// use lexer::iterator::LexerTokenIterator;
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: Chars<'_> = file_contents.chars();
+    /// let file_chars: CharIndices<'_> = file_contents.char_indices();
     ///
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
-    pub fn new(char_it: Chars<'contents>) -> Self {
+    pub fn new(char_it: CharIndices<'contents>) -> Self {
         Self {
             char_it: LexerCharReader::new(char_it),
         }
