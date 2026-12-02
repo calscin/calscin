@@ -1,3 +1,5 @@
+use std::process::Child;
+
 #[cfg(feature = "diag_origin_track")]
 use crate::diags::origin::DiagnosticOrigin;
 
@@ -25,6 +27,15 @@ pub struct Diagnostic {
 }
 
 #[derive(Debug)]
+pub struct DiagnosticMessage(pub String, pub MsgCategory);
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum MsgCategory {
+    Info,
+    Level(Level),
+}
+
+#[derive(Debug)]
 pub struct ChildDiagnostic {
     pub category: Category,
     pub messages: Vec<DiagnosticMessage>,
@@ -32,11 +43,29 @@ pub struct ChildDiagnostic {
     pub spans: DiagnosticSpans,
 }
 
-#[derive(Debug)]
-pub struct DiagnosticMessage(pub String, pub MsgCategory);
+impl Diagnostic {
+    #[inline]
+    #[cfg_attr(feature = "diag_origin_track", track_caller)]
+    pub fn new(code: DiagnosticCode, messages: Vec<DiagnosticMessage>) -> Diagnostic {
+        Self {
+            code,
+            messages,
+            spans: DiagnosticSpans::new(),
+            children: vec![],
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum MsgCategory {
-    Info,
-    Level(Level),
+            #[cfg(feature = "diag_origin_track")]
+            origin: DiagnosticOrigin::caller(),
+        }
+    }
+}
+
+impl ChildDiagnostic {
+    #[inline]
+    pub const fn new(category: Category, messages: Vec<DiagnosticMessage>) -> ChildDiagnostic {
+        Self {
+            category,
+            messages,
+            spans: DiagnosticSpans::new(),
+        }
+    }
 }
