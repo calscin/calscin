@@ -2,7 +2,10 @@ use std::str::CharIndices;
 
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
-use crate::tokens::{Token, TokenKind, escape_char_backslash};
+use crate::{
+    iterator::LexerPos,
+    tokens::{Token, TokenKind, escape_char_backslash},
+};
 
 /// The reader used to read characters given to the lexer.
 /// This is essentially a wrapper of [`Chars`] (however uses [`PeekableChars`] to allow peeking) with
@@ -32,6 +35,7 @@ use crate::tokens::{Token, TokenKind, escape_char_backslash};
 pub struct LexerCharReader<'contents> {
     /// The tracked position indice of the current element within the iterator.
     /// Note that this field is only incremented when using the functions on [`Self`], it is thus recommended to do so.
+    #[deprecated]
     tracked_pos: usize,
 
     /// The last indice where there was a space.
@@ -206,6 +210,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     ///
     #[inline]
+    #[deprecated]
     pub const fn position(&self) -> usize {
         self.tracked_pos
     }
@@ -233,8 +238,16 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
+    #[deprecated]
     pub const unsafe fn set_position(&mut self, pos: usize) {
         self.tracked_pos = pos;
+    }
+
+    #[inline(always)]
+    pub fn pos(&self) -> LexerPos {
+        let ind = self.contents.inner.offset();
+
+        LexerPos { ind: ind as u32 }
     }
 
     /// Potentially reads the next character contained within the iterator and updates tracked data.

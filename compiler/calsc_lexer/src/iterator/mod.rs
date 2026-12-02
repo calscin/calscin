@@ -49,6 +49,12 @@ pub struct LexerTokenIterator<'contents> {
     char_it: LexerCharReader<'contents>,
 }
 
+#[derive(Debug, Clone, Copy)]
+#[repr(transparent)]
+pub struct LexerPos {
+    pub ind: u32,
+}
+
 impl<'contents> LexerTokenIterator<'contents> {
     /// Creates a new token iterator using the provided char iterator.
     ///
