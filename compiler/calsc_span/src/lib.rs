@@ -11,9 +11,16 @@ use std::ops::{Add, Deref, Sub};
 
 pub use span::Span;
 
+use crate::map::SourceMap;
+
 pub mod file;
 pub mod map;
 pub mod span;
+
+#[derive(Debug)]
+pub struct SpanContext {
+    pub source_map: SourceMap,
+}
 
 /// Represents a position in terms of *byte indices*.
 /// This is usually used with `Span`. Underneath, it has the capacity of a
@@ -22,6 +29,15 @@ pub mod span;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);
+
+impl SpanContext {
+    #[inline]
+    pub const fn new() -> SpanContext {
+        Self {
+            source_map: SourceMap::new(),
+        }
+    }
+}
 
 impl Add for BytePos {
     type Output = BytePos;
