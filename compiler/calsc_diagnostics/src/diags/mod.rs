@@ -1,5 +1,5 @@
 use crate::{
-    code::{DiagnosticCode, level::Level},
+    code::{Category, DiagnosticCode, level::Level},
     diags::spans::DiagnosticSpans,
 };
 
@@ -8,6 +8,16 @@ pub mod spans;
 #[derive(Debug)]
 pub struct Diagnostic {
     pub code: DiagnosticCode,
+    pub messages: Vec<DiagnosticMessage>,
+
+    pub spans: DiagnosticSpans,
+
+    pub children: Vec<ChildDiagnostic>,
+}
+
+#[derive(Debug)]
+pub struct ChildDiagnostic {
+    pub category: Category,
     pub messages: Vec<DiagnosticMessage>,
 
     pub spans: DiagnosticSpans,
