@@ -8,5 +8,6 @@ calsc_span = { path = "../calsc_span"}
 
 [features]
 diag_origin_track = []
+pretty_emitter = []
 
-default = ["diag_origin_track"]
+default = ["diag_origin_track", "pretty_emitter"]

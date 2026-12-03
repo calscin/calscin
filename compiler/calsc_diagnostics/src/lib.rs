@@ -15,5 +15,8 @@ pub mod code;
 pub mod diags;
 pub mod emit;
 
+#[cfg(feature = "pretty_emitter")]
+pub mod pretty;
+
 pub use code::{DiagnosticCode, level::Level};
 pub use diags::Diagnostic;
