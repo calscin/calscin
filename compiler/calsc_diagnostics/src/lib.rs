@@ -13,6 +13,7 @@
 
 pub mod code;
 pub mod diags;
+pub mod emit;
 
 pub use code::{DiagnosticCode, level::Level};
 pub use diags::Diagnostic;
