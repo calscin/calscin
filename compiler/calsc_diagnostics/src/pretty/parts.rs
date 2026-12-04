@@ -67,6 +67,20 @@ pub enum AnnotationKind {
     Visible,
 }
 
+impl AnnotationKind {
+    pub fn is_primary(&self) -> bool {
+        matches!(self, Self::Primary)
+    }
+
+    pub fn is_secondary(&self) -> bool {
+        matches!(self, Self::Secondary)
+    }
+
+    pub fn is_visible(&self) -> bool {
+        matches!(self, Self::Visible)
+    }
+}
+
 impl<'a> Title<'a> {
     #[inline]
     pub const fn new(code: DiagnosticCode, text: &'a str, is_primary: bool) -> Title<'a> {

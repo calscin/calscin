@@ -167,6 +167,13 @@ impl FilePos {
         self
     }
 
+    pub fn add_column(mut self, add: usize) -> FilePos {
+        self.byte_column += 1;
+        self.char_ind += 1;
+
+        self
+    }
+
     pub fn display_line(&self) -> usize {
         self.line_idx + 1
     }

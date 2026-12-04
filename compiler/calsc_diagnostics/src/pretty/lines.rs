@@ -1,7 +1,7 @@
 use calsc_span::{FilePos, SourceMap, file::SourceFile};
 
 use crate::pretty::{
-    PrettyEmitter,
+    PrettyEmitter, overlaps,
     parts::{Annotation, AnnotationKind},
 };
 
@@ -21,6 +21,56 @@ pub(crate) struct LineAnnotation<'a> {
     pub highlight: bool,
 }
 
+#[derive(Clone)]
+pub struct MultiLineAnnot<'a> {
+    pub depth: usize,
+    pub start: FilePos,
+    pub end: FilePos,
+    pub kind: AnnotationKind,
+    pub label: Option<&'a str>,
+    pub overlaps_exact: bool,
+    pub highlight: bool,
+}
+
+impl<'a> MultiLineAnnot<'a> {
+    pub fn same_span(&self, other: &MultiLineAnnot<'a>) -> bool {
+        self.start == other.start && self.end == other.end
+    }
+
+    pub fn make_start(&self) -> LineAnnotation<'a> {
+        LineAnnotation {
+            start: self.start.clone(),
+            end: self.end.clone().add_column(1),
+            kind: self.kind.clone(),
+            label: None,
+            t: LineAnnotationType::MultiStart(self.depth),
+            highlight: self.highlight,
+        }
+    }
+
+    pub fn make_end(&self) -> LineAnnotation<'a> {
+        LineAnnotation {
+            start: self.start.clone().sub_column(1),
+            end: self.end.clone(),
+            kind: self.kind.clone(),
+            label: self.label.clone(),
+            t: LineAnnotationType::MultiEnd(self.depth),
+            highlight: self.highlight,
+        }
+    }
+
+    pub fn make_line(&self) -> LineAnnotation<'a> {
+        LineAnnotation {
+            start: self.start.clone(),
+            end: self.end.clone(),
+            kind: self.kind.clone(),
+            label: None,
+            t: LineAnnotationType::MultiL(self.depth),
+            highlight: self.highlight,
+        }
+    }
+}
+
 pub(crate) struct AnnotatedLineInfo<'a> {
     pub(crate) line: &'a str,
     pub(crate) line_index: usize,
@@ -36,6 +86,12 @@ pub trait PrettiedEmitSourceMap {
     ) -> (usize, Vec<AnnotatedLineInfo<'a>>);
 
     fn preserve_line<'a>(&'a self, infos: &mut Vec<AnnotatedLineInfo<'a>>, line_idx: usize);
+    fn append_annot<'a>(
+        &'a self,
+        infos: &mut Vec<AnnotatedLineInfo<'a>>,
+        line_idx: usize,
+        line: LineAnnotation<'a>,
+    );
 }
 
 impl PrettiedEmitSourceMap for SourceFile {
@@ -74,21 +130,121 @@ impl PrettiedEmitSourceMap for SourceFile {
                 .lines
                 .search(annotation.span.start)
                 .expect("Couldn't parse line start info!");
-            let end = self
+            let mut end = self
                 .lines
                 .search(annotation.span.end)
                 .expect("Couldn't parse line end info!");
 
             if annotation.kind == AnnotationKind::Visible {
-                for line_idx in start.0..=end.0 {
+                for line_idx in start.line_idx..=end.line_idx {
                     self.preserve_line(&mut line_infos, line_idx);
                 }
 
                 continue;
             }
+
+            if start.line_idx == end.line_idx && start.byte_column == end.byte_column {
+                end.byte_column = end.byte_column + 1;
+            }
+
+            if start.line_idx == end.line_idx {
+                let line_ann = LineAnnotation {
+                    start: start.clone(),
+                    end,
+                    kind: annotation.kind,
+                    label: annotation.label,
+                    t: LineAnnotationType::Singleline,
+                    highlight: annotation.highlight,
+                };
+                self.append_annot(&mut line_infos, start.line_idx, line_ann);
+            } else {
+                multilines_anots.push(MultiLineAnnot {
+                    depth: 1,
+                    start,
+                    end,
+                    kind: annotation.kind,
+                    label: annotation.label,
+                    overlaps_exact: false,
+                    highlight: annotation.highlight,
+                });
+            }
         }
 
-        todo!()
+        let mut primary_spans = vec![];
+
+        multilines_anots.sort_by_key(|ml| (ml.start.line_idx, usize::MAX - ml.end.line_idx));
+        for (outer_i, annota) in multilines_anots.clone().into_iter().enumerate() {
+            if annota.kind.is_primary() {
+                primary_spans.push((annota.start.clone(), annota.end.clone()));
+            }
+
+            for (inner_i, ann) in &mut multilines_anots.iter_mut().enumerate() {
+                if !annota.same_span(ann)
+                    && overlaps(
+                        annota.start.line_idx,
+                        annota.end.line_idx,
+                        ann.start.line_idx,
+                        ann.end.line_idx,
+                        true,
+                    )
+                {
+                    ann.depth += 1;
+                } else if annota.same_span(ann) && outer_i != inner_i {
+                    ann.overlaps_exact = true;
+                } else {
+                    if primary_spans
+                        .iter()
+                        .any(|(s, e)| ann.start == *s && ann.end == *e)
+                    {
+                        ann.kind = AnnotationKind::Primary;
+                    }
+                    break;
+                }
+            }
+        }
+
+        let mut max_depth = 0;
+        for ann in &multilines_anots {
+            max_depth = max_depth.max(ann.depth);
+        }
+
+        for a in &mut multilines_anots {
+            a.depth = max_depth - a.depth + 1;
+        }
+
+        for ann in multilines_anots {
+            let mut end_ann = ann.make_end();
+
+            if ann.overlaps_exact {
+                end_ann.t = LineAnnotationType::Singleline;
+            } else {
+                self.append_annot(&mut line_infos, ann.start.line_idx, ann.make_start());
+
+                let middle = (ann.start.line_idx + 4).min(ann.end.line_idx);
+
+                let filter = |s: &str| s.trim() == "";
+
+                let until = (ann.start.line_idx..middle)
+                    .rev()
+                    .filter_map(|line| Some((line + 1, self.line_str(line))))
+                    .find(|(_, s)| filter(s))
+                    .map_or(ann.start.line_idx, |(line, _)| line);
+
+                for line in ann.start.line_idx + 1..until {
+                    self.append_annot(&mut line_infos, line, ann.make_line());
+                }
+
+                let line_end = ann.end.line_idx - 1;
+                let end_is_empty = !filter(self.line_str(line_end));
+
+                if middle < line_end && !end_is_empty {
+                    self.append_annot(&mut line_infos, line_end, ann.make_line());
+                }
+            }
+            self.append_annot(&mut line_infos, end_ann.end.line_idx, end_ann);
+        }
+
+        (max_depth, line_infos)
     }
 
     fn preserve_line<'a>(&'a self, infos: &mut Vec<AnnotatedLineInfo<'a>>, line_idx: usize) {
@@ -108,6 +264,32 @@ impl PrettiedEmitSourceMap for SourceFile {
                 line_index: idx,
                 annotations: vec![],
                 keep: true,
+            })
+        }
+    }
+
+    fn append_annot<'a>(
+        &'a self,
+        infos: &mut Vec<AnnotatedLineInfo<'a>>,
+        line_idx: usize,
+        line: LineAnnotation<'a>,
+    ) {
+        if let Some(info) = infos.iter_mut().find(|i| i.line_index == line_idx) {
+            info.annotations.push(line);
+        } else {
+            let (idx, _) = self
+                .lines
+                .lines()
+                .iter()
+                .enumerate()
+                .find(|(idx, _)| idx == &line_idx)
+                .unwrap();
+
+            infos.push(AnnotatedLineInfo {
+                line: self.line_str(idx),
+                line_index: idx,
+                annotations: vec![line],
+                keep: false,
             })
         }
     }
