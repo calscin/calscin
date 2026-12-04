@@ -45,6 +45,7 @@ pub struct Text<'a> {
 #[derive(Debug, Clone)]
 pub struct Snippet<'a> {
     pub(crate) path: Option<&'a Path>,
+    pub(crate) source_fidx: SourceMapFileIdx,
     pub(crate) line_start: BytePos,
     pub(crate) source: &'a str,
     pub(crate) annotations: Vec<Annotation<'a>>,
@@ -158,12 +159,14 @@ impl<'a> Snippet<'a> {
     pub fn new(
         path: Option<&'a Path>,
         line_start: BytePos,
+        fidx: SourceMapFileIdx,
         source: &'a str,
         number_lines: bool,
     ) -> Snippet<'a> {
         Self {
             path,
             line_start,
+            source_fidx: fidx,
             source,
             annotations: vec![],
             number_lines,
@@ -194,7 +197,7 @@ impl<'a> Snippet<'a> {
             let source = &file.contents;
 
             // We first create the snippet
-            let mut snippet = Snippet::new(path, 1.into(), source, true);
+            let mut snippet = Snippet::new(path, 1.into(), primary_span.source, source, true);
             let primary_annotation = Annotation::from_primary_span(primary_span);
 
             // And then add the primary annotation
@@ -214,7 +217,7 @@ impl<'a> Snippet<'a> {
                 let path = file.name.as_ref().and_then(|p| Some(p.as_path()));
                 let source = &file.contents;
 
-                let mut snippet = Snippet::new(path, 1.into(), source, true);
+                let mut snippet = Snippet::new(path, 1.into(), span_wl.span.source, source, true);
                 snippet.append_annotation(annotation);
 
                 map.insert(span_wl.span.source, snippet);
