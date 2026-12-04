@@ -206,6 +206,10 @@ impl FileLines {
 
         self.is_completed = true;
     }
+
+    pub fn lines(&self) -> &[SpanLine] {
+        &self.lines
+    }
 }
 
 impl SpanLine {

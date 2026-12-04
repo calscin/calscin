@@ -121,4 +121,14 @@ impl SourceFile {
 
         self.lines.complete();
     }
+
+    pub fn line_str(&self, line_idx: usize) -> &str {
+        let start_idx = self.lines.line_start(line_idx);
+        let end_idx = self
+            .lines
+            .line_end(line_idx)
+            .unwrap_or(BytePos(self.contents.len() as u32));
+
+        &self.contents[start_idx.0 as usize..end_idx.0 as usize]
+    }
 }

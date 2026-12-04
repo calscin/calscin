@@ -60,7 +60,7 @@ pub struct Annotation<'a> {
     pub(crate) highlight: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum AnnotationKind {
     Primary,
     Secondary,
