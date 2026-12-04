@@ -153,6 +153,13 @@ impl<'a> Snippet<'a> {
         let mut map: HashMap<SourceMapFileIdx, Snippet<'a>> = HashMap::new();
 
         for primary_span in &spans.primary_spans {
+            if let Some(snippet_ref) = map.get_mut(&primary_span.source) {
+                snippet_ref.append_annotation(Annotation::from_primary_span(primary_span));
+
+                // We do not make multiple snippets for a single file for now.
+                continue;
+            }
+
             let file = emit.ctx.spans.source_map.file(primary_span.source);
 
             let path: Option<&Path> = file.name.as_ref().and_then(|p| Some(p.as_path()));
@@ -168,6 +175,24 @@ impl<'a> Snippet<'a> {
             map.insert(primary_span.source, snippet);
         }
 
-        todo!()
+        for span_wl in &spans.spans_with_label {
+            let annotation = Annotation::from_span_with_label(span_wl);
+
+            if let Some(snippet_ref) = map.get_mut(&span_wl.span.source) {
+                snippet_ref.append_annotation(annotation);
+            } else {
+                let file = emit.ctx.spans.source_map.file(span_wl.span.source);
+
+                let path = file.name.as_ref().and_then(|p| Some(p.as_path()));
+                let source = &file.contents;
+
+                let mut snippet = Snippet::new(path, 1.into(), source, true);
+                snippet.append_annotation(annotation);
+
+                map.insert(span_wl.span.source, snippet);
+            }
+        }
+
+        map.drain().map(|entry| entry.1).collect()
     }
 }
