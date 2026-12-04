@@ -4,6 +4,7 @@ use crate::pretty::parts::{EmptyPadding, PrettiedDiagnostic, Snippet, Text};
 
 pub(crate) struct Preprocessed<'a> {
     pub(crate) max_line_num: Option<usize>,
+    pub(crate) prettied: PreprocPrettied<'a>,
 }
 
 pub(crate) struct PreprocPrettied<'a> {
