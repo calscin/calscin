@@ -8,7 +8,15 @@ use crate::BytePos;
 use std::{fs, io, path::PathBuf};
 
 pub mod lines;
-pub use lines::{FileLines, FilePos, SpanLine};
+pub use lines::{FileLines, SpanLine};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilePos {
+    pub line_idx: usize,
+    pub byte_column: usize,
+    pub byte_ind: usize,
+    pub char_ind: usize,
+}
 
 /// Represents a source code file.
 /// This usually contains the name (*path*) of the file (*optionally*), the contents
@@ -130,5 +138,40 @@ impl SourceFile {
             .unwrap_or(BytePos(self.contents.len() as u32));
 
         &self.contents[start_idx.0 as usize..end_idx.0 as usize]
+    }
+}
+
+impl FilePos {
+    pub fn new_simple(line_idx: usize, column: usize, idx: usize) -> FilePos {
+        Self {
+            line_idx,
+            byte_column: column,
+            byte_ind: idx,
+            char_ind: idx,
+        }
+    }
+
+    pub fn new(line_idx: usize, byte_column: usize, byte_ind: usize, char_ind: usize) -> FilePos {
+        Self {
+            line_idx,
+            byte_column,
+            byte_ind,
+            char_ind,
+        }
+    }
+
+    pub fn sub_column(mut self, sub: usize) -> FilePos {
+        self.byte_column = self.byte_column.saturating_sub(sub);
+        self.char_ind = self.char_ind.saturating_add(sub);
+
+        self
+    }
+
+    pub fn display_line(&self) -> usize {
+        self.line_idx + 1
+    }
+
+    pub fn display_col(&self) -> usize {
+        self.byte_column + 1
     }
 }
