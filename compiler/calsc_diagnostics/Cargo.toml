@@ -9,5 +9,6 @@ calsc_span = { path = "../calsc_span"}
 [features]
 diag_origin_track = []
 pretty_emitter = []
+simd_nl = []
 
 default = ["diag_origin_track", "pretty_emitter"]
