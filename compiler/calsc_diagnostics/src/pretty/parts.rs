@@ -4,12 +4,30 @@ use calsc_span::{BytePos, SourceMapFileIdx, SpannedSource};
 
 use crate::{
     Diagnostic, DiagnosticCode,
+    code::Category,
     diags::{
-        MsgCategory,
+        DiagnosticMessage, MsgCategory,
         spans::{DiagnosticSpans, SpanWithLabel},
     },
     pretty::PrettyEmitter,
 };
+
+#[derive(Debug)]
+pub struct PrettiedDiagnostic<'a> {
+    pub(crate) title: Title<'a>,
+    pub(crate) primary_lcat: Category,
+    pub(crate) parts: Vec<Part<'a>>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Part<'a> {
+    Text(Text<'a>),
+    AnnotatedSnippet(Snippet<'a>),
+    Padding(EmptyPadding),
+}
+
+#[derive(Debug, Clone)]
+pub struct EmptyPadding;
 
 #[derive(Debug, Clone)]
 pub struct Title<'a> {
@@ -24,6 +42,7 @@ pub struct Text<'a> {
     pub(crate) text: &'a str,
 }
 
+#[derive(Debug, Clone)]
 pub struct Snippet<'a> {
     pub(crate) path: Option<&'a Path>,
     pub(crate) line_start: BytePos,
@@ -32,6 +51,7 @@ pub struct Snippet<'a> {
     pub(crate) number_lines: bool,
 }
 
+#[derive(Debug, Clone)]
 pub struct Annotation<'a> {
     pub(crate) span: Range<BytePos>,
     pub(crate) label: Option<&'a str>,
@@ -39,6 +59,7 @@ pub struct Annotation<'a> {
     pub(crate) highlight: bool,
 }
 
+#[derive(Debug, Clone)]
 pub enum AnnotationKind {
     Primary,
     Secondary,
@@ -69,6 +90,13 @@ impl<'a> Text<'a> {
     #[inline]
     pub const fn new(text: &'a str, category: MsgCategory) -> Text<'a> {
         Self { category, text }
+    }
+
+    pub fn from_diag_message(message: &'a DiagnosticMessage) -> Text<'a> {
+        Self {
+            category: message.1.clone(),
+            text: &message.0,
+        }
     }
 }
 
@@ -149,7 +177,7 @@ impl<'a> Snippet<'a> {
     pub fn from_diag_spans(
         spans: &'a DiagnosticSpans,
         emit: &PrettyEmitter<'a>,
-    ) -> Vec<Snippet<'a>> {
+    ) -> HashMap<SourceMapFileIdx, Snippet<'a>> {
         let mut map: HashMap<SourceMapFileIdx, Snippet<'a>> = HashMap::new();
 
         for primary_span in &spans.primary_spans {
@@ -193,6 +221,45 @@ impl<'a> Snippet<'a> {
             }
         }
 
-        map.drain().map(|entry| entry.1).collect()
+        map
+    }
+}
+
+impl<'a> PrettiedDiagnostic<'a> {
+    pub const fn new(title: Title<'a>, level_category: Category) -> PrettiedDiagnostic<'a> {
+        Self {
+            title,
+            primary_lcat: level_category,
+            parts: vec![],
+        }
+    }
+
+    pub fn append_part(&mut self, part: Part<'a>) {
+        self.parts.push(part);
+    }
+
+    pub fn from_diagnostic(
+        diag: &'a Diagnostic,
+        emit: &PrettyEmitter<'a>,
+    ) -> PrettiedDiagnostic<'a> {
+        let title = Title::from_diagnostic(diag);
+        let primary_level = diag.code.category.clone();
+        let mut snippet_map = Snippet::from_diag_spans(&diag.spans, emit);
+
+        let mut parts: Vec<Part<'a>> = Vec::with_capacity(snippet_map.len() + diag.messages.len());
+
+        snippet_map.drain().for_each(|entry| {
+            parts.push(Part::AnnotatedSnippet(entry.1));
+        });
+
+        for message in &diag.messages {
+            parts.push(Part::Text(Text::from_diag_message(message)))
+        }
+
+        PrettiedDiagnostic {
+            title,
+            primary_lcat: primary_level,
+            parts,
+        }
     }
 }
