@@ -9,6 +9,8 @@
 //!
 //!
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+#![cfg_attr(docsrs, feature(doc_notable_trait))]
 #![warn(missing_docs)]
 
 pub mod code;

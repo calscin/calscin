@@ -6,6 +6,10 @@ edition = "2024"
 [dependencies]
 calsc_span = { path = "../calsc_span"}
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--document-private-items"]
+
 [features]
 diag_origin_track = []
 pretty_emitter = []

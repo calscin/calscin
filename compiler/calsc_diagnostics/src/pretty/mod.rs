@@ -21,3 +21,11 @@ pub(crate) fn overlaps(
 
     (b_start..b_end + extra).contains(&a_start) || (a_start..a_end + extra).contains(&b_start)
 }
+
+fn num_decimal_digits(num: Option<usize>) -> usize {
+    let Some(num) = num else {
+        return 0;
+    };
+
+    num.ilog10() as usize + 1
+}
