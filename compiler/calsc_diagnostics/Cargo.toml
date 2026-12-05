@@ -13,6 +13,6 @@ rustdoc-args = ["--document-private-items"]
 [features]
 diag_origin_track = []
 pretty_emitter = []
-simd_nl = []
+ansi_styling = []
 
-default = ["diag_origin_track", "pretty_emitter"]
+default = ["diag_origin_track", "pretty_emitter", "ansi_styling"]
