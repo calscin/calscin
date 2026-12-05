@@ -1,4 +1,4 @@
-use std::default;
+use std::fmt::{self, Display, Write, format};
 
 pub const ANSI_PREFIX: &str = "\x1B[";
 pub const ANSI_SUFFIX: char = 'm';
@@ -9,7 +9,8 @@ pub const ANSI_UNDERLINE_MODE: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct AnsiStyle {
-    pub col: AnsiColor,
+    pub foreground: AnsiColor,
+    pub background: AnsiColor,
     pub italic: bool,
     pub underline: bool,
     pub bold: bool,
@@ -41,9 +42,22 @@ pub enum AnsiColor {
 }
 
 impl AnsiColor {
+    pub(crate) const OFFSET_FOREGROUND: usize = 30;
+    pub(crate) const OFFSET_BACKGROUND: usize = 40;
+
     #[inline]
     pub const fn is_color(&self) -> bool {
         !matches!(self, Self::NoColor)
+    }
+
+    #[inline]
+    pub const fn foreground_colid(&self) -> usize {
+        *self as usize + Self::OFFSET_FOREGROUND
+    }
+
+    #[inline]
+    pub const fn background_colid(&self) -> usize {
+        *self as usize + Self::OFFSET_BACKGROUND
     }
 }
 
@@ -51,7 +65,8 @@ impl AnsiStyle {
     #[inline]
     pub const fn new(color: AnsiColor) -> AnsiStyle {
         Self {
-            col: color,
+            foreground: color,
+            background: AnsiColor::NoColor,
             italic: false,
             bold: false,
             underline: false,
@@ -61,19 +76,33 @@ impl AnsiStyle {
     #[inline]
     pub const fn empty() -> AnsiStyle {
         AnsiStyle {
-            col: AnsiColor::NoColor,
+            foreground: AnsiColor::NoColor,
+            background: AnsiColor::NoColor,
             italic: false,
             bold: false,
             underline: false,
         }
     }
 
-    pub const fn has_color(&self) -> bool {
-        self.col.is_color()
+    pub fn is_empty(&self) -> bool {
+        self == &AnsiStyle::empty()
     }
 
-    pub const fn color(mut self, color: AnsiColor) -> AnsiStyle {
-        self.col = color;
+    pub const fn has_foreground_col(&self) -> bool {
+        self.foreground.is_color()
+    }
+
+    pub const fn has_background_col(&self) -> bool {
+        self.background.is_color()
+    }
+
+    pub const fn foreground(mut self, color: AnsiColor) -> AnsiStyle {
+        self.foreground = color;
+        self
+    }
+
+    pub const fn background(mut self, color: AnsiColor) -> AnsiStyle {
+        self.background = color;
         self
     }
 
@@ -85,5 +114,64 @@ impl AnsiStyle {
     pub const fn bold(mut self, bold: bool) -> AnsiStyle {
         self.bold = bold;
         self
+    }
+
+    pub fn start(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.is_empty() {
+            return Ok(());
+        }
+
+        formatter.write_str(ANSI_PREFIX)?;
+
+        let mut wrote_any_modifier = false;
+
+        if self.has_background_col() {
+            wrote_any_modifier = true;
+
+            self.background.background_colid().fmt(formatter)?;
+        }
+
+        if self.has_foreground_col() {
+            if wrote_any_modifier {
+                formatter.write_char(';')?;
+            }
+
+            self.foreground.foreground_colid().fmt(formatter)?;
+            wrote_any_modifier = true;
+        }
+
+        if self.italic {
+            if wrote_any_modifier {
+                formatter.write_char(';')?;
+            }
+
+            ANSI_ITALIC_MODE.fmt(formatter)?;
+            wrote_any_modifier = true;
+        }
+
+        if self.bold {
+            if wrote_any_modifier {
+                formatter.write_char(';')?;
+            }
+
+            ANSI_BOLD_MODE.fmt(formatter)?;
+            wrote_any_modifier = true;
+        }
+
+        if self.underline {
+            if wrote_any_modifier {
+                formatter.write_char(';')?;
+            }
+
+            ANSI_UNDERLINE_MODE.fmt(formatter)?;
+        }
+
+        formatter.write_char(ANSI_SUFFIX)
+    }
+
+    pub fn end(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(ANSI_PREFIX)?;
+        formatter.write_char('0')?;
+        formatter.write_char(ANSI_SUFFIX)
     }
 }
