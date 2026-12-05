@@ -1,4 +1,8 @@
-use crate::emit::DiagnosticEmitContext;
+use crate::{
+    Diagnostic,
+    emit::{DiagnosticEmitContext, DiagnosticEmitter},
+    pretty::{parts::PrettiedDiagnostic, rendering::Decoration},
+};
 
 pub mod buff;
 pub(crate) mod lines;
@@ -9,6 +13,24 @@ pub mod style;
 
 pub struct PrettyEmitter<'ctx> {
     pub(crate) ctx: DiagnosticEmitContext<'ctx>,
+}
+
+impl DiagnosticEmitter for PrettyEmitter<'_> {
+    fn emit(&mut self, diag: Diagnostic) {
+        let prettied = PrettiedDiagnostic::from_diagnostic(&diag, self);
+
+        let str = self.render(
+            &prettied,
+            &&rendering::RenderingConfig {
+                anon_origin_line_nums: false,
+                anon_snippet_line_nums: false,
+                term_width: 50,
+                decor_style: Decoration::Unicode,
+            },
+        );
+
+        println!("{str}");
+    }
 }
 
 #[inline(always)]
