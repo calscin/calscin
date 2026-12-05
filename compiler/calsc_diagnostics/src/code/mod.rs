@@ -8,7 +8,7 @@ pub use level::Level;
 /// The *category* of the code.
 /// It can either be without a category, fully hidden or have a [`Level`] as a category.
 ///
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Category {
     /// Makes the code fully hidden.
     Hide,

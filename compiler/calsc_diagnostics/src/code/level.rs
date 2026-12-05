@@ -4,7 +4,7 @@
 
 /// The level of a Diagnostic.
 /// It can be explained as the "dangerosity" of the diagnostic.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
     /// Represents a diagnostic that is caused by a *compiler bug*.
     /// This almost always implies a **critical error** that should be fixed immediately.
