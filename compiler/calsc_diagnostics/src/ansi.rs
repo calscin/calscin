@@ -175,3 +175,13 @@ impl AnsiStyle {
         formatter.write_char(ANSI_SUFFIX)
     }
 }
+
+impl Display for AnsiStyle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if f.alternate() {
+            self.end(f)
+        } else {
+            self.start(f)
+        }
+    }
+}

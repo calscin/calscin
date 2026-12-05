@@ -1,4 +1,5 @@
-use crate::pretty::style::BufferedStyle;
+use crate::{code::Category, pretty::style::BufferedStyle};
+use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct BufferedChar {
@@ -37,6 +38,27 @@ impl PrettyBuffer {
         if column >= self.lines[line_idx].len() {
             self.lines[line_idx].resize(column + 1, BufferedChar::SPACE);
         }
+    }
+
+    pub(crate) fn render(&self, str: &mut String, cat: &Category) -> std::fmt::Result {
+        let capacity = self.lines.iter().map(|line| line.len()).sum();
+        str.reserve(capacity);
+
+        for (i, line) in self.lines.iter().enumerate() {
+            for run in line.chunk_by(|a, b| a.style == b.style) {
+                let style = run[0].style.to_ansi(cat);
+
+                write!(str, "{style}")?;
+                str.extend(run.iter().map(|c| c.char));
+                write!(str, "{style:#}")?;
+            }
+
+            if i != self.lines.len() - 1 {
+                str.push('\n');
+            }
+        }
+
+        Ok(())
     }
 
     pub(crate) fn put_char(
