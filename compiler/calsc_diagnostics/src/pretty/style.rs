@@ -14,3 +14,10 @@ pub enum BufferedStyle {
     NoStyle,
     Level(Category),
 }
+
+impl BufferedStyle {
+    #[inline(always)]
+    pub const fn is_naturally_overwritable(&self) -> bool {
+        matches!(self, Self::NoStyle | Self::Quotation)
+    }
+}
