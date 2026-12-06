@@ -295,3 +295,28 @@ impl<'a> PrettyEmitter<'a> {
         }
     }
 }
+
+impl RenderingConfig {
+    pub fn new(
+        anon_origin_line_nums: bool,
+        anon_snippet_line_nums: bool,
+        term_width: usize,
+        decor_style: Decoration,
+    ) -> RenderingConfig {
+        Self {
+            anon_origin_line_nums,
+            anon_snippet_line_nums,
+            term_width,
+            decor_style,
+        }
+    }
+
+    pub fn normal() -> RenderingConfig {
+        Self {
+            anon_origin_line_nums: false,
+            anon_snippet_line_nums: false,
+            term_width: 50,
+            decor_style: Decoration::Unicode,
+        }
+    }
+}

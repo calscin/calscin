@@ -17,7 +17,7 @@ pub struct PrettyEmitter<'ctx> {
 }
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
-    fn emit(&mut self, diags: &[&Diagnostic]) {
+    fn emit(&self, diags: &[&Diagnostic]) {
         let mut prettied_vec: Vec<PrettiedDiagnostic<'_>> = Vec::with_capacity(diags.len());
         diags
             .into_iter()
@@ -34,6 +34,12 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
         );
 
         println!("{str}");
+    }
+}
+
+impl<'a> PrettyEmitter<'a> {
+    pub fn new(ctx: DiagnosticEmitContext<'a>) -> PrettyEmitter<'a> {
+        Self { ctx }
     }
 }
 
