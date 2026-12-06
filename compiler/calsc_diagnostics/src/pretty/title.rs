@@ -13,8 +13,8 @@ pub(crate) trait TitleLike {
 
 #[derive(Debug, Clone)]
 pub enum TitleOrText<'a> {
-    Title(Title<'a>),
-    Text(Text<'a>),
+    Title(&'a Title<'a>),
+    Text(&'a Text<'a>),
 }
 
 impl TitleLike for Title<'_> {

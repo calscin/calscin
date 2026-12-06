@@ -35,7 +35,7 @@ pub struct Title<'a> {
     pub(crate) is_primary: bool,
 }
 
-#[derive(PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TitleStyle {
     Primary,
     Secondary,

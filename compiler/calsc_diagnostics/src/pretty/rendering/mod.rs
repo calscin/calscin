@@ -4,8 +4,8 @@ use crate::{
         PrettyEmitter,
         buff::PrettyBuffer,
         num_decimal_digits,
-        parts::{PrettiedDiagnostic, Title, TitleStyle},
-        preproc::Preprocessed,
+        parts::{PrettiedDiagnostic, TitleStyle},
+        preproc::{PreprocPart, PreprocPrettied, Preprocessed},
         str_width,
         style::BufferedStyle,
         title::{TitleLike, TitleOrText},
@@ -27,15 +27,12 @@ pub enum Decoration {
 }
 
 impl<'a> PrettyEmitter<'a> {
-    pub fn render(
-        &'a self,
-        prettied: &'a PrettiedDiagnostic<'a>,
-        conf: &RenderingConfig,
-    ) -> String {
+    pub fn render(&'a self, diags: &'a [PrettiedDiagnostic<'a>], conf: &RenderingConfig) -> String {
         let Preprocessed {
             max_line_num,
-            prettied,
-        } = Preprocessed::preprocess(prettied, self);
+            primary_path,
+            prettieds,
+        } = Preprocessed::preprocess(diags, self);
 
         let max_line_num_len = if conf.anon_snippet_line_nums {
             ANONYMIZED_LINE_NUM.len()
@@ -44,9 +41,121 @@ impl<'a> PrettyEmitter<'a> {
         };
 
         let mut out_string = String::new();
+        let group_len = diags.len();
 
-        let mut buffer = PrettyBuffer::new();
-        let main_category = prettied.diag.primary_cat.clone();
+        for (
+            diag_idx,
+            PreprocPrettied {
+                diag,
+                primary_path,
+                max_depth,
+                parts,
+            },
+        ) in prettieds.into_iter().enumerate()
+        {
+            let mut buffer = PrettyBuffer::new();
+            let level = diag.primary_cat.clone();
+            let mut elem_iter = parts.into_iter().enumerate().peekable();
+
+            // Render title (diag.title)
+            {
+                let peek = elem_iter.peek().map(|(_, s)| s);
+                let is_peek_text = matches!(peek, Some(PreprocPart::Text(_)));
+
+                let title_style = if diag.title.allows_styling() {
+                    TitleStyle::Secondary
+                } else {
+                    TitleStyle::Primary
+                };
+
+                let buffer_msg_line_offset = buffer.num_lines();
+
+                self.render_title(
+                    conf,
+                    TitleOrText::Title(&diag.title),
+                    max_line_num_len,
+                    &mut buffer,
+                    title_style.clone(),
+                    is_peek_text,
+                    buffer_msg_line_offset,
+                );
+
+                let buffer_msg_line_offset = buffer.num_lines();
+
+                if is_peek_text {
+                    self.draw_col_sep_no_space(
+                        conf,
+                        &mut buffer,
+                        buffer_msg_line_offset,
+                        max_line_num_len + 1,
+                    );
+                }
+
+                if peek.is_none()
+                    && title_style == TitleStyle::Primary
+                    && diag_idx == 0
+                    && group_len > 1
+                {
+                    self.draw_col_sep_end(
+                        conf,
+                        &mut buffer,
+                        buffer_msg_line_offset,
+                        max_line_num_len + 1,
+                    );
+                }
+            }
+
+            let mut seen_primary = false;
+
+            while let Some((i, part)) = elem_iter.next() {
+                let peek = elem_iter.peek().map(|(_, s)| s);
+                let is_first = i == 0;
+
+                match part {
+                    PreprocPart::Text(title) => {
+                        let title_style = TitleStyle::Message;
+                        let buffer_msg_line_offset = buffer.num_lines();
+
+                        self.render_title(
+                            conf,
+                            TitleOrText::Text(title),
+                            max_line_num_len,
+                            &mut buffer,
+                            title_style,
+                            peek.is_some(),
+                            buffer_msg_line_offset,
+                        );
+                    }
+
+                    PreprocPart::AnnotatedSnippet(snippet, info) => todo!(),
+                    PreprocPart::Padding(_) => {
+                        let current_line = buffer.num_lines();
+
+                        if peek.is_none() {
+                            self.draw_col_sep_end(
+                                conf,
+                                &mut buffer,
+                                current_line,
+                                max_line_num_len + 1,
+                            );
+                        } else {
+                            self.draw_col_sep_no_space(
+                                conf,
+                                &mut buffer,
+                                current_line,
+                                max_line_num_len + 1,
+                            );
+                        }
+                    }
+                }
+            }
+
+            buffer.render(&mut out_string, &level).unwrap();
+
+            if diag_idx != group_len - 1 {
+                out_string.push('\n');
+            }
+        }
 
         out_string
     }
@@ -54,7 +163,7 @@ impl<'a> PrettyEmitter<'a> {
     pub(crate) fn render_title(
         &'a self,
         conf: &RenderingConfig,
-        title: &'a TitleOrText<'a>,
+        title: TitleOrText<'a>,
         max_line_num_len: usize,
         buffer: &mut PrettyBuffer,
         style: TitleStyle,
@@ -166,5 +275,23 @@ impl<'a> PrettyEmitter<'a> {
         let char = conf.decor_style.col_seperator();
 
         buffer.put_char(line_idx, col, char, BufferedStyle::LineNum);
+    }
+
+    pub(crate) fn draw_col_sep_end(
+        &'a self,
+        conf: &RenderingConfig,
+        buffer: &mut PrettyBuffer,
+        line_idx: usize,
+        col: usize,
+    ) {
+        match conf.decor_style {
+            Decoration::Ascii => {
+                buffer.put_char(line_idx, col, '|', BufferedStyle::LineNum);
+            }
+            Decoration::Unicode => {
+                buffer.put_char(line_idx, col, '╰', BufferedStyle::LineNum);
+                buffer.put_char(line_idx, col + 1, '╴', BufferedStyle::LineNum);
+            }
+        }
     }
 }
