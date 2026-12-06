@@ -4,7 +4,7 @@ use crate::{
 };
 
 pub(crate) trait TitleLike {
-    fn code_category(&self) -> &Category;
+    fn category(&self) -> &Category;
     fn code(&self) -> Option<&DiagnosticCode>;
     fn text(&self) -> &str;
     fn is_primary(&self) -> bool;
@@ -12,7 +12,7 @@ pub(crate) trait TitleLike {
 }
 
 impl TitleLike for Title<'_> {
-    fn code_category(&self) -> &Category {
+    fn category(&self) -> &Category {
         &self.code.category
     }
 
@@ -26,6 +26,28 @@ impl TitleLike for Title<'_> {
 
     fn code(&self) -> Option<&DiagnosticCode> {
         Some(&self.code)
+    }
+
+    fn text(&self) -> &str {
+        self.text
+    }
+}
+
+impl TitleLike for Text<'_> {
+    fn category(&self) -> &Category {
+        &self.category
+    }
+
+    fn code(&self) -> Option<&DiagnosticCode> {
+        None
+    }
+
+    fn is_primary(&self) -> bool {
+        false
+    }
+
+    fn allows_styling(&self) -> bool {
+        true
     }
 
     fn text(&self) -> &str {
