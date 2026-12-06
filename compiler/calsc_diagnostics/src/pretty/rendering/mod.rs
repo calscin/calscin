@@ -8,6 +8,7 @@ use crate::{
         preproc::Preprocessed,
         str_width,
         style::BufferedStyle,
+        title::{TitleLike, TitleOrText},
     },
 };
 
@@ -53,7 +54,7 @@ impl<'a> PrettyEmitter<'a> {
     pub(crate) fn render_title(
         &'a self,
         conf: &RenderingConfig,
-        title: &'a Title<'a>,
+        title: &'a TitleOrText<'a>,
         max_line_num_len: usize,
         buffer: &mut PrettyBuffer,
         style: TitleStyle,
@@ -62,11 +63,11 @@ impl<'a> PrettyEmitter<'a> {
     ) {
         let (label_style, title_elem_style) = match style {
             TitleStyle::Primary => (
-                BufferedStyle::Level(title.code.category.clone()),
+                BufferedStyle::Level(title.category().clone()),
                 BufferedStyle::MainHeaderMsg,
             ),
             TitleStyle::Secondary => (
-                BufferedStyle::Level(title.code.category.clone()),
+                BufferedStyle::Level(title.category().clone()),
                 BufferedStyle::HeaderMsg,
             ),
             TitleStyle::Message => {
@@ -87,8 +88,8 @@ impl<'a> PrettyEmitter<'a> {
 
         let mut label_width = 0;
 
-        if title.code.category != Category::Hide {
-            let category = title.code.category.clone();
+        if title.category() != &Category::Hide {
+            let category = title.category().clone();
 
             buffer.append(
                 buffer_msg_line_offset,
@@ -97,14 +98,16 @@ impl<'a> PrettyEmitter<'a> {
             );
             label_width += str_width(category.pretty_name());
 
-            if let Some(code) = title.code.code {
-                let code_str = &format!("[{}{}]", title.code.category.pretty_prefix(), code);
+            if let Some(diag_code) = title.code()
+                && let Some(code) = diag_code.code
+            {
+                let code_str = &format!("[{}{}]", title.category().pretty_prefix(), code);
 
                 buffer.append(buffer_msg_line_offset, code_str, label_style);
                 label_width += str_width(code_str);
             }
 
-            buffer.append(buffer_msg_line_offset, ": ", title_elem_style);
+            buffer.append(buffer_msg_line_offset, ": ", title_elem_style.clone());
             label_width += 2;
         }
 
@@ -114,7 +117,11 @@ impl<'a> PrettyEmitter<'a> {
             label_width
         });
 
-        let (title_str, sty) = (title.text, BufferedStyle::NoStyle);
+        let (title_str, sty) = if title.allows_styling() {
+            (title.text(), BufferedStyle::NoStyle)
+        } else {
+            (title.text(), title_elem_style) // If this causes issues, normalize the spaces
+        };
 
         for (i, text) in title_str.split('\n').enumerate() {
             if i != 0 {

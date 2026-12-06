@@ -11,6 +11,12 @@ pub(crate) trait TitleLike {
     fn allows_styling(&self) -> bool;
 }
 
+#[derive(Debug, Clone)]
+pub enum TitleOrText<'a> {
+    Title(Title<'a>),
+    Text(Text<'a>),
+}
+
 impl TitleLike for Title<'_> {
     fn category(&self) -> &Category {
         &self.code.category
@@ -52,5 +58,47 @@ impl TitleLike for Text<'_> {
 
     fn text(&self) -> &str {
         self.text
+    }
+}
+
+impl TitleLike for TitleOrText<'_> {
+    #[inline]
+    fn category(&self) -> &Category {
+        match self {
+            Self::Text(text) => text.category(),
+            Self::Title(title) => title.category(),
+        }
+    }
+
+    #[inline]
+    fn code(&self) -> Option<&DiagnosticCode> {
+        match self {
+            Self::Text(text) => text.code(),
+            Self::Title(title) => title.code(),
+        }
+    }
+
+    #[inline]
+    fn is_primary(&self) -> bool {
+        match self {
+            Self::Text(text) => text.is_primary(),
+            Self::Title(title) => title.is_primary(),
+        }
+    }
+
+    #[inline]
+    fn allows_styling(&self) -> bool {
+        match self {
+            Self::Text(text) => text.allows_styling(),
+            Self::Title(title) => title.allows_styling(),
+        }
+    }
+
+    #[inline]
+    fn text(&self) -> &str {
+        match self {
+            Self::Text(text) => text.text(),
+            Self::Title(title) => title.text(),
+        }
     }
 }
