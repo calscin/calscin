@@ -36,6 +36,13 @@ pub struct Title<'a> {
     pub(crate) is_primary: bool,
 }
 
+#[derive(PartialEq)]
+pub enum TitleStyle {
+    Primary,
+    Secondary,
+    Message,
+}
+
 #[derive(Debug, Clone)]
 pub struct Text<'a> {
     pub(crate) category: MsgCategory,

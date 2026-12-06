@@ -79,3 +79,20 @@ impl DiagnosticCode {
         }
     }
 }
+
+impl Category {
+    pub fn pretty_name(&self) -> &'static str {
+        match self {
+            Self::Categoryless => "diagnostic",
+            Self::Hide => "",
+            Self::Level(lv) => lv.pretty_name(),
+        }
+    }
+
+    pub fn pretty_prefix(&self) -> char {
+        match self {
+            Self::Hide | Self::Categoryless => ' ',
+            Self::Level(lv) => lv.code_prefix(),
+        }
+    }
+}

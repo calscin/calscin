@@ -53,3 +53,7 @@ fn num_decimal_digits(num: Option<usize>) -> usize {
 
     num.ilog10() as usize + 1
 }
+
+pub(crate) fn str_width(s: &str) -> usize {
+    s.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum()
+}

@@ -1,6 +1,7 @@
 #[cfg(feature = "ansi_styling")]
 use crate::ansi::AnsiStyle;
 use crate::code::Category;
+use crate::pretty::rendering::Decoration;
 use crate::{Level, ansi::AnsiColor};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -16,6 +17,25 @@ pub enum BufferedStyle {
     LabelSecondary,
     NoStyle,
     Level(Category),
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct UnderlineParts {
+    pub style: BufferedStyle,
+    pub underline: char,
+    pub label_start: char,
+    pub vertical_text_line: char,
+    pub multiline_vertical: char,
+    pub multiline_horizontal: char,
+    pub multiline_whole_line: char,
+    pub multiline_start_down: char,
+    pub bottom_right: char,
+    pub top_left: char,
+    pub top_right_flat: char,
+    pub bottom_left: char,
+    pub multiline_end_up: char,
+    pub multiline_end_same_line: char,
+    pub multiline_bottom_right_with_text: char,
 }
 
 impl BufferedStyle {
@@ -38,6 +58,126 @@ impl BufferedStyle {
             }
             Self::HeaderMsg | Self::NoStyle => AnsiStyle::empty(),
             Self::Level(inner_cat) => inner_cat.to_ansi(),
+        }
+    }
+}
+
+impl Decoration {
+    pub fn col_seperator(&self) -> char {
+        match self {
+            Self::Ascii => '|',
+            Self::Unicode => '│',
+        }
+    }
+
+    pub fn note_seperator(&self, is_cont: bool) -> &'static str {
+        match self {
+            Self::Ascii => "= ",
+            Self::Unicode if is_cont => "├ ",
+            Self::Unicode => "╰ ",
+        }
+    }
+
+    pub fn multi_suggestion_seperator(&self) -> &'static str {
+        match self {
+            Self::Ascii => "|",
+            Self::Unicode => "├╴",
+        }
+    }
+
+    pub fn file_start(&self, is_first: bool, alone: bool) -> &'static str {
+        match self {
+            Self::Ascii => "--> ",
+            Self::Unicode if is_first && alone => " ─▸ ",
+            Self::Unicode if is_first => " ╭▸ ",
+            Self::Unicode => " ├▸ ",
+        }
+    }
+
+    pub fn secondary_file_start(&self) -> &'static str {
+        match self {
+            Self::Ascii => "::: ",
+            Self::Unicode => " ⸬  ",
+        }
+    }
+
+    pub fn margin(&self) -> &'static str {
+        match self {
+            Self::Ascii => "...",
+            Self::Unicode => "…",
+        }
+    }
+
+    pub fn underline(&self, is_primary: bool) -> UnderlineParts {
+        match (self, is_primary) {
+            (Self::Ascii, true) => UnderlineParts {
+                style: BufferedStyle::UnderlinePrimary,
+                underline: '^',
+                label_start: '^',
+                vertical_text_line: '|',
+                multiline_vertical: '|',
+                multiline_horizontal: '_',
+                multiline_whole_line: '/',
+                multiline_start_down: '^',
+                bottom_right: '|',
+                top_left: ' ',
+                top_right_flat: '^',
+                bottom_left: '|',
+                multiline_end_up: '^',
+                multiline_end_same_line: '^',
+                multiline_bottom_right_with_text: '|',
+            },
+            (Self::Ascii, false) => UnderlineParts {
+                style: BufferedStyle::UnderlineSecondary,
+                underline: '-',
+                label_start: '-',
+                vertical_text_line: '|',
+                multiline_vertical: '|',
+                multiline_horizontal: '_',
+                multiline_whole_line: '/',
+                multiline_start_down: '-',
+                bottom_right: '|',
+                top_left: ' ',
+                top_right_flat: '-',
+                bottom_left: '|',
+                multiline_end_up: '-',
+                multiline_end_same_line: '-',
+                multiline_bottom_right_with_text: '|',
+            },
+            (Self::Unicode, true) => UnderlineParts {
+                style: BufferedStyle::UnderlinePrimary,
+                underline: '━',
+                label_start: '┯',
+                vertical_text_line: '│',
+                multiline_vertical: '┃',
+                multiline_horizontal: '━',
+                multiline_whole_line: '┏',
+                multiline_start_down: '╿',
+                bottom_right: '┙',
+                top_left: '┏',
+                top_right_flat: '┛',
+                bottom_left: '┗',
+                multiline_end_up: '╿',
+                multiline_end_same_line: '┛',
+                multiline_bottom_right_with_text: '┥',
+            },
+            (Self::Unicode, false) => UnderlineParts {
+                style: BufferedStyle::UnderlineSecondary,
+                underline: '─',
+                label_start: '┬',
+                vertical_text_line: '│',
+                multiline_vertical: '│',
+                multiline_horizontal: '─',
+                multiline_whole_line: '┌',
+                multiline_start_down: '│',
+                bottom_right: '┘',
+                top_left: '┌',
+                top_right_flat: '┘',
+                bottom_left: '└',
+                multiline_end_up: '│',
+                multiline_end_same_line: '┘',
+                multiline_bottom_right_with_text: '┤',
+            },
         }
     }
 }
