@@ -17,11 +17,14 @@ pub struct PrettyEmitter<'ctx> {
 }
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
-    fn emit(&mut self, diag: Diagnostic) {
-        let prettied = PrettiedDiagnostic::from_diagnostic(&diag, self);
+    fn emit(&mut self, diags: &[&Diagnostic]) {
+        let mut prettied_vec: Vec<PrettiedDiagnostic<'_>> = Vec::with_capacity(diags.len());
+        diags
+            .into_iter()
+            .for_each(|diag| prettied_vec.push(PrettiedDiagnostic::from_diagnostic(&diag, self)));
 
         let str = self.render(
-            &prettied,
+            &prettied_vec,
             &&rendering::RenderingConfig {
                 anon_origin_line_nums: false,
                 anon_snippet_line_nums: false,
