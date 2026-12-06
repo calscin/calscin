@@ -83,8 +83,14 @@ impl PrettyBuffer {
             return;
         }
 
-        let column_end = column + str.chars().count();
-        self.ensure_wide_line(line_idx, column_end); // Reserve space for the whole string
+        self.ensure_enough_lines(line_idx);
+        let line = &mut self.lines[line_idx];
+
+        let new_len = column + str.chars().count();
+
+        if new_len > line.len() {
+            line.resize(new_len, BufferedChar::SPACE);
+        }
 
         let line = &mut self.lines[line_idx];
 
