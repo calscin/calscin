@@ -1,4 +1,4 @@
-use std::fmt::{self, Display, Write, format};
+use std::fmt::{self, Display, Write};
 
 pub const ANSI_PREFIX: &str = "\x1B[";
 pub const ANSI_SUFFIX: char = 'm';

@@ -6,7 +6,8 @@
 use crate::diags::origin::DiagnosticOrigin;
 
 use crate::{
-    code::{Category, DiagnosticCode, level::Level},
+    Category,
+    code::{DiagnosticCode, level::Level},
     diags::spans::DiagnosticSpans,
 };
 
@@ -47,17 +48,7 @@ pub struct Diagnostic {
 /// It contains the raw message text and a message category.
 /// The category is used for displaying and styling.
 #[derive(Debug)]
-pub struct DiagnosticMessage(pub String, pub MsgCategory);
-
-/// The category of a [`DiagnosticMessage`].
-#[derive(Clone, Debug, PartialEq)]
-pub enum MsgCategory {
-    /// Represents an info message (gives context)
-    Info,
-
-    /// Represents a category bound by a classic [`Level`].
-    Level(Level),
-}
+pub struct DiagnosticMessage(pub String, pub Category);
 
 /// A child diagnostic / subdiagnostic within a real [`Diagnostic`].
 ///

@@ -1,10 +1,8 @@
-use std::collections::hash_set::Intersection;
-
 use crate::{
-    code::Category,
+    Category,
     pretty::{
         PrettyEmitter,
-        buff::{self, PrettyBuffer},
+        buff::PrettyBuffer,
         num_decimal_digits,
         parts::{PrettiedDiagnostic, Title, TitleStyle},
         preproc::Preprocessed,
@@ -47,7 +45,7 @@ impl<'a> PrettyEmitter<'a> {
         let mut out_string = String::new();
 
         let mut buffer = PrettyBuffer::new();
-        let main_category = prettied.diag.primary_lcat.clone();
+        let main_category = prettied.diag.primary_cat.clone();
 
         out_string
     }

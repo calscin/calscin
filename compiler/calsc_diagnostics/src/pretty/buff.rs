@@ -1,4 +1,4 @@
-use crate::{code::Category, pretty::style::BufferedStyle};
+use crate::{Category, pretty::style::BufferedStyle};
 use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]

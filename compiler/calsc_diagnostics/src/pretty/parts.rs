@@ -3,10 +3,9 @@ use std::{collections::HashMap, path::Path, range::Range};
 use calsc_span::{BytePos, SourceMapFileIdx, SpannedSource};
 
 use crate::{
-    Diagnostic, DiagnosticCode,
-    code::Category,
+    Category, Diagnostic, DiagnosticCode,
     diags::{
-        DiagnosticMessage, MsgCategory,
+        DiagnosticMessage,
         spans::{DiagnosticSpans, SpanWithLabel},
     },
     pretty::PrettyEmitter,
@@ -15,7 +14,7 @@ use crate::{
 #[derive(Debug)]
 pub struct PrettiedDiagnostic<'a> {
     pub(crate) title: Title<'a>,
-    pub(crate) primary_lcat: Category,
+    pub(crate) primary_cat: Category,
     pub(crate) parts: Vec<Part<'a>>,
 }
 
@@ -45,7 +44,7 @@ pub enum TitleStyle {
 
 #[derive(Debug, Clone)]
 pub struct Text<'a> {
-    pub(crate) category: MsgCategory,
+    pub(crate) category: Category,
     pub(crate) text: &'a str,
 }
 
@@ -110,7 +109,7 @@ impl<'a> Title<'a> {
 
 impl<'a> Text<'a> {
     #[inline]
-    pub const fn new(text: &'a str, category: MsgCategory) -> Text<'a> {
+    pub const fn new(text: &'a str, category: Category) -> Text<'a> {
         Self { category, text }
     }
 
@@ -250,10 +249,10 @@ impl<'a> Snippet<'a> {
 }
 
 impl<'a> PrettiedDiagnostic<'a> {
-    pub const fn new(title: Title<'a>, level_category: Category) -> PrettiedDiagnostic<'a> {
+    pub const fn new(title: Title<'a>, category: Category) -> PrettiedDiagnostic<'a> {
         Self {
             title,
-            primary_lcat: level_category,
+            primary_cat: category,
             parts: vec![],
         }
     }
@@ -267,7 +266,7 @@ impl<'a> PrettiedDiagnostic<'a> {
         emit: &PrettyEmitter<'a>,
     ) -> PrettiedDiagnostic<'a> {
         let title = Title::from_diagnostic(diag);
-        let primary_level = diag.code.category.clone();
+        let primary_category = diag.code.category.clone();
         let mut snippet_map = Snippet::from_diag_spans(&diag.spans, emit);
 
         let mut parts: Vec<Part<'a>> = Vec::with_capacity(snippet_map.len() + diag.messages.len());
@@ -282,7 +281,7 @@ impl<'a> PrettiedDiagnostic<'a> {
 
         PrettiedDiagnostic {
             title,
-            primary_lcat: primary_level,
+            primary_cat: primary_category,
             parts,
         }
     }

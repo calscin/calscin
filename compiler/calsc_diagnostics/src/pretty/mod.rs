@@ -10,6 +10,7 @@ pub mod parts;
 pub(crate) mod preproc;
 pub mod rendering;
 pub mod style;
+pub(crate) mod title;
 
 pub struct PrettyEmitter<'ctx> {
     pub(crate) ctx: DiagnosticEmitContext<'ctx>,

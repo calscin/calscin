@@ -1,4 +1,4 @@
-use calsc_span::{FilePos, SourceMap, file::SourceFile};
+use calsc_span::{FilePos, file::SourceFile};
 
 use crate::pretty::{
     PrettyEmitter, overlaps,

@@ -1,6 +1,6 @@
+use crate::Category;
 #[cfg(feature = "ansi_styling")]
 use crate::ansi::AnsiStyle;
-use crate::code::Category;
 use crate::pretty::rendering::Decoration;
 use crate::{Level, ansi::AnsiColor};
 

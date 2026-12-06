@@ -25,3 +25,36 @@ pub mod ansi;
 
 pub use code::{DiagnosticCode, level::Level};
 pub use diags::Diagnostic;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Category {
+    /// Makes the thing hidden
+    Hide,
+
+    /// Makes the thing appear with a "misc" diagnostic category.
+    CategoryLess,
+
+    /// Makes the message / title appear as a info.
+    Info,
+
+    /// Sets the diagnostic level for the given element.
+    Level(Level),
+}
+
+impl Category {
+    pub const fn hidden() -> Category {
+        Category::Hide
+    }
+
+    pub const fn categoryless() -> Category {
+        Category::CategoryLess
+    }
+
+    pub const fn info() -> Category {
+        Category::Info
+    }
+
+    pub const fn level(lv: Level) -> Category {
+        Category::Level(lv)
+    }
+}

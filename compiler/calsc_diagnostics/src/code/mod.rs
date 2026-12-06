@@ -5,20 +5,7 @@
 pub mod level;
 pub use level::Level;
 
-/// The *category* of the code.
-/// It can either be without a category, fully hidden or have a [`Level`] as a category.
-///
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Category {
-    /// Makes the code fully hidden.
-    Hide,
-
-    /// Makes the code appear without a category
-    Categoryless,
-
-    /// Binds a level as the category.
-    Level(Level),
-}
+use crate::Category;
 
 /// Represents the code of a diagnostic.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,7 +46,7 @@ impl DiagnosticCode {
     pub const fn categoryless(code: usize) -> DiagnosticCode {
         Self {
             code: Some(code),
-            category: Category::Categoryless,
+            category: Category::CategoryLess,
         }
     }
 
@@ -83,16 +70,18 @@ impl DiagnosticCode {
 impl Category {
     pub fn pretty_name(&self) -> &'static str {
         match self {
-            Self::Categoryless => "diagnostic",
+            Self::CategoryLess => "diagnostic",
             Self::Hide => "",
             Self::Level(lv) => lv.pretty_name(),
+            Self::Info => "info",
         }
     }
 
     pub fn pretty_prefix(&self) -> char {
         match self {
-            Self::Hide | Self::Categoryless => ' ',
+            Self::Hide | Self::CategoryLess => ' ',
             Self::Level(lv) => lv.code_prefix(),
+            Self::Info => ' ',
         }
     }
 }
