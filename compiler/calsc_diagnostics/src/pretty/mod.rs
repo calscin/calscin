@@ -18,10 +18,10 @@ pub struct PrettyEmitter<'ctx> {
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
     fn emit(&self, diags: &[&Diagnostic]) {
-        let mut prettied_vec: Vec<PrettiedDiagnostic<'_>> = Vec::with_capacity(diags.len());
-        diags
+        let prettied_vec: Vec<PrettiedDiagnostic<'_>> = diags
             .into_iter()
-            .for_each(|diag| prettied_vec.push(PrettiedDiagnostic::from_diagnostic(&diag, self)));
+            .map(|diag| PrettiedDiagnostic::from_diagnostic(diag, self))
+            .collect();
 
         let str = self.render(
             &prettied_vec,
@@ -32,6 +32,8 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
                 decor_style: Decoration::Unicode,
             },
         );
+
+        println!("{str}");
     }
 }
 
