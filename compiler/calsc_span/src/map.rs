@@ -12,7 +12,7 @@ use crate::file::SourceFile;
 /// This is equivalent and ABI compatible with a [`usize`] altough
 /// instancing one yourself isn't recommended.
 /// Get one using [`SourceMap`] methods.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(transparent)]
 pub struct SourceMapFileIdx(usize);
 

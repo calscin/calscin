@@ -5,7 +5,7 @@
 //! and [`SpanLine`] which represents the metadata of a single line of source file.
 //!
 
-use crate::BytePos;
+use crate::{BytePos, FilePos};
 
 /// The initial *starting* line.
 /// Is just a line that starts at indice `0`.
@@ -40,14 +40,6 @@ pub struct FileLines {
     pub(crate) lines: Vec<SpanLine>,
     is_completed: bool,
 }
-
-/// Represents the line and column.
-///
-/// Field `0` is the line indice and `1` the column indice.
-///
-/// This alias is mainly made for clarity.
-///
-pub type FilePos = (usize, BytePos);
 
 impl FileLines {
     /// Creates a new line metadata container.
@@ -116,9 +108,13 @@ impl FileLines {
             return None; // Require to have the next to line to truly know when it ends.
         }
 
-        let line_col = self.lines[line_idx].start;
+        let line_col = pos - self.lines[line_idx].start;
 
-        Some((line_idx, line_col))
+        Some(FilePos::new_simple(
+            line_idx,
+            line_col.0 as usize,
+            pos.0 as usize,
+        ))
     }
 
     /// Queries the starting `byte` indice for the given line indice.
@@ -205,6 +201,10 @@ impl FileLines {
         );
 
         self.is_completed = true;
+    }
+
+    pub fn lines(&self) -> &[SpanLine] {
+        &self.lines
     }
 }
 
