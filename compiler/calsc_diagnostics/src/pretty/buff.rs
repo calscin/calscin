@@ -68,10 +68,6 @@ impl PrettyBuffer {
         char: char,
         style: BufferedStyle,
     ) {
-        if line_idx == 1 {
-            println!("{} for {char}", core::panic::Location::caller())
-        }
-
         self.ensure_wide_line(line_idx, column);
         self.lines[line_idx][column] = BufferedChar::new(char, style)
     }

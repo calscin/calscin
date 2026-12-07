@@ -32,8 +32,6 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
                 decor_style: Decoration::Unicode,
             },
         );
-
-        println!("{str}");
     }
 }
 
