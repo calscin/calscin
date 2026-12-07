@@ -8,7 +8,7 @@ use crate::{
         DiagnosticMessage,
         spans::{DiagnosticSpans, SpanWithLabel},
     },
-    pretty::PrettyEmitter,
+    pretty::{PrettyEmitter, rendering::ANONYMIZED_LINE_NUM},
 };
 
 #[derive(Debug)]
@@ -42,6 +42,14 @@ pub enum TitleStyle {
     Message,
 }
 
+#[derive(Debug)]
+pub struct Origin<'a> {
+    pub(crate) path: Option<&'a Path>,
+    pub(crate) section: Option<&'a str>,
+    pub(crate) line: Option<usize>,
+    pub(crate) char_column: Option<usize>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Text<'a> {
     pub(crate) category: Category,
@@ -56,6 +64,7 @@ pub struct Snippet<'a> {
     pub(crate) source: &'a str,
     pub(crate) annotations: Vec<Annotation<'a>>,
     pub(crate) number_lines: bool,
+    pub(crate) fold: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -182,6 +191,7 @@ impl<'a> Snippet<'a> {
         fidx: SourceMapFileIdx,
         source: &'a str,
         number_lines: bool,
+        fold: bool,
     ) -> Snippet<'a> {
         Self {
             path,
@@ -190,6 +200,7 @@ impl<'a> Snippet<'a> {
             source,
             annotations: vec![],
             number_lines,
+            fold,
         }
     }
 
@@ -217,7 +228,7 @@ impl<'a> Snippet<'a> {
             let source = &file.contents;
 
             // We first create the snippet
-            let mut snippet = Snippet::new(path, 1.into(), primary_span.source, source, true);
+            let mut snippet = Snippet::new(path, 1.into(), primary_span.source, source, true, true);
             let primary_annotation = Annotation::from_primary_span(primary_span);
 
             // And then add the primary annotation
@@ -237,7 +248,8 @@ impl<'a> Snippet<'a> {
                 let path = file.name.as_ref().and_then(|p| Some(p.as_path()));
                 let source = &file.contents;
 
-                let mut snippet = Snippet::new(path, 1.into(), span_wl.span.source, source, true);
+                let mut snippet =
+                    Snippet::new(path, 1.into(), span_wl.span.source, source, true, true);
                 snippet.append_annotation(annotation);
 
                 map.insert(span_wl.span.source, snippet);
@@ -245,6 +257,19 @@ impl<'a> Snippet<'a> {
         }
 
         map
+    }
+
+    pub(crate) fn to_origin(&'a self) -> Option<Origin<'a>> {
+        if self.path.is_none() {
+            return None;
+        }
+
+        Some(Origin {
+            path: self.path.clone(),
+            section: None,
+            line: None,
+            char_column: None,
+        })
     }
 }
 
@@ -284,5 +309,40 @@ impl<'a> PrettiedDiagnostic<'a> {
             primary_cat: primary_category,
             parts,
         }
+    }
+}
+
+impl Origin<'_> {
+    pub fn format(&self, anon_line_nums: bool) -> String {
+        use core::fmt::Write;
+
+        let mut buffer = String::new();
+
+        if let Some(path) = self.path {
+            write!(&mut buffer, "{}", path.display()).unwrap();
+        }
+
+        if let Some(section) = self.section {
+            if !buffer.is_empty() {
+                buffer.push(';');
+            }
+            buffer.push_str(section);
+        }
+
+        if let Some(line) = self.line {
+            buffer.push(':');
+
+            if anon_line_nums {
+                buffer.push_str(ANONYMIZED_LINE_NUM);
+            } else {
+                write!(&mut buffer, "{line}").unwrap();
+            }
+
+            if let Some(col) = self.char_column {
+                write!(&mut buffer, ":{col}").unwrap();
+            }
+        }
+
+        buffer
     }
 }

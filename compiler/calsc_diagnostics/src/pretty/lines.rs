@@ -5,6 +5,7 @@ use crate::pretty::{
     parts::{Annotation, AnnotationKind},
 };
 
+#[derive(Clone, Debug)]
 pub(crate) enum LineAnnotationType {
     Singleline,
     MultiStart(usize),
@@ -12,6 +13,7 @@ pub(crate) enum LineAnnotationType {
     MultiL(usize),
 }
 
+#[derive(Clone, Debug)]
 pub(crate) struct LineAnnotation<'a> {
     pub start: FilePos,
     pub end: FilePos,
@@ -30,6 +32,37 @@ pub struct MultiLineAnnot<'a> {
     pub label: Option<&'a str>,
     pub overlaps_exact: bool,
     pub highlight: bool,
+}
+
+impl<'a> LineAnnotation<'a> {
+    pub fn is_primary(&self) -> bool {
+        matches!(self.kind, AnnotationKind::Primary)
+    }
+
+    pub fn overlaps(&self, other: &LineAnnotation<'a>, padding: usize) -> bool {
+        overlaps(
+            self.start.display_col(),
+            self.end.display_col() + padding,
+            other.start.display_col(),
+            other.end.display_col(),
+            false,
+        )
+    }
+
+    pub fn takes_space(&self) -> bool {
+        matches!(
+            self.t,
+            LineAnnotationType::MultiStart(_) | LineAnnotationType::MultiEnd(_)
+        )
+    }
+
+    pub fn is_line(&self) -> bool {
+        matches!(self.t, LineAnnotationType::MultiL(_))
+    }
+
+    pub fn len(&self) -> usize {
+        self.end.display_col().abs_diff(self.start.display_col())
+    }
 }
 
 impl<'a> MultiLineAnnot<'a> {
@@ -71,6 +104,7 @@ impl<'a> MultiLineAnnot<'a> {
     }
 }
 
+#[derive(Debug)]
 pub(crate) struct AnnotatedLineInfo<'a> {
     pub(crate) line: &'a str,
     pub(crate) line_index: usize,
@@ -83,6 +117,7 @@ pub trait PrettiedEmitSourceMap {
         &'a self,
         annotations: Vec<Annotation<'a>>,
         emit: &PrettyEmitter<'a>,
+        fold: bool,
     ) -> (usize, Vec<AnnotatedLineInfo<'a>>);
 
     fn preserve_line<'a>(&'a self, infos: &mut Vec<AnnotatedLineInfo<'a>>, line_idx: usize);
@@ -99,6 +134,7 @@ impl PrettiedEmitSourceMap for SourceFile {
         &'a self,
         annotations: Vec<Annotation<'a>>,
         emit: &PrettyEmitter<'a>,
+        fold: bool,
     ) -> (usize, Vec<AnnotatedLineInfo<'a>>) {
         let content_len = self.contents.len();
 
@@ -222,7 +258,11 @@ impl PrettiedEmitSourceMap for SourceFile {
 
                 let middle = (ann.start.line_idx + 4).min(ann.end.line_idx);
 
-                let filter = |s: &str| s.trim() == "";
+                let filter = |s: &str| {
+                    let s = s.trim();
+
+                    !["", "{", "}", "(", ")", "[", "]"].contains(&s)
+                };
 
                 let until = (ann.start.line_idx..middle)
                     .rev()
@@ -242,6 +282,10 @@ impl PrettiedEmitSourceMap for SourceFile {
                 }
             }
             self.append_annot(&mut line_infos, end_ann.end.line_idx, end_ann);
+        }
+
+        if fold {
+            line_infos.retain(|l| !l.annotations.is_empty() || l.keep);
         }
 
         (max_depth, line_infos)

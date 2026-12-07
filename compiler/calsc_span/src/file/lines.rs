@@ -108,7 +108,7 @@ impl FileLines {
             return None; // Require to have the next to line to truly know when it ends.
         }
 
-        let line_col = self.lines[line_idx].start;
+        let line_col = pos - self.lines[line_idx].start;
 
         Some(FilePos::new_simple(
             line_idx,

@@ -179,6 +179,6 @@ impl FilePos {
     }
 
     pub fn display_col(&self) -> usize {
-        self.byte_column + 1
+        self.byte_column
     }
 }

@@ -108,7 +108,7 @@ impl Decoration {
         }
     }
 
-    pub fn underline(&self, is_primary: bool) -> UnderlineParts {
+    pub(crate) fn underline(&self, is_primary: bool) -> UnderlineParts {
         match (self, is_primary) {
             (Self::Ascii, true) => UnderlineParts {
                 style: BufferedStyle::UnderlinePrimary,

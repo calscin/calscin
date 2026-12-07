@@ -67,3 +67,10 @@ fn num_decimal_digits(num: Option<usize>) -> usize {
 pub(crate) fn str_width(s: &str) -> usize {
     s.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum()
 }
+
+pub(crate) fn char_width(ch: char) -> usize {
+    match ch {
+        '\t' => 4,
+        _ => 1,
+    }
+}

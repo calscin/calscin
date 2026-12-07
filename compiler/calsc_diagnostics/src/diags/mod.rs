@@ -5,11 +5,7 @@
 #[cfg(feature = "diag_origin_track")]
 use crate::diags::origin::DiagnosticOrigin;
 
-use crate::{
-    Category,
-    code::{DiagnosticCode, level::Level},
-    diags::spans::DiagnosticSpans,
-};
+use crate::{Category, code::DiagnosticCode, diags::spans::DiagnosticSpans};
 
 pub mod spans;
 

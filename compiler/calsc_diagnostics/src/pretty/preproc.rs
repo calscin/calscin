@@ -45,8 +45,11 @@ impl Preprocessed<'_> {
                     Part::Text(text) => parts.push(PreprocPart::Text(text)),
                     Part::AnnotatedSnippet(snippet) => {
                         let source_file = emit.ctx.spans.source_map.file(snippet.source_fidx);
-                        let (depth, annotated_lines) =
-                            source_file.annot_lines(snippet.annotations.clone(), emit);
+                        let (depth, annotated_lines) = source_file.annot_lines(
+                            snippet.annotations.clone(),
+                            emit,
+                            snippet.fold,
+                        );
 
                         if snippet.number_lines {
                             max_line_num = Some(cmp::max(
