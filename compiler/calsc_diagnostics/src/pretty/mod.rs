@@ -25,7 +25,7 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
 
         let str = self.render(
             &prettied_vec,
-            &&rendering::RenderingConfig {
+            &rendering::RenderingConfig {
                 anon_origin_line_nums: false,
                 anon_snippet_line_nums: false,
                 term_width: 50,
