@@ -26,34 +26,93 @@ pub mod ansi;
 pub use code::{DiagnosticCode, level::Level};
 pub use diags::Diagnostic;
 
+/// The category of a given message / title within a diagnostic.
+///
+/// Note that [`Category`] is used for both Diagnostic *titles* and messages
+/// and is thus global.
+///
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Category {
-    /// Makes the thing hidden
+    /// Makes the categorized element hidden.
+    ///
+    /// This only works within a [`DiagnosticCode`] and will have no effect with a
+    /// Diagnostic message / title.
+    ///
     Hide,
 
     /// Makes the thing appear with a "misc" diagnostic category.
+    ///
+    /// This also might render as no category at all for some usages.
+    ///
     CategoryLess,
 
     /// Makes the message / title appear as a info.
+    ///
+    /// This usually also adds a "info: " prefix before the message.
+    ///
     Info,
 
-    /// Sets the diagnostic level for the given element.
+    /// Uses a diagnostic [`Level`] as a category.
+    /// This is generally used within [`DiagnosticCode`] to give the level to the code.
+    ///
+    /// This will also add a prefix in most cases (like "error: " for [`Level::Error`]).
+    /// The prefix is given by [`Level::pretty_name`].
+    ///
     Level(Level),
 }
 
 impl Category {
+    /// Creates a new [`Category::Hide`] category.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::Category;
+    ///
+    /// assert_eq!(Category::hidden(), Category::Hide);
+    /// ```
+    ///
     pub const fn hidden() -> Category {
         Category::Hide
     }
 
+    /// Creates a [`Category`] without any category (categoryless).
+    /// This creates a [`Category::CategoryLess`].
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::Category;
+    ///
+    /// assert_eq!(Category::categoryless(), Category::CategoryLess);
+    /// ```
+    ///
     pub const fn categoryless() -> Category {
         Category::CategoryLess
     }
 
+    /// Creates a new category used to categorize informations.
+    /// This creates a [`Category::Info`].
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::Category;
+    ///
+    /// assert_eq!(Category::info(), Category::Info);
+    /// ```
+    ///
     pub const fn info() -> Category {
         Category::Info
     }
 
+    /// Creates a Category with the associated Level.
+    /// This creates a [`Category::Level`] with the given [`Level`].
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::{Category, Level};
+    ///
+    /// assert_eq!(Category::level(Level::Error), Category::Level(Level::Error));
+    /// ```
+    ///
     pub const fn level(lv: Level) -> Category {
         Category::Level(lv)
     }

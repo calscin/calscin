@@ -104,7 +104,7 @@ impl ChildDiagnostic {
     ///
     /// # Example
     /// ```
-    /// use calsc_diagnostics::code::Category;
+    /// use calsc_diagnostics::Category;
     /// use calsc_diagnostics::diags::ChildDiagnostic;
     ///
     /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide, vec![]);

@@ -56,7 +56,7 @@ impl DiagnosticCode {
     /// ```
     /// use calsc_diagnostics::code::DiagnosticCode;
     ///
-    /// let code: DiagnosticCode = DiagnosticCode:hidden();
+    /// let code: DiagnosticCode = DiagnosticCode::hidden();
     /// ```
     ///
     pub const fn hidden() -> DiagnosticCode {
