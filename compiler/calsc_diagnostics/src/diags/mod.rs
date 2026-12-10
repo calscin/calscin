@@ -13,7 +13,7 @@ pub mod spans;
 pub mod origin;
 
 /// Represents a diagnostic within the Calscin diagnostic system. Each diagnostic
-/// has a code [`DiagnosticCode`] which is composed of a numeric identifier and a [`Level`] (or category).
+/// has a code [`DiagnosticCode`] which is composed of a numeric identifier and a [`Level`](crate::Level) (or category).
 #[derive(Debug)]
 pub struct Diagnostic {
     /// The code of the diagnostic.

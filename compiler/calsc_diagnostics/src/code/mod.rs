@@ -68,6 +68,20 @@ impl DiagnosticCode {
 }
 
 impl Category {
+    /// Returns the *pretty name* representing the Category.
+    /// This is sometimes used as a prefix by some emitters.
+    ///
+    /// See:
+    /// - [`Level::pretty_name`]
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::Category;
+    ///
+    /// assert_eq!(Category::CategoryLess.pretty_name(), "diagnostic");
+    /// assert_eq!(Category::Info.pretty_name(), "");
+    /// ```
+    ///
     pub fn pretty_name(&self) -> &'static str {
         match self {
             Self::CategoryLess => "diagnostic",
@@ -77,6 +91,18 @@ impl Category {
         }
     }
 
+    /// Returns the *pretty prefix* representing the Category.
+    /// This is mostly used for [`DiagnosticCode`] formatting.
+    ///
+    /// See:
+    /// - [`Level::code_prefix`]
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::{Category, Level};
+    ///
+    /// assert_eq!(Category::Level(Level::Bug), 'B');
+    /// ```
     pub fn pretty_prefix(&self) -> char {
         match self {
             Self::Hide | Self::CategoryLess => ' ',

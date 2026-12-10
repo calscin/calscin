@@ -2,7 +2,7 @@
 //! Definition for emitting diagnostics within the Calscin compiler.
 //!
 //! Common emitters include:
-//! - The "pretty emitter" ([`crate::emitter`]).
+//! - The "pretty emitter" ([`crate::pretty`]).
 //!
 
 use calsc_span::SpanContext;

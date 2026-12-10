@@ -1,38 +1,117 @@
+//!
+//! Definitions for the line buffer used within the pretty rendering.
+//!
+//! The main buffer used within rendering / formatting is [`PrettyBuffer`]
+//! (*yes it's a cute buffer, hence the name*).
+//!
+//! This buffer provides easy addition of new lines and modifications (in contents and length) of the
+//! existing ones.
+//!
+//! This is mainly used internally and shouldn't really be used outside (*as there should be no need to*).
+//!
+//! See:
+//! - [`PrettyBuffer`]
+//! - [`BufferedChar`]
+//!
+
 use crate::{Category, pretty::style::BufferedStyle};
 use std::fmt::Write;
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct BufferedChar {
-    char: char,
-    style: BufferedStyle,
-}
-
+/// The main line *buffer* used within the [`crate::pretty`] emitter.
+///
+/// The main purpose of this buffer is to store all of the lines into an easily expandable and modifiable manner.
+///
+/// This buffer also implements numerous utilities such as [`Self::ensure_enough_lines`], [`Self::ensure_wide_line`] for forced expansion
+/// and [`Self::put_char`], [`Self::put_str`], [`Self::append`] for content modification / addition.
+///
 pub struct PrettyBuffer {
+    /// The stored lines contained within the buffer.
+    /// These are currently stored as [`Vec`] in order to allow for easy modification, a nicer form might take
+    /// place here if needs to be.
     lines: Vec<Vec<BufferedChar>>,
 }
 
+/// A char within a buffer (usually [`PrettyBuffer`]).
+/// Such `char` contains an equivalent [`char`] and a rendering style, defined with an [`BufferedStyle`]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct BufferedChar {
+    /// The actual character.
+    char: char,
+
+    /// The rendering style to apply to such character.
+    style: BufferedStyle,
+}
+
 impl BufferedChar {
+    /// A *style-less* ` ` character as an [`BufferedChar`].
     pub(crate) const SPACE: BufferedChar = BufferedChar::new(' ', BufferedStyle::NoStyle);
 
+    /// Creates a new [`BufferedChar`] with the given `char` and `style`.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::pretty::{buff::BufferedChar, style::BufferedStyle};
+    ///
+    /// let char: BufferedChar = BufferedChar::new('e', BufferedStyle::LabelPrimary);
+    /// ```
+    ///
     pub const fn new(char: char, style: BufferedStyle) -> BufferedChar {
         Self { char, style }
     }
 }
 
 impl PrettyBuffer {
+    /// Creates an empty [`PrettyBuffer`] containing no lines at all.
+    ///
+    /// This doesn't trigger any heap allocation by itself.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::pretty::buff::PrettyBuffer;
+    ///
+    /// let buff: PrettyBuffer = PrettyBuffer::new();
+    /// ```
+    ///
     pub const fn new() -> PrettyBuffer {
         Self { lines: vec![] }
     }
 
+    /// Ensures that theres enough lines so that `line_count` is a valid indice of the line buffer.
+    ///
+    /// This only allocates or does anything if `line_count >= self.lines.len()`.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostic::pretty::buff::PrettyBuffer;
+    ///
+    /// let mut buff: PrettyBuffer = PrettyBuffer::new();
+    ///
+    /// buff.ensure_enough_lines(2);
+    /// ```
+    ///
     #[inline]
-    fn ensure_enough_lines(&mut self, line_count: usize) {
+    pub fn ensure_enough_lines(&mut self, line_count: usize) {
         if line_count >= self.lines.len() {
             self.lines.resize(line_count + 1, Vec::new());
         }
     }
 
+    /// Ensures that the line with the given line indice `line_idx` is wide enough so that
+    /// `column` represent a valid column indice within the line, filling the missing chars with [`BufferedChar::SPACE`].
+    ///
+    /// Calls [`Self::ensure_enough_lines`] within it.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostic::pretty::buff::PrettyBuffer;
+    ///
+    /// let mut buff: PrettyBuffer = PrettyBuffer::new();
+    ///
+    /// buff.ensure_wide_line(5, 3);
+    /// ```
+    ///
     #[inline]
-    fn ensure_wide_line(&mut self, line_idx: usize, column: usize) {
+    pub fn ensure_wide_line(&mut self, line_idx: usize, column: usize) {
         self.ensure_enough_lines(line_idx);
 
         if column >= self.lines[line_idx].len() {
@@ -40,7 +119,12 @@ impl PrettyBuffer {
         }
     }
 
-    pub(crate) fn render(&self, str: &mut String, cat: &Category) -> std::fmt::Result {
+    /// Performs the *rendering* of the buffer onto the given [`String`].
+    ///
+    /// This collapses all of the buffered lines into a single String, applying all rendering styles
+    /// using usually ANSI escape codes.
+    ///
+    pub fn render(&self, str: &mut String, cat: &Category) -> std::fmt::Result {
         let capacity = self.lines.iter().map(|line| line.len()).sum();
         str.reserve(capacity);
 
@@ -61,24 +145,22 @@ impl PrettyBuffer {
         Ok(())
     }
 
-    pub(crate) fn put_char(
-        &mut self,
-        line_idx: usize,
-        column: usize,
-        char: char,
-        style: BufferedStyle,
-    ) {
+    /// Sets the `char` of the given `column` of the line with line indice `line_idx`
+    /// to the given `char` displayed with the given `style`.
+    ///
+    /// This ensures that the line exists and is wide enough, if needed.
+    ///
+    pub fn put_char(&mut self, line_idx: usize, column: usize, char: char, style: BufferedStyle) {
         self.ensure_wide_line(line_idx, column);
         self.lines[line_idx][column] = BufferedChar::new(char, style)
     }
 
-    pub(crate) fn put_str(
-        &mut self,
-        line_idx: usize,
-        column: usize,
-        str: &str,
-        style: BufferedStyle,
-    ) {
+    /// Sets *in-place* the given string `str` starting at the given `column` of the line with line indice `line_idx`
+    /// displayed with the given `style`.
+    ///
+    /// This ensures that the line exists and is wide enough, if needed.
+    ///
+    pub fn put_str(&mut self, line_idx: usize, column: usize, str: &str, style: BufferedStyle) {
         if str.is_empty() {
             return;
         }
@@ -101,7 +183,11 @@ impl PrettyBuffer {
         }
     }
 
-    pub(crate) fn append(&mut self, line_idx: usize, str: &str, style: BufferedStyle) {
+    /// Appends the given `str` at the end of the line with the line indice `line_idx` or creates it if it doesn't exist.
+    ///
+    /// The string is displayed with the given `style`.
+    ///
+    pub fn append(&mut self, line_idx: usize, str: &str, style: BufferedStyle) {
         if line_idx >= self.lines.len() {
             self.put_str(line_idx, 0, str, style);
         } else {
@@ -110,7 +196,12 @@ impl PrettyBuffer {
         }
     }
 
-    pub(crate) fn replace(
+    /// Replaces a *range* of column indices (from `start` to `end`) with the contents of the given `str` within
+    /// the line with the line indice `line_idx` displayed with style `style`.
+    ///
+    /// This doesn't do anything if `str` is empty or if `start == end`, `start > line.len()`, `end > line.len()`.
+    ///
+    pub fn replace(
         &mut self,
         line_idx: usize,
         start: usize,
@@ -133,11 +224,15 @@ impl PrettyBuffer {
         );
     }
 
-    pub(crate) fn num_lines(&self) -> usize {
+    /// Counts the amount of lines currently contained within the buffer.
+    pub fn num_lines(&self) -> usize {
         self.lines.len()
     }
 
-    pub(crate) fn range_set_styling(
+    /// Sets the *style* for all chars within the column indice range (from `col_start` to `col_end`) of the line with
+    /// the line indice `line_idx` with `style` potentially overwriting any *non-empty* styles if `overwrite`.
+    ///
+    pub fn range_set_styling(
         &mut self,
         line_idx: usize,
         col_start: usize,
@@ -158,7 +253,9 @@ impl PrettyBuffer {
         }
     }
 
-    pub(crate) fn set_styling(
+    /// Sets the *style* of singular char located at the provided column `col` within the line with the line indice
+    /// `line_idx` with `style`, potentially overwriting *non-empty* styles if `overwrite`.
+    pub fn set_styling(
         &mut self,
         line_idx: usize,
         col: usize,
