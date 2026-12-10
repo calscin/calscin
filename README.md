@@ -7,5 +7,5 @@ project is forbidden and will result in the contribution being discarded and a p
 contributions.
 
 We believe that human code should be used and made by humans, for humans. Furthermore, The Calscin project cannot be used
-within any *AI* and *LLMs*. Therefore, making a *LSP* (Language Server) or Bridge (allowing any AI or LLM to use Calscin)
+within any *AI* and *LLMs*. Therefore, making a *MCP* any *bridge-like* software / system (allowing any AI or LLM to use Calscin)
 is strictly forbidden.
