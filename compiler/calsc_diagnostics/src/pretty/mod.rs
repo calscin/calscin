@@ -68,7 +68,10 @@
 use crate::{
     Diagnostic,
     emit::{DiagnosticEmitContext, DiagnosticEmitter},
-    pretty::{parts::PrettiedDiagnostic, rendering::Decoration},
+    pretty::{
+        parts::PrettiedDiagnostic,
+        rendering::{Decoration, RenderingConfig},
+    },
 };
 
 pub mod buff;
@@ -107,15 +110,7 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
             .map(|diag| PrettiedDiagnostic::from_diagnostic(diag, self))
             .collect();
 
-        let str = self.render(
-            &prettied_vec,
-            &rendering::RenderingConfig {
-                anon_origin_line_nums: false,
-                anon_snippet_line_nums: false,
-                term_width: 50,
-                decor_style: Decoration::Ascii,
-            },
-        );
+        let str = self.render(&prettied_vec, &RenderingConfig::normal());
 
         println!("{str}");
     }
