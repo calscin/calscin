@@ -1,3 +1,7 @@
+//!
+//! The actual rendering process within the Pretty emitter.
+//!
+
 use std::{
     cmp::{Ordering, Reverse},
     collections::BTreeMap,
@@ -25,20 +29,34 @@ pub(crate) mod margin;
 
 pub(crate) const ANONYMIZED_LINE_NUM: &'static str = "LL";
 
+/// The configuration for rendering using the Pretty Emitter.
 pub struct RenderingConfig {
+    /// Hide the line numbers (within the origin).
     pub(crate) anon_origin_line_nums: bool,
+
+    /// Hide the line numbers (within the snippet).
     pub(crate) anon_snippet_line_nums: bool,
+
+    /// The width of the current terminal.
     pub(crate) term_width: usize,
+
+    /// The type of [`Decoration`] to use for rendering.
+    /// This mainly decides of which *char set* to use for rendering.
     pub(crate) decor_style: Decoration,
 }
 
+/// The kind of charset to use for rendering.
 #[derive(PartialEq, Eq)]
 pub enum Decoration {
+    /// Uses stricty ASCII characters
     Ascii,
+
+    /// Uses Unicode characters for a more pleasing look.
     Unicode,
 }
 
 impl<'a> PrettyEmitter<'a> {
+    /// Performs the rendering process, returning the output within a [`String`].
     pub fn render(&'a self, diags: &'a [PrettiedDiagnostic<'a>], conf: &RenderingConfig) -> String {
         let Preprocessed {
             max_line_num,
@@ -1301,6 +1319,7 @@ impl<'a> PrettyEmitter<'a> {
 }
 
 impl RenderingConfig {
+    /// Creates a new rendering configuration.
     pub fn new(
         anon_origin_line_nums: bool,
         anon_snippet_line_nums: bool,
@@ -1315,6 +1334,7 @@ impl RenderingConfig {
         }
     }
 
+    /// Creates the *default* rendering configuration.
     pub fn normal() -> RenderingConfig {
         Self {
             anon_origin_line_nums: false,

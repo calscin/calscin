@@ -1,3 +1,8 @@
+//!
+//! Preprocessing that goes before rendering to prepare the data and
+//! compute some metadata.
+//!
+
 use std::{cmp, path::Path};
 
 use crate::pretty::{
@@ -6,19 +11,35 @@ use crate::pretty::{
     parts::{EmptyPadding, Part, PrettiedDiagnostic, Snippet, Text},
 };
 
+/// The final preprocessed struct output.
 pub(crate) struct Preprocessed<'a> {
+    /// The maximum length of a length.
     pub(crate) max_line_num: Option<usize>,
+
+    /// The primary span's file path.
+    #[allow(unused)] // MAYBE: Remove this field if we truly have no use for it.
     pub(crate) primary_path: Option<&'a Path>,
+
+    /// All preprocessed prettied diagnostics.
     pub(crate) prettieds: Vec<PreprocPrettied<'a>>,
 }
 
+/// A preprocessed [`PrettiedDiagnostic`].
 pub(crate) struct PreprocPrettied<'a> {
+    /// Reference to the original diagnostic.
     pub(crate) diag: &'a PrettiedDiagnostic<'a>,
+
+    /// The primary file path of the diagnostic.
     pub(crate) primary_path: Option<&'a Path>,
+
+    /// The maximum depth of this diagnostic.
     pub(crate) max_depth: usize,
+
+    /// The parts contained within such diagnostic.
     pub(crate) parts: Vec<PreprocPart<'a>>,
 }
 
+/// The preprocessed formatting parts.
 pub(crate) enum PreprocPart<'a> {
     Text(&'a Text<'a>),
     AnnotatedSnippet(&'a Snippet<'a>, Vec<AnnotatedLineInfo<'a>>),
@@ -26,6 +47,10 @@ pub(crate) enum PreprocPart<'a> {
 }
 
 impl Preprocessed<'_> {
+    /// Performs preprocessing onto the given [`PrettiedDiagnostic`] collection.
+    ///
+    /// This might get reworked to use iterators to avoid extra allocations using [`Vec`] for instance.
+    ///
     pub(crate) fn preprocess<'a>(
         diags: &'a [PrettiedDiagnostic<'a>],
         emit: &PrettyEmitter<'a>,

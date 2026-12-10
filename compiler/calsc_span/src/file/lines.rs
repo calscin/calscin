@@ -203,6 +203,7 @@ impl FileLines {
         self.is_completed = true;
     }
 
+    /// Obtains the inner contained lines as a [`SpanLine`] slice.
     pub fn lines(&self) -> &[SpanLine] {
         &self.lines
     }

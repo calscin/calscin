@@ -1,24 +1,54 @@
+//!
+//! Definitions related to styling within the Prettied emitter.
+//!
+//! Most styles are represented using *presets* of styles commonly used everywhere [`BufferedStyle`] that are then
+//! converted into [`AnsiStyle`].
+//!
+
 use crate::Category;
 #[cfg(feature = "ansi_styling")]
 use crate::ansi::AnsiStyle;
 use crate::pretty::rendering::Decoration;
 use crate::{Level, ansi::AnsiColor};
 
+/// The given styling presets used within the Pretty emitter.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum BufferedStyle {
+    /// Style for a main header message.
     MainHeaderMsg,
+
+    /// Style for a header message.
     HeaderMsg,
+
+    /// Style for the line and column display.
     LineAndCol,
+
+    /// Style for the line number within the margin.
     LineNum,
+
+    /// Style for some messages.
     Quotation,
+
+    /// Style for annotation underlines of primary type.
     UnderlinePrimary,
+
+    /// Style for annotation underlines of secondary type.
     UnderlineSecondary,
+
+    /// Style for labels of primary type.
     LabelPrimary,
+
+    /// Style for labels of secondary type.
     LabelSecondary,
+
+    /// Default terminal style. Doesn't change anything.
     NoStyle,
+
+    /// Style that is given by the [`Category`] used mainly within Diagnostic titles.
     Level(Category),
 }
 
+/// Contains all of the `char` variants for all rendering situations for underlines.
 #[derive(Debug, Clone)]
 pub(crate) struct UnderlineParts {
     pub style: BufferedStyle,
@@ -39,11 +69,13 @@ pub(crate) struct UnderlineParts {
 }
 
 impl BufferedStyle {
+    /// Checks if the style can be overriden even without specifying `overwrite`.
     #[inline(always)]
     pub const fn is_naturally_overwritable(&self) -> bool {
         matches!(self, Self::NoStyle | Self::Quotation)
     }
 
+    /// Converts the [`BufferedStyle`] into a preset [`AnsiStyle`].
     #[cfg(feature = "ansi_styling")]
     #[inline(always)]
     pub const fn to_ansi(&self, cat: &Category) -> AnsiStyle {
@@ -63,6 +95,7 @@ impl BufferedStyle {
 }
 
 impl Decoration {
+    /// Obtains the `char` corresponding to the column seperator.
     pub fn col_seperator(&self) -> char {
         match self {
             Self::Ascii => '|',
@@ -70,6 +103,8 @@ impl Decoration {
         }
     }
 
+    /// Obtains the `char` corresponding to the note seperator and `is_cont` if
+    /// it's not the last one.
     pub fn note_seperator(&self, is_cont: bool) -> &'static str {
         match self {
             Self::Ascii => "= ",
@@ -78,6 +113,7 @@ impl Decoration {
         }
     }
 
+    /// Obtains the `str` corresponding to the suggestion seperator.
     pub fn multi_suggestion_seperator(&self) -> &'static str {
         match self {
             Self::Ascii => "|",
@@ -85,6 +121,7 @@ impl Decoration {
         }
     }
 
+    /// Obtains the `str` corresponding to the file start prefix, potentially changing if it's first and/or alone.
     pub fn file_start(&self, is_first: bool, alone: bool) -> &'static str {
         match self {
             Self::Ascii => "--> ",
@@ -94,6 +131,7 @@ impl Decoration {
         }
     }
 
+    /// Obtains the `str` corresponding to a secondary / context file start
     pub fn secondary_file_start(&self) -> &'static str {
         match self {
             Self::Ascii => "::: ",
@@ -101,6 +139,7 @@ impl Decoration {
         }
     }
 
+    /// Obtains the `str` corresponding to a margin.
     pub fn margin(&self) -> &'static str {
         match self {
             Self::Ascii => "...",
@@ -108,6 +147,7 @@ impl Decoration {
         }
     }
 
+    /// Obtains the [`UnderlineParts`] corresponding to the underline style whenther the annotation is primary `is_primary` or not.
     pub(crate) fn underline(&self, is_primary: bool) -> UnderlineParts {
         match (self, is_primary) {
             (Self::Ascii, true) => UnderlineParts {
@@ -183,6 +223,7 @@ impl Decoration {
 }
 
 impl Category {
+    /// Obtains the preset [`AnsiStyle`] corresponding to the [`Category`].
     #[cfg(feature = "ansi_styling")]
     #[inline(always)]
     pub const fn to_ansi(&self) -> AnsiStyle {
@@ -194,6 +235,7 @@ impl Category {
 }
 
 impl Level {
+    /// Obtains the preset [`AnsiStyle`] corresponding to the [`Level`].
     #[cfg(feature = "ansi_styling")]
     #[inline(always)]
     pub const fn to_ansi(&self) -> AnsiStyle {

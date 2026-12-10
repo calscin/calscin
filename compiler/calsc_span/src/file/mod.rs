@@ -10,11 +10,19 @@ use std::{fs, io, path::PathBuf};
 pub mod lines;
 pub use lines::{FileLines, SpanLine};
 
+/// A real file position.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FilePos {
+    /// The indice of the line.
     pub line_idx: usize,
+
+    /// The column indice of the position (byte speaking).
     pub byte_column: usize,
+
+    /// The global byte indice of the position.
     pub byte_ind: usize,
+
+    /// The global char indice of the position.
     pub char_ind: usize,
 }
 
@@ -130,6 +138,7 @@ impl SourceFile {
         self.lines.complete();
     }
 
+    /// Obtains the [`str`] slice corresponding to the contents of the line with the given indice `line_idx`.
     pub fn line_str(&self, line_idx: usize) -> &str {
         let start_idx = self.lines.line_start(line_idx);
         let end_idx = self
@@ -142,6 +151,7 @@ impl SourceFile {
 }
 
 impl FilePos {
+    /// Creates a new simple file position where `char_ind == byte_ind`.
     pub fn new_simple(line_idx: usize, column: usize, idx: usize) -> FilePos {
         Self {
             line_idx,
@@ -151,6 +161,7 @@ impl FilePos {
         }
     }
 
+    /// Creates a *normal* file position where `char_int` and `byte_ind` might be different.
     pub fn new(line_idx: usize, byte_column: usize, byte_ind: usize, char_ind: usize) -> FilePos {
         Self {
             line_idx,
@@ -160,6 +171,7 @@ impl FilePos {
         }
     }
 
+    /// Substract the given amount of columns to the position.
     pub fn sub_column(mut self, sub: usize) -> FilePos {
         self.byte_column = self.byte_column.saturating_sub(sub);
         self.char_ind = self.char_ind.saturating_add(sub);
@@ -167,17 +179,15 @@ impl FilePos {
         self
     }
 
+    /// Add the given amount of columns to the position.
     pub fn add_column(mut self, add: usize) -> FilePos {
-        self.byte_column += 1;
-        self.char_ind += 1;
+        self.byte_column += add;
+        self.char_ind += add;
 
         self
     }
 
-    pub fn display_line(&self) -> usize {
-        self.line_idx + 1
-    }
-
+    /// Obtains the column indice (display variant).
     pub fn display_col(&self) -> usize {
         self.byte_column
     }
