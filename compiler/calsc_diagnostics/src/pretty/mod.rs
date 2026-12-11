@@ -68,10 +68,7 @@
 use crate::{
     Diagnostic,
     emit::{DiagnosticEmitContext, DiagnosticEmitter},
-    pretty::{
-        parts::PrettiedDiagnostic,
-        rendering::{Decoration, RenderingConfig},
-    },
+    pretty::{parts::PrettiedDiagnostic, rendering::RenderingConfig},
 };
 
 pub mod buff;
