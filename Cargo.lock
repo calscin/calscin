@@ -21,6 +21,7 @@ dependencies = [
 name = "calsc_proc_macros"
 version = "0.0.0"
 dependencies = [
+ "calsc_diagnostics",
  "proc-macro2",
  "quote",
  "syn",

@@ -2,9 +2,13 @@
 //! Procedural macros that are related / used with the compiler Diagnostic system.
 //!
 
+use calsc_diagnostics::{Category, Level};
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{DeriveInput, Error as SynError, parse, spanned::Spanned};
+use syn::{
+    Attribute, DeriveInput, Error as SynError, Meta, parse, punctuated::Punctuated,
+    spanned::Spanned, token::Comma,
+};
 
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
@@ -52,4 +56,42 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     }
 
     Ok(quote! {}.into())
+}
+
+pub(crate) fn parse_attribute_category_value(attribute: &Attribute) -> Result<Category, SynError> {
+    match attribute.path().get_ident() {
+        Some(x) if x == "hide" => Ok(Category::Hide),
+        Some(_) => {
+            // We parse forms like `category()`
+            let nested = attribute.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
+            if nested.len() != 1 {
+                return Err(SynError::new(
+                    nested.span(),
+                    "Category must be written using strictly one inner identifier",
+                ));
+            }
+
+            let nested_span_err = SynError::new(nested.span(), "Category must be an identifier");
+
+            let Meta::Path(nested_path) = &nested[0] else {
+                return Err(nested_span_err);
+            };
+
+            let Some(nested_ident) = nested_path.get_ident() else {
+                return Err(nested_span_err);
+            };
+
+            match nested_ident {
+                _ if nested_ident == "bug" => Ok(Category::Level(Level::Bug)),
+                _ if nested_ident == "error" => Ok(Category::Level(Level::Error)),
+                _ if nested_ident == "warning" => Ok(Category::Level(Level::Warning)),
+                _ if nested_ident == "info" => Ok(Category::Level(Level::Info)),
+                _ => Err(SynError::new(
+                    nested_ident.span(),
+                    "Categories are defined by the following keywords: `hide, bug, error, warning, info`",
+                )),
+            }
+        }
+        None => Err(SynError::new(attribute.path().span(), "Not a valid ident")),
+    }
 }
