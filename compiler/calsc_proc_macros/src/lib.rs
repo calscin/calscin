@@ -3,6 +3,8 @@
 //! These include things like diagnostic macros and more.
 //!
 
+pub(crate) mod fmt;
+
 use proc_macro::TokenStream;
 
 mod diagnostics;
