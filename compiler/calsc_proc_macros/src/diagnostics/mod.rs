@@ -25,7 +25,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         if attribute.path().is_ident("hide_trace") {
             if hide_trace_present {
                 return Err(SynError::new(
-                    attribute.span(),
+                    attribute.path().span(),
                     "The `hide_trace` attribute is duplicated",
                 ));
             }
@@ -39,8 +39,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         if attribute.path().is_ident("aborts") {
             if aborts_present {
                 return Err(SynError::new(
-                    attribute.span(),
-                    "The `abort` attribute is duplicated",
+                    attribute.path().span(),
+                    "The `aborts` attribute is duplicated",
                 ));
             }
 
