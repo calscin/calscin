@@ -2,12 +2,12 @@
 //! Procedural macros that are related / used with the compiler Diagnostic system.
 //!
 
-use calsc_diagnostics::{Category, Level};
+use calsc_diagnostics::{Category, Diagnostic, DiagnosticCode, Level};
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    Attribute, DeriveInput, Error as SynError, Meta, parse, punctuated::Punctuated,
-    spanned::Spanned, token::Comma,
+    Attribute, DeriveInput, Error as SynError, Expr, Lit, Meta, MetaList, Path, parse,
+    punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
 /// Handling & processing of the `Diagnostic` derive macro.
@@ -24,6 +24,10 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     let mut aborts = false;
     let mut aborts_present = false; // Presence
+
+    // head attributes
+
+    let mut code: Option<DiagnosticCode> = None;
 
     for attribute in &input.attrs {
         if attribute.path().is_ident("hide_trace") {
@@ -53,17 +57,76 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
             continue;
         }
+
+        if attribute.path().is_ident("code") {
+            code = Some(parse_code_attribute(attribute)?);
+        }
+    }
+
+    if code.is_none() {
+        return Err(SynError::new(input.span(), "Missing `code` attribute"));
     }
 
     Ok(quote! {}.into())
 }
 
-pub(crate) fn parse_attribute_category_value(attribute: &Attribute) -> Result<Category, SynError> {
-    match attribute.path().get_ident() {
-        Some(x) if x == "hide" => Ok(Category::Hide),
+pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<DiagnosticCode, SynError> {
+    let mut code_id: Option<usize> = None;
+    let mut category = Category::CategoryLess;
+
+    let nested = attribute.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
+
+    for meta in nested {
+        match &meta {
+            Meta::Path(path) if path.is_ident("hide") => category = Category::Hide,
+
+            Meta::List(list) if list.path.is_ident("category") => {
+                if category != Category::CategoryLess {
+                    return Err(SynError::new(list.span(), "Duplicated category attribute"));
+                }
+
+                category = parse_attribute_category_value(&list, false)?;
+            }
+
+            Meta::NameValue(nv)
+                if nv.path.is_ident("id")
+                    && let Expr::Lit(lit) = &nv.value
+                    && let Lit::Int(int_lit) = &lit.lit =>
+            {
+                if code_id.is_some() {
+                    return Err(SynError::new(
+                        nv.span(),
+                        "id attribute is already used earlier",
+                    ));
+                }
+
+                // Parse as an usize
+                code_id = Some(int_lit.base10_parse::<usize>()?);
+            }
+
+            _ => {
+                return Err(SynError::new(
+                    meta.span(),
+                    "Syntax for code: `code(id = <id lit>, ?[category(<code category>)], ?[hide])`",
+                ));
+            }
+        }
+    }
+
+    Ok(DiagnosticCode {
+        code: code_id,
+        category,
+    })
+}
+
+pub(crate) fn parse_attribute_category_value(
+    list: &MetaList,
+    encapsulated_hide: bool,
+) -> Result<Category, SynError> {
+    match list.path.get_ident() {
         Some(_) => {
             // We parse forms like `category()`
-            let nested = attribute.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
+            let nested = list.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
             if nested.len() != 1 {
                 return Err(SynError::new(
                     nested.span(),
@@ -86,12 +149,13 @@ pub(crate) fn parse_attribute_category_value(attribute: &Attribute) -> Result<Ca
                 _ if nested_ident == "error" => Ok(Category::Level(Level::Error)),
                 _ if nested_ident == "warning" => Ok(Category::Level(Level::Warning)),
                 _ if nested_ident == "info" => Ok(Category::Level(Level::Info)),
+                _ if encapsulated_hide && nested_ident == "hide" => Ok(Category::Hide),
                 _ => Err(SynError::new(
                     nested_ident.span(),
                     "Categories are defined by the following keywords: `hide, bug, error, warning, info`",
                 )),
             }
         }
-        None => Err(SynError::new(attribute.path().span(), "Not a valid ident")),
+        None => Err(SynError::new(list.path.span(), "Not a valid ident")),
     }
 }
