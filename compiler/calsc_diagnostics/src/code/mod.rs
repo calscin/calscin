@@ -22,7 +22,7 @@ impl DiagnosticCode {
     ///
     /// # Example
     /// ```
-    /// use calsc_diagnostics::code::{DiagnosticCode, Level};
+    /// use calsc_diagnostics::{DiagnosticCode, Level};
     ///
     /// let code: DiagnosticCode = DiagnosticCode::with_level(123, Level::Bug);
     /// ```
@@ -38,7 +38,7 @@ impl DiagnosticCode {
     ///
     /// # Example
     /// ```
-    /// use calsc_diagnostics::code::DiagnosticCode;
+    /// use calsc_diagnostics::DiagnosticCode;
     ///
     /// let code: DiagnosticCode = DiagnosticCode::categoryless(123);
     /// ```
@@ -79,7 +79,7 @@ impl Category {
     /// use calsc_diagnostics::Category;
     ///
     /// assert_eq!(Category::CategoryLess.pretty_name(), "diagnostic");
-    /// assert_eq!(Category::Info.pretty_name(), "");
+    /// assert_eq!(Category::Info.pretty_name(), "info");
     /// ```
     ///
     pub fn pretty_name(&self) -> &'static str {
@@ -101,7 +101,7 @@ impl Category {
     /// ```
     /// use calsc_diagnostics::{Category, Level};
     ///
-    /// assert_eq!(Category::Level(Level::Bug), 'B');
+    /// assert_eq!(Category::Level(Level::Bug).pretty_prefix(), 'B');
     /// ```
     pub fn pretty_prefix(&self) -> char {
         match self {

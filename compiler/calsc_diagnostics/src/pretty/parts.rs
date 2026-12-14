@@ -410,6 +410,18 @@ impl<'a> PrettiedDiagnostic<'a> {
             parts.push(Part::Text(Text::from_diag_message(message)))
         }
 
+        for child in &diag.children {
+            let mut child_snippet_map = Snippet::from_diag_spans(&child.spans, emit);
+
+            child_snippet_map
+                .drain()
+                .for_each(|entry| parts.push(Part::AnnotatedSnippet(entry.1)));
+
+            for message in &child.messages {
+                parts.push(Part::Text(Text::from_diag_message(message)))
+            }
+        }
+
         PrettiedDiagnostic {
             title,
             primary_cat: primary_category,

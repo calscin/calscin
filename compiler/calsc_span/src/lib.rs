@@ -49,8 +49,15 @@ impl SpannedSource {
     /// Creates a new [`SpannedSource`] based on the given `span` and `source`.
     ///
     /// # Example
-    /// ```
-    /// use calsc_span::{Span, map::SourceMapFileIdx, SpannedSource};
+    /// ```no_run
+    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
+    ///
+    /// let mut ctx = SpanContext::new();
+    /// let fidx = ctx.source_map.append_load("test.txt".into())
+    ///     .expect("Couldn't load file!");
+    ///
+    /// let span: Span = Span::new(0, 15).unwrap();
+    /// let span: SpannedSource = SpannedSource::new(span, fidx);
     /// ```
     ///
     #[inline]

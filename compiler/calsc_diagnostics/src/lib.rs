@@ -24,7 +24,10 @@ pub mod pretty;
 pub mod ansi;
 
 pub use code::{DiagnosticCode, level::Level};
-pub use diags::Diagnostic;
+pub use diags::{
+    ChildDiagnostic, Diagnostic, DiagnosticMessage,
+    spans::{DiagnosticSpans, SpanWithLabel},
+};
 
 /// The category of a given message / title within a diagnostic.
 ///
@@ -59,6 +62,28 @@ pub enum Category {
     /// The prefix is given by [`Level::pretty_name`].
     ///
     Level(Level),
+}
+
+/// Trait implemented by *errors* and other diagnostic-representing types.
+/// This trait allows to convert the instance into a [`Diagnostic`].
+///
+/// This is mainly implemented by `#[derive(Diagnostic)]` and should
+/// rarely be manually implemented.
+///
+pub trait IntoDiagnostic {
+    /// Consumes `self` and makes an [`Diagnostic`] out of it.
+    fn into_diag(&self) -> Diagnostic;
+}
+
+/// Trait implemented by child / *error* details and other child diagnostic-representing types.
+/// This trait allows to convert the instance into a [`ChildDiagnostic`].
+///
+/// This mainly implemented by `#[derive(ChildDiagnostic)]` and should
+/// rarely be manually implemented.
+///
+pub trait IntoChildDiagnostic {
+    /// Consumes `self` and makes an [`ChildDiagnostic`] out of it.
+    fn into_child(&self) -> ChildDiagnostic;
 }
 
 impl Category {
