@@ -2,6 +2,7 @@
 //! Procedural macros that are related / used with the compiler Diagnostic system.
 //!
 
+pub(crate) mod fields;
 pub(crate) mod fmt;
 
 use proc_macro::TokenStream;
@@ -12,7 +13,10 @@ use syn::{
     punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
-use crate::diagnostics::fmt::parse_formatted_message;
+use crate::diagnostics::{
+    fields::{FieldInfo, TypeFieldInfo},
+    fmt::parse_formatted_message,
+};
 
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
@@ -98,6 +102,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     if title.is_none() {
         return Err(SynError::new(input.span(), "Missing `title` attribute"));
     }
+
+    let field_info: Vec<TypeFieldInfo> = FieldInfo::parse_from_data(&input.data, true)?;
 
     todo!()
 }
