@@ -136,15 +136,31 @@ impl ChildDiagnostic {
     /// use calsc_diagnostics::Category;
     /// use calsc_diagnostics::diags::ChildDiagnostic;
     ///
-    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide, vec![]);
+    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide);
     /// ```
     ///
     #[inline]
-    pub const fn new(category: Category, messages: Vec<DiagnosticMessage>) -> ChildDiagnostic {
+    pub const fn new(category: Category) -> ChildDiagnostic {
         Self {
             category,
-            messages,
+            messages: vec![],
             spans: DiagnosticSpans::new(),
         }
+    }
+
+    pub fn message(mut self, message: DiagnosticMessage) -> ChildDiagnostic {
+        self.messages.push(message);
+
+        self
+    }
+
+    pub fn primary_span(mut self, primary_span: SpannedSource) -> ChildDiagnostic {
+        self.spans.push_primary(primary_span);
+        self
+    }
+
+    pub fn label_span(mut self, label_span: SpanWithLabel) -> ChildDiagnostic {
+        self.spans.push_with_label(label_span);
+        self
     }
 }
