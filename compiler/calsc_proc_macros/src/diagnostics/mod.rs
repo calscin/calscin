@@ -4,8 +4,8 @@
 
 pub(crate) mod fmt;
 
-use calsc_diagnostics::{Category, DiagnosticCode, Level};
 use proc_macro::TokenStream;
+use proc_macro2::TokenStream as TokenStreamV2;
 use quote::quote;
 use syn::{
     Attribute, DeriveInput, Error as SynError, Expr, Lit, Meta, MetaList, parse,
@@ -29,7 +29,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     // head attributes
 
-    let mut code: Option<DiagnosticCode> = None;
+    // DiagnosticCode
+    let mut code: Option<TokenStreamV2> = None;
 
     for attribute in &input.attrs {
         if attribute.path().is_ident("hide_trace") {
@@ -69,25 +70,32 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         return Err(SynError::new(input.span(), "Missing `code` attribute"));
     }
 
-    Ok(quote! {}.into())
+    Ok(quote! {
+        fn test() -> calsc_diagnostics::DiagnosticCode {
+            #code
+        }
+    }
+    .into())
 }
 
-pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<DiagnosticCode, SynError> {
+pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV2, SynError> {
     let mut code_id: Option<usize> = None;
-    let mut category = Category::CategoryLess;
+    let mut category: Option<TokenStreamV2> = None;
 
     let nested = attribute.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
 
     for meta in nested {
         match &meta {
-            Meta::Path(path) if path.is_ident("hide") => category = Category::Hide,
+            Meta::Path(path) if path.is_ident("hide") => {
+                category = Some(quote! { calsc_diagnostics::Category::Hide })
+            }
 
             Meta::List(list) if list.path.is_ident("category") => {
-                if category != Category::CategoryLess {
+                if category.is_some() {
                     return Err(SynError::new(list.span(), "Duplicated category attribute"));
                 }
 
-                category = parse_attribute_category_value(&list, false)?;
+                category = Some(parse_attribute_category_value(&list, false)?);
             }
 
             Meta::NameValue(nv)
@@ -115,16 +123,24 @@ pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<DiagnosticCo
         }
     }
 
-    Ok(DiagnosticCode {
-        code: code_id,
-        category,
+    let code_id_token = if let Some(code_id) = code_id {
+        quote! {Some(#code_id)}
+    } else {
+        quote! {None}
+    };
+
+    Ok(quote! {
+        calsc_diagnostics::DiagnosticCode {
+            code: #code_id_token,
+            category: #category
+        }
     })
 }
 
 pub(crate) fn parse_attribute_category_value(
     list: &MetaList,
     encapsulated_hide: bool,
-) -> Result<Category, SynError> {
+) -> Result<TokenStreamV2, SynError> {
     match list.path.get_ident() {
         Some(_) => {
             // We parse forms like `category()`
@@ -147,11 +163,21 @@ pub(crate) fn parse_attribute_category_value(
             };
 
             match nested_ident {
-                _ if nested_ident == "bug" => Ok(Category::Level(Level::Bug)),
-                _ if nested_ident == "error" => Ok(Category::Level(Level::Error)),
-                _ if nested_ident == "warning" => Ok(Category::Level(Level::Warning)),
-                _ if nested_ident == "info" => Ok(Category::Level(Level::Info)),
-                _ if encapsulated_hide && nested_ident == "hide" => Ok(Category::Hide),
+                _ if nested_ident == "bug" => {
+                    Ok(quote! { calsc_diagnostics::Category::Level(calsc_diagnostics::Level::Bug) })
+                }
+                _ if nested_ident == "error" => Ok(
+                    quote! { calsc_diagnostics::Category::Level(calsc_diagnostics::Level::Error) },
+                ),
+                _ if nested_ident == "warning" => Ok(
+                    quote! {calsc_diagnostics::Category::Level(calsc_diagnostics::Level::Warning) },
+                ),
+                _ if nested_ident == "info" => {
+                    Ok(quote! {calsc_diagnostics::Category::Level(calsc_diagnostics::Level::Info) })
+                }
+                _ if encapsulated_hide && nested_ident == "hide" => {
+                    Ok(quote! { calsc_diagnostics::Category::Hide })
+                }
                 _ => Err(SynError::new(
                     nested_ident.span(),
                     "Categories are defined by the following keywords: `hide, bug, error, warning, info`",
