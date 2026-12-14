@@ -2,6 +2,7 @@
 //! Procedural macros that are related / used with the compiler Diagnostic system.
 //!
 
+pub(crate) mod child;
 pub(crate) mod fields;
 pub(crate) mod fmt;
 

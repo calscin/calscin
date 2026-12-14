@@ -38,3 +38,27 @@ pub fn diagnostic_derive_macro(input: TokenStream) -> TokenStream {
         Err(e) => e.into_compile_error().into(),
     }
 }
+
+#[proc_macro_derive(ChildDiagnostic, attributes(
+    category,
+
+    // category
+    bug,
+    error,
+    warning,
+    info,
+    hide,
+    none,
+
+    message,
+    msg,
+
+    primary_span,
+    ctx_span
+))]
+pub fn diagnostic_child_derive_macro(input: TokenStream) -> TokenStream {
+    match diagnostics::child::child_diagnostic_derive_macro(input) {
+        Ok(v) => v,
+        Err(e) => e.into_compile_error().into(),
+    }
+}
