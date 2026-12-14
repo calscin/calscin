@@ -12,6 +12,8 @@ use syn::{
     punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
+use crate::diagnostics::fmt::parse_formatted_message;
+
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
     // Parse the input as a `#[derive(Diagnostic)]` macro
@@ -31,6 +33,9 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     // DiagnosticCode
     let mut code: Option<TokenStreamV2> = None;
+
+    // DiagnosticMessage
+    let mut messages: Vec<TokenStreamV2> = vec![];
 
     for attribute in &input.attrs {
         if attribute.path().is_ident("hide_trace") {
@@ -64,18 +69,17 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         if attribute.path().is_ident("code") {
             code = Some(parse_code_attribute(attribute)?);
         }
+
+        if attribute.path().is_ident("message") {
+            messages.push(parse_message_attribute(attribute)?);
+        }
     }
 
     if code.is_none() {
         return Err(SynError::new(input.span(), "Missing `code` attribute"));
     }
 
-    Ok(quote! {
-        fn test() -> calsc_diagnostics::DiagnosticCode {
-            #code
-        }
-    }
-    .into())
+    todo!()
 }
 
 pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV2, SynError> {
@@ -129,11 +133,68 @@ pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV
         quote! {None}
     };
 
+    if category.is_none() {
+        category = Some(quote! { calsc_diagnostics::Category::CategoryLess });
+    }
+
     Ok(quote! {
         calsc_diagnostics::DiagnosticCode {
             code: #code_id_token,
             category: #category
         }
+    })
+}
+
+pub(crate) fn parse_message_attribute(attribute: &Attribute) -> Result<TokenStreamV2, SynError> {
+    let mut message: Option<TokenStreamV2> = None;
+    let mut category: Option<TokenStreamV2> = None;
+
+    let nested = attribute.parse_args_with(Punctuated::<Meta, Comma>::parse_terminated)?;
+
+    if nested.is_empty() {
+        return Err(SynError::new(
+            attribute.span(),
+            "Expected `(<fmt str>, ?[category])`",
+        ));
+    }
+
+    for meta in nested {
+        match meta {
+            Meta::NameValue(nv) if nv.path.is_ident("msg") && message.is_none() => {
+                if let Expr::Lit(lit) = &nv.value
+                    && let Lit::Str(str_lit) = &lit.lit
+                {
+                    let handled_str = parse_formatted_message(str_lit)?;
+
+                    message = Some(handled_str);
+                } else {
+                    return Err(SynError::new(nv.span(), "Expected a string lit"));
+                }
+            }
+            Meta::List(ml) if ml.path.is_ident("category") => {
+                if category.is_some() {
+                    return Err(SynError::new(ml.span(), "duplicated `category`"));
+                }
+
+                category = Some(parse_attribute_category_value(&ml, true)?);
+            }
+            _ => return Err(SynError::new(meta.span(), "Invalid meta")),
+        }
+    }
+
+    if message.is_none() {
+        return Err(SynError::new(
+            attribute.span(),
+            "No message even tho one is required!",
+        ));
+    }
+
+    if category.is_none() {
+        category = Some(quote! { calsc_diagnostics::Category::CategoryLess });
+    }
+
+    Ok(quote! {
+        calsc_diagnostics::DiagnosticMessage(#message, #category)
     })
 }
 

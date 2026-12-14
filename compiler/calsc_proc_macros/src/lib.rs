@@ -25,6 +25,7 @@ mod diagnostics;
         aborts,
         hide_trace,
         title,
+        message,
 
         // body
         primary_span,

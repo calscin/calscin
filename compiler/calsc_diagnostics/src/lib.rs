@@ -24,7 +24,7 @@ pub mod pretty;
 pub mod ansi;
 
 pub use code::{DiagnosticCode, level::Level};
-pub use diags::Diagnostic;
+pub use diags::{Diagnostic, DiagnosticMessage};
 
 /// The category of a given message / title within a diagnostic.
 ///

@@ -2,7 +2,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Error as SynError, LitStr};
 
-pub fn parse_formatted_message(message: LitStr) -> Result<TokenStream, SynError> {
+pub fn parse_formatted_message(message: &LitStr) -> Result<TokenStream, SynError> {
     let mut used_fields = vec![];
     let mut inside_starting_ind: Option<usize> = None;
 
