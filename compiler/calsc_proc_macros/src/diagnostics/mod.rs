@@ -2,11 +2,13 @@
 //! Procedural macros that are related / used with the compiler Diagnostic system.
 //!
 
-use calsc_diagnostics::{Category, Diagnostic, DiagnosticCode, Level};
+pub(crate) mod fmt;
+
+use calsc_diagnostics::{Category, DiagnosticCode, Level};
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    Attribute, DeriveInput, Error as SynError, Expr, Lit, Meta, MetaList, Path, parse,
+    Attribute, DeriveInput, Error as SynError, Expr, Lit, Meta, MetaList, parse,
     punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
