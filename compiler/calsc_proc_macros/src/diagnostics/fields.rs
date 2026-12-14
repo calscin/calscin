@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream as TokenStreamV2;
-use syn::{Data, Error as SynError, Field, Fields, Ident, Lit, parse::Parse, spanned::Spanned};
+use syn::{Error as SynError, Field, Fields, Ident, Lit, parse::Parse, spanned::Spanned};
 
 use crate::diagnostics::fmt::parse_formatted_message;
 
@@ -9,12 +9,6 @@ pub struct FieldInfo {
     pub primary_span: bool,
     pub ctx_span: Option<TokenStreamV2>,
     pub child: bool,
-}
-
-#[derive(Debug)]
-pub struct TypeFieldInfo {
-    pub fields: Vec<FieldInfo>,
-    pub variant_ident: Option<Ident>, // None is a struct
 }
 
 impl FieldInfo {
@@ -98,38 +92,5 @@ impl FieldInfo {
         }
 
         Ok(field_info)
-    }
-
-    pub fn parse_from_data(
-        data: &Data,
-        allow_children: bool,
-        enforce_self: bool,
-    ) -> Result<Vec<TypeFieldInfo>, SynError> {
-        match data {
-            Data::Struct(s) => Ok(vec![TypeFieldInfo {
-                variant_ident: None,
-                fields: FieldInfo::parse_from_fields(&s.fields, allow_children, enforce_self)?,
-            }]),
-            Data::Enum(e) => {
-                let mut variants: Vec<TypeFieldInfo> = vec![];
-
-                for variant in &e.variants {
-                    variants.push(TypeFieldInfo {
-                        fields: FieldInfo::parse_from_fields(
-                            &variant.fields,
-                            allow_children,
-                            enforce_self,
-                        )?,
-                        variant_ident: Some(variant.ident.clone()),
-                    })
-                }
-
-                Ok(variants)
-            }
-            Data::Union(u) => Err(SynError::new(
-                u.union_token.span,
-                "Unions are not supported!",
-            )),
-        }
     }
 }

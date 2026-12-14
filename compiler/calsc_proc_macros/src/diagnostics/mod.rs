@@ -108,10 +108,6 @@ pub(crate) fn diagnostic_variant_glue(
         &stru.fields
     };
 
-    // head misc flags
-    let mut hide_trace = false;
-    let mut hide_trace_present = false; // Presence
-
     let mut aborts = false;
     let mut aborts_present = false; // Presence
 
@@ -126,20 +122,6 @@ pub(crate) fn diagnostic_variant_glue(
     let mut messages: Vec<TokenStreamV2> = vec![];
 
     for attribute in attributes {
-        if attribute.path().is_ident("hide_trace") {
-            if hide_trace_present {
-                return Err(SynError::new(
-                    attribute.path().span(),
-                    "The `hide_trace` attribute is duplicated",
-                ));
-            }
-
-            hide_trace_present = true;
-            hide_trace = true;
-
-            continue;
-        }
-
         if attribute.path().is_ident("aborts") {
             if aborts_present {
                 return Err(SynError::new(

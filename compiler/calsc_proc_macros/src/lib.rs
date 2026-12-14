@@ -23,7 +23,6 @@ mod diagnostics;
         info,
 
         aborts,
-        hide_trace,
         title,
         message,
 
