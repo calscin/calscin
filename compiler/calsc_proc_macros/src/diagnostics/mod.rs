@@ -27,13 +27,13 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = match &input
         .data
     {
-        Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None, false)?, None)],
+        Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
         Data::Enum(en) => {
             let mut glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = vec![];
 
             for variant in &en.variants {
                 glues.push((
-                    diagnostic_variant_glue(&input, Some(variant), false)?,
+                    diagnostic_variant_glue(&input, Some(variant))?,
                     Some(variant.ident.clone()),
                 ));
             }
@@ -81,8 +81,6 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 pub(crate) fn diagnostic_variant_glue(
     input: &DeriveInput,
     variant: Option<&Variant>,
-    // Should this glue be parsed as a child diagnostic
-    child_diagnostic: bool,
 ) -> Result<(TokenStreamV2, Option<TokenStreamV2>), SynError> {
     pub fn tokenize_field(field: &Ident, variant: Option<&Variant>) -> TokenStreamV2 {
         if variant.is_none() {
@@ -167,8 +165,7 @@ pub(crate) fn diagnostic_variant_glue(
         return Err(SynError::new(input.span(), "Missing `title` attribute"));
     }
 
-    let field_info: Vec<FieldInfo> =
-        FieldInfo::parse_from_fields(fields, !child_diagnostic, variant.is_none())?;
+    let field_info: Vec<FieldInfo> = FieldInfo::parse_from_fields(fields, true, variant.is_none())?;
 
     let mut field_match_glue: Option<TokenStreamV2> = None;
 
@@ -201,13 +198,6 @@ pub(crate) fn diagnostic_variant_glue(
         } else if let Some(ctx_span) = field.ctx_span {
             quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
         } else if field.child {
-            if child_diagnostic {
-                return Err(SynError::new(
-                    field_ident.span(),
-                    "`#[child]` is not supported on child diagnostics!",
-                ));
-            }
-
             quote! { .child(#field_ident.clone()) }
         } else {
             quote! {}
