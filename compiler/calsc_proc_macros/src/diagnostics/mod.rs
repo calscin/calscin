@@ -198,7 +198,7 @@ pub(crate) fn diagnostic_variant_glue(
         } else if let Some(ctx_span) = field.ctx_span {
             quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
         } else if field.child {
-            quote! { .child(#field_ident.clone()) }
+            quote! { .child(<_ as calsc_diagnostics::IntoChildDiagnostic>::into_child(&#field_ident)) }
         } else {
             quote! {}
         };
