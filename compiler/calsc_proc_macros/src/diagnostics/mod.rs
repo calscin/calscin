@@ -71,6 +71,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     Ok(quote! {
         impl calsc_diagnostics::IntoDiagnostic for #name {
+            #[track_caller]
             fn into_diag(&self) -> calsc_diagnostics::Diagnostic {
                 #func_body
             }
@@ -124,7 +125,7 @@ pub(crate) fn diagnostic_variant_glue(
     // DiagnosticMessage
     let mut messages: Vec<TokenStreamV2> = vec![];
 
-    for attribute in &input.attrs {
+    for attribute in attributes {
         if attribute.path().is_ident("hide_trace") {
             if hide_trace_present {
                 return Err(SynError::new(
