@@ -83,6 +83,14 @@ pub(crate) fn diagnostic_variant_glue(
     input: &DeriveInput,
     variant: Option<&Variant>,
 ) -> Result<(TokenStreamV2, Option<TokenStreamV2>), SynError> {
+    pub fn tokenize_field(field: &Ident, variant: Option<&Variant>) -> TokenStreamV2 {
+        if variant.is_none() {
+            quote! {self.#field}
+        } else {
+            quote! {#field}
+        }
+    }
+
     let attributes = if let Some(variant) = variant {
         &variant.attrs
     } else {
@@ -192,7 +200,13 @@ pub(crate) fn diagnostic_variant_glue(
         field_match_glue = Some(glues);
     }
 
-    let glue = quote! {};
+    // Generate function body glue
+
+    let glue = quote! {
+        let mut diag = calsc_diagnostics::Diagnostic::new(#code, #title);
+
+        diag
+    };
 
     Ok((glue, field_match_glue))
 }
