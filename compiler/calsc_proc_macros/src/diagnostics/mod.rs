@@ -19,10 +19,7 @@ use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
     // Parse the input as a `#[derive(Diagnostic)]` macro
-    let input = match parse::<DeriveInput>(input) {
-        Ok(val) => val,
-        Err(e) => return Err(e),
-    };
+    let input = parse::<DeriveInput>(input)?;
 
     let name = input.ident.clone();
 
@@ -30,13 +27,13 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = match &input
         .data
     {
-        Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
+        Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None, false)?, None)],
         Data::Enum(en) => {
             let mut glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = vec![];
 
             for variant in &en.variants {
                 glues.push((
-                    diagnostic_variant_glue(&input, Some(variant))?,
+                    diagnostic_variant_glue(&input, Some(variant), false)?,
                     Some(variant.ident.clone()),
                 ));
             }
@@ -84,6 +81,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 pub(crate) fn diagnostic_variant_glue(
     input: &DeriveInput,
     variant: Option<&Variant>,
+    // Should this glue be parsed as a child diagnostic
+    child_diagnostic: bool,
 ) -> Result<(TokenStreamV2, Option<TokenStreamV2>), SynError> {
     pub fn tokenize_field(field: &Ident, variant: Option<&Variant>) -> TokenStreamV2 {
         if variant.is_none() {
@@ -168,7 +167,8 @@ pub(crate) fn diagnostic_variant_glue(
         return Err(SynError::new(input.span(), "Missing `title` attribute"));
     }
 
-    let field_info: Vec<FieldInfo> = FieldInfo::parse_from_fields(fields, true, variant.is_none())?;
+    let field_info: Vec<FieldInfo> =
+        FieldInfo::parse_from_fields(fields, !child_diagnostic, variant.is_none())?;
 
     let mut field_match_glue: Option<TokenStreamV2> = None;
 
@@ -191,22 +191,30 @@ pub(crate) fn diagnostic_variant_glue(
         .map(|message| quote! { .message(#message) })
         .collect();
 
-    let field_glues: Vec<TokenStreamV2> = field_info
-        .into_iter()
-        .map(|field| {
-            let field_ident = tokenize_field(&field.field, variant);
+    let mut field_glues: Vec<TokenStreamV2> = Vec::with_capacity(field_info.len());
 
-            if field.primary_span {
-                quote! { .primary_span(#field_ident.clone()) }
-            } else if let Some(ctx_span) = field.ctx_span {
-                quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
-            } else if field.child {
-                quote! { .child(#field_ident.clone()) }
-            } else {
-                quote!{}
+    for field in field_info {
+        let field_ident = tokenize_field(&field.field, variant);
+
+        let glue = if field.primary_span {
+            quote! { .primary_span(#field_ident.clone()) }
+        } else if let Some(ctx_span) = field.ctx_span {
+            quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
+        } else if field.child {
+            if child_diagnostic {
+                return Err(SynError::new(
+                    field_ident.span(),
+                    "`#[child]` is not supported on child diagnostics!",
+                ));
             }
-        })
-        .collect();
+
+            quote! { .child(#field_ident.clone()) }
+        } else {
+            quote! {}
+        };
+
+        field_glues.push(glue);
+    }
 
     let aborts_glue = if aborts {
         quote! { diag.forced_abort = true; }
