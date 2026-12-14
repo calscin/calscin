@@ -2,10 +2,16 @@
 //! Definitions related to diagnostics and anything closely related to them.
 //!
 
+use calsc_span::SpannedSource;
+
 #[cfg(feature = "diag_origin_track")]
 use crate::diags::origin::DiagnosticOrigin;
 
-use crate::{Category, code::DiagnosticCode, diags::spans::DiagnosticSpans};
+use crate::{
+    Category,
+    code::DiagnosticCode,
+    diags::spans::{DiagnosticSpans, SpanWithLabel},
+};
 
 pub mod spans;
 
@@ -18,6 +24,8 @@ pub mod origin;
 pub struct Diagnostic {
     /// The code of the diagnostic.
     pub code: DiagnosticCode,
+
+    pub forced_abort: bool,
 
     /// The main message / name of the diagnostic.
     pub name: String,
@@ -89,6 +97,7 @@ impl Diagnostic {
         Self {
             code,
             name,
+            forced_abort: false,
             messages: vec![],
             spans: DiagnosticSpans::new(),
             children: vec![],
@@ -96,6 +105,26 @@ impl Diagnostic {
             #[cfg(feature = "diag_origin_track")]
             origin: DiagnosticOrigin::caller(),
         }
+    }
+
+    pub fn message(mut self, message: DiagnosticMessage) -> Diagnostic {
+        self.messages.push(message);
+        self
+    }
+
+    pub fn child(mut self, child: ChildDiagnostic) -> Diagnostic {
+        self.children.push(child);
+        self
+    }
+
+    pub fn primary_span(mut self, span: SpannedSource) -> Diagnostic {
+        self.spans.push_primary(span);
+        self
+    }
+
+    pub fn label_span(mut self, span: SpanWithLabel) -> Diagnostic {
+        self.spans.push_with_label(span);
+        self
     }
 }
 

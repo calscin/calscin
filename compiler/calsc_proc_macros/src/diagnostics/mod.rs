@@ -202,8 +202,37 @@ pub(crate) fn diagnostic_variant_glue(
 
     // Generate function body glue
 
+    let message_glues: Vec<TokenStreamV2> = messages
+        .into_iter()
+        .map(|message| quote! { .message(#message) })
+        .collect();
+
+    let field_glues: Vec<TokenStreamV2> = field_info
+        .into_iter()
+        .map(|field| {
+            let field_ident = tokenize_field(&field.field, variant);
+
+            if field.primary_span {
+                quote! { .primary_span(#field_ident.clone()) }
+            } else if let Some(ctx_span) = field.ctx_span {
+                quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
+            } else if field.child {
+                quote! { .child(#field_ident.clone()) }
+            } else {
+                quote!{}
+            }
+        })
+        .collect();
+
+    let aborts_glue = if aborts {
+        quote! { diag.forced_abort = true; }
+    } else {
+        quote! {}
+    };
+
     let glue = quote! {
-        let mut diag = calsc_diagnostics::Diagnostic::new(#code, #title);
+        let mut diag = calsc_diagnostics::Diagnostic::new(#code, #title) #(#message_glues)* #(#field_glues)*;
+        #aborts_glue
 
         diag
     };
