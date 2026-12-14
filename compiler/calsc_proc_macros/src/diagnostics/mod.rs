@@ -31,6 +31,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     // head attributes
 
+    let mut title: Option<TokenStreamV2> = None;
+
     // DiagnosticCode
     let mut code: Option<TokenStreamV2> = None;
 
@@ -73,10 +75,28 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         if attribute.path().is_ident("message") {
             messages.push(parse_message_attribute(attribute)?);
         }
+
+        if attribute.path().is_ident("title") && title.is_none() {
+            let name_value = attribute.meta.require_name_value()?;
+
+            if let Expr::Lit(lit) = &name_value.value
+                && let Lit::Str(str_lit) = &lit.lit
+            {
+                let fmt_str = parse_formatted_message(str_lit)?;
+
+                title = Some(fmt_str);
+            } else {
+                return Err(SynError::new(name_value.span(), "Required str lit"));
+            }
+        }
     }
 
     if code.is_none() {
         return Err(SynError::new(input.span(), "Missing `code` attribute"));
+    }
+
+    if title.is_none() {
+        return Err(SynError::new(input.span(), "Missing `title` attribute"));
     }
 
     todo!()
