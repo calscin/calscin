@@ -16,6 +16,7 @@
 pub mod code;
 pub mod diags;
 pub mod emit;
+pub mod traits;
 
 #[cfg(feature = "pretty_emitter")]
 pub mod pretty;
