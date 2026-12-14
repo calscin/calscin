@@ -2,7 +2,10 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Error as SynError, LitStr};
 
-pub fn parse_formatted_message(message: &LitStr) -> Result<TokenStream, SynError> {
+pub fn parse_formatted_message(
+    message: &LitStr,
+    enforce_self: bool,
+) -> Result<TokenStream, SynError> {
     let mut used_fields = vec![];
     let mut inside_starting_ind: Option<usize> = None;
 
@@ -36,12 +39,14 @@ pub fn parse_formatted_message(message: &LitStr) -> Result<TokenStream, SynError
 
     let mut generated: Vec<TokenStream> = vec![];
 
-    for field in used_fields {
-        let ident = format_ident!("{}", field);
+    if enforce_self {
+        for field in used_fields {
+            let ident = format_ident!("{}", field);
 
-        generated.push(quote! {
-            #ident = self.#ident
-        });
+            generated.push(quote! {
+                #ident = self.#ident
+            });
+        }
     }
 
     Ok(quote! {

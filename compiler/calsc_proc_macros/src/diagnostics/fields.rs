@@ -18,7 +18,11 @@ pub struct TypeFieldInfo {
 }
 
 impl FieldInfo {
-    pub fn parse_from_field(field: &Field, allow_children: bool) -> Result<FieldInfo, SynError> {
+    pub fn parse_from_field(
+        field: &Field,
+        allow_children: bool,
+        enforce_self: bool,
+    ) -> Result<FieldInfo, SynError> {
         let Some(ident) = &field.ident else {
             return Err(SynError::new(
                 field.span(),
@@ -46,7 +50,7 @@ impl FieldInfo {
                     let inner_lit = attribute.parse_args_with(Lit::parse)?;
 
                     if let Lit::Str(str_lit) = &inner_lit {
-                        context_span = Some(parse_formatted_message(str_lit)?)
+                        context_span = Some(parse_formatted_message(str_lit, enforce_self)?)
                     } else {
                         return Err(SynError::new(inner_lit.span(), "Expected str lit"));
                     }
@@ -74,6 +78,7 @@ impl FieldInfo {
     pub fn parse_from_fields(
         fields: &Fields,
         allow_children: bool,
+        enforce_self: bool,
     ) -> Result<Vec<FieldInfo>, SynError> {
         let Fields::Named(named) = fields else {
             return Err(SynError::new(
@@ -85,7 +90,11 @@ impl FieldInfo {
         let mut field_info = Vec::with_capacity(named.named.len());
 
         for field in &named.named {
-            field_info.push(FieldInfo::parse_from_field(field, allow_children)?);
+            field_info.push(FieldInfo::parse_from_field(
+                field,
+                allow_children,
+                enforce_self,
+            )?);
         }
 
         Ok(field_info)
@@ -94,18 +103,23 @@ impl FieldInfo {
     pub fn parse_from_data(
         data: &Data,
         allow_children: bool,
+        enforce_self: bool,
     ) -> Result<Vec<TypeFieldInfo>, SynError> {
         match data {
             Data::Struct(s) => Ok(vec![TypeFieldInfo {
                 variant_ident: None,
-                fields: FieldInfo::parse_from_fields(&s.fields, allow_children)?,
+                fields: FieldInfo::parse_from_fields(&s.fields, allow_children, enforce_self)?,
             }]),
             Data::Enum(e) => {
                 let mut variants: Vec<TypeFieldInfo> = vec![];
 
                 for variant in &e.variants {
                     variants.push(TypeFieldInfo {
-                        fields: FieldInfo::parse_from_fields(&variant.fields, allow_children)?,
+                        fields: FieldInfo::parse_from_fields(
+                            &variant.fields,
+                            allow_children,
+                            enforce_self,
+                        )?,
                         variant_ident: Some(variant.ident.clone()),
                     })
                 }

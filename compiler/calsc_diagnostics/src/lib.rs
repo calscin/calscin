@@ -26,6 +26,7 @@ pub mod ansi;
 
 pub use code::{DiagnosticCode, level::Level};
 pub use diags::{Diagnostic, DiagnosticMessage};
+pub use traits::IntoDiagnostic;
 
 /// The category of a given message / title within a diagnostic.
 ///

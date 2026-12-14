@@ -9,14 +9,11 @@ use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStreamV2;
 use quote::quote;
 use syn::{
-    Attribute, DeriveInput, Error as SynError, Expr, Lit, Meta, MetaList, parse,
-    punctuated::Punctuated, spanned::Spanned, token::Comma,
+    Attribute, Data, DeriveInput, Error as SynError, Expr, Ident, Lit, Meta, MetaList, Variant,
+    parse, punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
-use crate::diagnostics::{
-    fields::{FieldInfo, TypeFieldInfo},
-    fmt::parse_formatted_message,
-};
+use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
 
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
@@ -24,6 +21,82 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     let input = match parse::<DeriveInput>(input) {
         Ok(val) => val,
         Err(e) => return Err(e),
+    };
+
+    let name = input.ident.clone();
+
+    // Variant glues
+    let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = match &input
+        .data
+    {
+        Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
+        Data::Enum(en) => {
+            let mut glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = vec![];
+
+            for variant in &en.variants {
+                glues.push((
+                    diagnostic_variant_glue(&input, Some(variant))?,
+                    Some(variant.ident.clone()),
+                ));
+            }
+
+            glues
+        }
+        _ => return Err(SynError::new(input.span(), "Unions are not supported!")),
+    };
+
+    let func_body = if let Data::Struct(_) = &input.data {
+        &variant_glues[0].0.0
+    } else {
+        let mut match_members: Vec<TokenStreamV2> = vec![];
+
+        for ((glue, param_glue), ident) in variant_glues {
+            let ident = ident.unwrap();
+
+            let param_glue = if let Some(param_glue) = param_glue {
+                param_glue
+            } else {
+                quote! {...}
+            };
+
+            match_members.push(quote! { Self::#ident{#param_glue} => { #glue }, });
+        }
+
+        &quote! {
+            match self {
+                #(#match_members)*
+            }
+        }
+    };
+
+    Ok(quote! {
+        impl calsc_diagnostics::IntoDiagnostic for #name {
+            fn into_diag(&self) -> calsc_diagnostics::Diagnostic {
+                #func_body
+            }
+        }
+    }
+    .into())
+}
+
+pub(crate) fn diagnostic_variant_glue(
+    input: &DeriveInput,
+    variant: Option<&Variant>,
+) -> Result<(TokenStreamV2, Option<TokenStreamV2>), SynError> {
+    let attributes = if let Some(variant) = variant {
+        &variant.attrs
+    } else {
+        &input.attrs
+    };
+
+    let fields = if let Some(variant) = variant {
+        &variant.fields
+    } else {
+        let Data::Struct(stru) = &input.data else {
+            panic!()
+        };
+
+        &stru.fields
     };
 
     // head misc flags
@@ -77,7 +150,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         }
 
         if attribute.path().is_ident("message") {
-            messages.push(parse_message_attribute(attribute)?);
+            messages.push(parse_message_attribute(attribute, variant.is_none())?);
         }
 
         if attribute.path().is_ident("title") && title.is_none() {
@@ -86,7 +159,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
             if let Expr::Lit(lit) = &name_value.value
                 && let Lit::Str(str_lit) = &lit.lit
             {
-                let fmt_str = parse_formatted_message(str_lit)?;
+                let fmt_str = parse_formatted_message(str_lit, variant.is_none())?;
 
                 title = Some(fmt_str);
             } else {
@@ -103,9 +176,25 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
         return Err(SynError::new(input.span(), "Missing `title` attribute"));
     }
 
-    let field_info: Vec<TypeFieldInfo> = FieldInfo::parse_from_data(&input.data, true)?;
+    let field_info: Vec<FieldInfo> = FieldInfo::parse_from_fields(fields, true, variant.is_none())?;
 
-    todo!()
+    let mut field_match_glue: Option<TokenStreamV2> = None;
+
+    if variant.is_some() {
+        let mut glues = quote! {};
+
+        for field in &field_info {
+            let ident = &field.field;
+
+            glues.extend(quote! { #ident, });
+        }
+
+        field_match_glue = Some(glues);
+    }
+
+    let glue = quote! {};
+
+    Ok((glue, field_match_glue))
 }
 
 pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV2, SynError> {
@@ -171,7 +260,10 @@ pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV
     })
 }
 
-pub(crate) fn parse_message_attribute(attribute: &Attribute) -> Result<TokenStreamV2, SynError> {
+pub(crate) fn parse_message_attribute(
+    attribute: &Attribute,
+    enforce_self: bool,
+) -> Result<TokenStreamV2, SynError> {
     let mut message: Option<TokenStreamV2> = None;
     let mut category: Option<TokenStreamV2> = None;
 
@@ -190,7 +282,7 @@ pub(crate) fn parse_message_attribute(attribute: &Attribute) -> Result<TokenStre
                 if let Expr::Lit(lit) = &nv.value
                     && let Lit::Str(str_lit) = &lit.lit
                 {
-                    let handled_str = parse_formatted_message(str_lit)?;
+                    let handled_str = parse_formatted_message(str_lit, enforce_self)?;
 
                     message = Some(handled_str);
                 } else {
