@@ -87,7 +87,7 @@ pub(crate) mod title;
 /// # Example
 /// ```
 /// use calsc_span::{SpanContext};
-/// use calsc_diagnostic::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
+/// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
 ///
 /// let span_ctx = SpanContext::new();
 /// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
@@ -119,7 +119,7 @@ impl<'a> PrettyEmitter<'a> {
     /// # Example
     /// ```
     /// use calsc_span::{SpanContext};
-    /// use calsc_diagnostic::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
+    /// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
     ///
     /// let span_ctx = SpanContext::new();
     /// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
@@ -142,7 +142,7 @@ impl<'a> PrettyEmitter<'a> {
 /// ```
 ///
 #[inline(always)]
-pub(crate) fn overlaps(
+pub fn overlaps(
     a_start: usize,
     a_end: usize,
     b_start: usize,
@@ -167,7 +167,7 @@ pub(crate) fn overlaps(
 /// assert_eq!(num_decimal_digits(Some(10)), 2);
 /// ```
 ///
-fn num_decimal_digits(num: Option<usize>) -> usize {
+pub fn num_decimal_digits(num: Option<usize>) -> usize {
     let Some(num) = num else {
         return 0;
     };
@@ -188,7 +188,7 @@ fn num_decimal_digits(num: Option<usize>) -> usize {
 /// assert_eq!(str_width("hello\tworld!"), 15);
 /// ```
 ///
-pub(crate) fn str_width(s: &str) -> usize {
+pub fn str_width(s: &str) -> usize {
     s.chars().map(|c| if c == '\t' { 4 } else { 1 }).sum()
 }
 

@@ -205,12 +205,12 @@ pub(crate) struct AnnotatedLineInfo<'a> {
 
 /// A source map that can be used within the pretty emitter.
 ///
-/// This has an implementation on [`SourceMap`] and only exists to allow this module
-/// to append methods to [`SourceMap`].
+/// This has an implementation on [`SourceMap`](calsc_span::SourceMap) and only exists to allow this module
+/// to append methods to [`SourceMap`](calsc_span::SourceMap).
 ///
 pub trait PrettiedEmitSourceMap {
     /// Compute per-line annotation information as [`AnnotatedLineInfo`] from the given annotations.
-    /// This uses the [`SourceMap`] contained information to generate them, allowing later rendering stages
+    /// This uses the [`SourceMap`](calsc_span::SourceMap) contained information to generate them, allowing later rendering stages
     /// to essentially not need the Source Map as much.
     fn annot_lines<'a>(
         &'a self,

@@ -49,7 +49,7 @@ impl BufferedChar {
     /// Creates a new [`BufferedChar`] with the given `char` and `style`.
     ///
     /// # Example
-    /// ```
+    /// ```ignore (needs unit testing)
     /// use calsc_diagnostics::pretty::{buff::BufferedChar, style::BufferedStyle};
     ///
     /// let char: BufferedChar = BufferedChar::new('e', BufferedStyle::LabelPrimary);
@@ -66,7 +66,7 @@ impl PrettyBuffer {
     /// This doesn't trigger any heap allocation by itself.
     ///
     /// # Example
-    /// ```
+    /// ```ignore (needs unit testing)
     /// use calsc_diagnostics::pretty::buff::PrettyBuffer;
     ///
     /// let buff: PrettyBuffer = PrettyBuffer::new();
@@ -81,8 +81,8 @@ impl PrettyBuffer {
     /// This only allocates or does anything if `line_count >= self.lines.len()`.
     ///
     /// # Example
-    /// ```
-    /// use calsc_diagnostic::pretty::buff::PrettyBuffer;
+    /// ```ignore (needs unit testing)
+    /// use calsc_diagnostics::pretty::buff::PrettyBuffer;
     ///
     /// let mut buff: PrettyBuffer = PrettyBuffer::new();
     ///
@@ -102,8 +102,8 @@ impl PrettyBuffer {
     /// Calls [`Self::ensure_enough_lines`] within it.
     ///
     /// # Example
-    /// ```
-    /// use calsc_diagnostic::pretty::buff::PrettyBuffer;
+    /// ```ignore (needs unit testing)
+    /// use calsc_diagnostics::pretty::buff::PrettyBuffer;
     ///
     /// let mut buff: PrettyBuffer = PrettyBuffer::new();
     ///

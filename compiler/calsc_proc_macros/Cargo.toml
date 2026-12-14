@@ -12,3 +12,7 @@ proc-macro2 = "1.0.107"
 quote = "1.0.47"
 syn = "3.0.10"
 calsc_diagnostics = { path = "../calsc_diagnostics"}
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--document-private-items"]
