@@ -32,6 +32,7 @@
 
 pub mod parses;
 pub mod tokens;
+pub mod diagnostics;
 
 pub mod iterator;
 pub(crate) mod macros;
