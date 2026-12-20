@@ -35,6 +35,9 @@ pub struct Token<'file> {
 token_kinds_ty!(
     EOF,
 
+    NewLine <"\\n"> ['\n'],
+    Tab <"\\t"> ['\t'],
+
     Literal => [Literal<'file>],
     Ident => [Ident<'file>],
     Comment => [Comment<'file>],
