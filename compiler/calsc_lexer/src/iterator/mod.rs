@@ -5,7 +5,10 @@
 //!
 
 use calsc_diagnostics::{DiagOutput, Diagnosed, Diagnostic, emit};
-use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
+use calsc_span::{
+    SourceMapFileIdx, SpannedSource,
+    file::{SourceFile, SpanLine},
+};
 use std::str::CharIndices;
 
 use crate::{
@@ -300,6 +303,13 @@ impl<'a> Iterator for LexerTokenIterator<'a> {
         let pure_result = self.pure_inner.next()?;
 
         match pure_result {
+            Ok(v) if v.kind == TokenKind::NewLine => {
+                self.file_ctx
+                    .lines
+                    .append_line(SpanLine::new(self.pure_inner.char_it.pos().ind.into()));
+
+                Some(v)
+            }
             Ok(v) => Some(v),
             Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
                 self.diagnostic_cache.push(*diag);
