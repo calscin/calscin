@@ -1,3 +1,6 @@
+use calsc_proc_macros::Diagnostic;
+use calsc_span::SpannedSource;
+
 use crate::{
     iterator::char::LexerCharReader,
     tokens::{Token, TokenKind, comments::Comment, is_terminating_char},
@@ -84,4 +87,16 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
     let end = reader.pos();
 
     reader.create_tok(TokenKind::Comment(comment), start_pos, end)
+}
+
+#[derive(Diagnostic)]
+#[code(id = 4, category(error))]
+#[title = "A global comment cannot have bounds!"]
+pub struct GlobalCommentWBoundsError {
+    #[primary_span]
+    pub comment_span: SpannedSource,
+
+    #[ctx_span = "Bounds for the comments were introduced here"]
+    pub bounds_introduced: SpannedSource
+	
 }

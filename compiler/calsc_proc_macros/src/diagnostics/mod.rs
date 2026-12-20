@@ -70,7 +70,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     Ok(quote! {
         impl calsc_diagnostics::IntoDiagnostic for #name {
             #[track_caller]
-            fn into_diag(&self) -> calsc_diagnostics::Diagnostic {
+            fn into_diag(self) -> calsc_diagnostics::Diagnostic {
                 #func_body
             }
         }
@@ -194,9 +194,9 @@ pub(crate) fn diagnostic_variant_glue(
         let field_ident = tokenize_field(&field.field, variant);
 
         let glue = if field.primary_span {
-            quote! { .primary_span(#field_ident.clone()) }
+            quote! { .primary_span(#field_ident) }
         } else if let Some(ctx_span) = field.ctx_span {
-            quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
+            quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident, #ctx_span)) }
         } else if field.child {
             quote! { .child(<_ as calsc_diagnostics::IntoChildDiagnostic>::into_child(&#field_ident)) }
         } else {

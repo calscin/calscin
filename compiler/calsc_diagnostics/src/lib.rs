@@ -73,8 +73,7 @@ pub enum Category {
 ///
 pub trait IntoDiagnostic {
     /// Consumes `self` and makes an [`Diagnostic`] out of it.
-    #[allow(clippy::wrong_self_convention)]
-    fn into_diag(&self) -> Diagnostic;
+    fn into_diag(self) -> Diagnostic;
 }
 
 /// Trait implemented by child / *error* details and other child diagnostic-representing types.
@@ -85,8 +84,7 @@ pub trait IntoDiagnostic {
 ///
 pub trait IntoChildDiagnostic {
     /// Consumes `self` and makes an [`ChildDiagnostic`] out of it.
-    #[allow(clippy::wrong_self_convention)]
-    fn into_child(&self) -> ChildDiagnostic;
+    fn into_child(self) -> ChildDiagnostic;
 }
 
 /// Represents the *error-ing* side of an element that might output some diagnostics as error.

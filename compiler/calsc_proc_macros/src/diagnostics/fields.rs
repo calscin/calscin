@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream as TokenStreamV2;
-use syn::{Error as SynError, Field, Fields, Ident, Lit, parse::Parse, spanned::Spanned};
+use syn::{Error as SynError, Expr, Field, Fields, Ident, Lit, spanned::Spanned};
 
 use crate::diagnostics::fmt::parse_formatted_message;
 
@@ -30,10 +30,11 @@ impl FieldInfo {
 
         for attribute in &field.attrs {
             match attribute {
-                _ if attribute.meta.require_path_only()?.is_ident("primary_span")
+                _ if attribute.meta.path().is_ident("primary_span")
                     && !primary_span
                     && context_span.is_none() =>
                 {
+		    attribute.meta.require_path_only()?;
                     primary_span = true;
                 }
 
@@ -41,19 +42,20 @@ impl FieldInfo {
                     && !primary_span
                     && context_span.is_none() =>
                 {
-                    let lit_value = attribute.meta.require_name_value()?.value;
+                    let lit_value = &attribute.meta.require_name_value()?.value;
 
-                    if let Lit::Str(str_lit) = &inner_lit {
+                    if let Expr::Lit(lit) = &lit_value && let Lit::Str(str_lit) = &lit.lit {
                         context_span = Some(parse_formatted_message(str_lit, enforce_self)?)
                     } else {
-                        return Err(SynError::new(inner_lit.span(), "Expected str lit"));
+                        return Err(SynError::new(lit_value.span(), "Expected str lit"));
                     }
                 }
 
-                _ if attribute.meta.require_path_only()?.is_ident("child")
+                _ if attribute.meta.path().is_ident("child")
                     && allow_children
                     && !child =>
                 {
+		    attribute.meta.require_path_only()?;
                     child = true;
                 }
 
