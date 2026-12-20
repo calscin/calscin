@@ -12,7 +12,7 @@ use proc_macro2::TokenStream as TokenStreamV2;
 use quote::quote;
 use syn::{
     Attribute, Data, DeriveInput, Error as SynError, Expr, Ident, Lit, Meta, MetaList, Variant,
-    parse, punctuated::Punctuated, spanned::Spanned, token::Comma
+    parse, punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
 /// Handling & processing of the `Diagnostic` derive macro.
@@ -240,7 +240,7 @@ pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV
                     return Err(SynError::new(list.span(), "Duplicated category attribute"));
                 }
 
-                category = Some(parse_attribute_category_value(&list, false)?);
+                category = Some(parse_attribute_category_value(list, false)?);
             }
 
             Meta::NameValue(nv)

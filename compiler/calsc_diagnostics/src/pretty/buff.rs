@@ -24,6 +24,7 @@ use std::fmt::Write;
 /// This buffer also implements numerous utilities such as [`Self::ensure_enough_lines`], [`Self::ensure_wide_line`] for forced expansion
 /// and [`Self::put_char`], [`Self::put_str`], [`Self::append`] for content modification / addition.
 ///
+#[derive(Default)]
 pub struct PrettyBuffer {
     /// The stored lines contained within the buffer.
     /// These are currently stored as [`Vec`] in order to allow for easy modification, a nicer form might take

@@ -327,7 +327,7 @@ impl<'a> Snippet<'a> {
 
             let file = emit.ctx.spans.source_map.file(primary_span.source);
 
-            let path: Option<&Path> = file.name.as_ref().and_then(|p| Some(p.as_path()));
+            let path: Option<&Path> = file.name.as_deref();
             let source = &file.contents;
 
             // We first create the snippet
@@ -348,7 +348,8 @@ impl<'a> Snippet<'a> {
             } else {
                 let file = emit.ctx.spans.source_map.file(span_wl.span.source);
 
-                let path = file.name.as_ref().and_then(|p| Some(p.as_path()));
+                let path: Option<&Path> = file.name.as_deref();
+
                 let source = &file.contents;
 
                 let mut snippet =
@@ -363,12 +364,8 @@ impl<'a> Snippet<'a> {
     }
 
     pub(crate) fn to_origin(&'a self) -> Option<Origin<'a>> {
-        if self.path.is_none() {
-            return None;
-        }
-
         Some(Origin {
-            path: self.path.clone(),
+            path: Some(self.path?),
             section: None,
             line: None,
             char_column: None,

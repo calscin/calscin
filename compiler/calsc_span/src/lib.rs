@@ -85,6 +85,12 @@ impl SpanContext {
     }
 }
 
+impl Default for SpanContext {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BytePos {
     /// Get the [`BytePos`] as the underlying [`u32`]
     #[inline]

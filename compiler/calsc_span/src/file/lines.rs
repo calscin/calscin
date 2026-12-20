@@ -209,6 +209,12 @@ impl FileLines {
     }
 }
 
+impl Default for FileLines {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SpanLine {
     /// Creates a new single line metadata ([`SpanLine`])
     /// with the given `start` byte indice starting position.

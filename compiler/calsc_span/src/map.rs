@@ -140,7 +140,17 @@ impl SourceMap {
     }
 }
 
+impl Default for SourceMap {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SourceMapFileIdx {
+    /// Creates a new [`SourceMapFileIdx`] from the given `usize` as the entry indice.
+    ///
+    /// # Safety
+    /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
     pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
     }

@@ -47,7 +47,7 @@ macro_rules! diag {
 #[macro_export]
 macro_rules! emit {
     (global $prop: expr) => {{
-        calsc_diagnostics::emit::global_emit(&[&calsc_diagnostics::diag!($prop)]);
+        calsc_diagnostics::emit::global_emit(&[calsc_diagnostics::diag!($prop)]);
         calsc_diagnostics::DiagOutput::GlobalAborted
     }};
 

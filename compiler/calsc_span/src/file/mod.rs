@@ -23,7 +23,7 @@ pub struct FilePos {
     pub byte_ind: usize,
 
     /// The global char indice of the position.
-    pub char_ind: usize
+    pub char_ind: usize,
 }
 
 /// Represents a source code file.
@@ -119,7 +119,7 @@ impl SourceFile {
             .lines
             .lines
             .last()
-            .and_then(|line| Some(line.start))
+            .map(|line| line.start)
             .unwrap_or(BytePos(0));
 
         let mut i: usize = starting_point.0 as usize;

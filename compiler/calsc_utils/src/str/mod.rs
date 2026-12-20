@@ -27,20 +27,18 @@ impl<'chars> PeekableChars<'chars> {
     pub fn peek(&self) -> Option<char> {
         let mut copy = self.inner.clone();
 
-        // We discard the indice here, we don't really care about it.
-        copy.next().and_then(|res| Some(res.1))
+        // We discard the indice here, we don't really need it
+        copy.next().map(|(_, c)| c)
     }
 
     pub fn peek_n<const N: usize>(&self) -> Option<char> {
         let mut copy = self.inner.clone();
 
         for _ in 0..N {
-            if copy.next().is_none() {
-                return None;
-            }
+            let _ = copy.next()?;
         }
 
-        copy.next().and_then(|res| Some(res.1))
+        copy.next().map(|(_, c)| c)
     }
 }
 
@@ -48,7 +46,7 @@ impl<'chars> Iterator for PeekableChars<'chars> {
     type Item = char;
 
     fn next(&mut self) -> Option<char> {
-        self.inner.next().and_then(|res| Some(res.1))
+        self.inner.next().map(|(_, c)| c)
     }
 }
 
