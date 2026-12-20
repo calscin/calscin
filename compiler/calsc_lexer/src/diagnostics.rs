@@ -39,7 +39,7 @@ pub enum ExpectedCharError {
 }
 
 impl ExpectedCharError {
-    pub fn multichoice(got: char, choices: &[char]) -> Self {
+    pub fn multichoice(got: char, choices: &[&'static str]) -> Self {
         Self::MultiChoice {
             got,
             choices: choices.join(", "),
