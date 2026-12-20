@@ -41,7 +41,7 @@ impl FieldInfo {
                     && !primary_span
                     && context_span.is_none() =>
                 {
-                    let inner_lit = attribute.parse_args_with(Lit::parse)?;
+                    let lit_value = attribute.meta.require_name_value()?.value;
 
                     if let Lit::Str(str_lit) = &inner_lit {
                         context_span = Some(parse_formatted_message(str_lit, enforce_self)?)
