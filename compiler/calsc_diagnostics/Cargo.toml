@@ -8,7 +8,7 @@ calsc_span = { path = "../calsc_span"}
 
 [package.metadata.docs.rs]
 all-features = true
-rustdoc-args = ["--document-private-items"]
+rustdoc-args = ["--document-private-items", "--show-type-layout"]
 
 [features]
 diag_origin_track = []

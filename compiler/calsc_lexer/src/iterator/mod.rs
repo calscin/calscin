@@ -4,7 +4,7 @@
 //! potentially unneeded overhead.
 //!
 
-use calsc_diagnostics::{DiagOutput, Diagnostic, diag};
+use calsc_diagnostics::{Diagnosed, Diagnostic, emit};
 use calsc_span::{FileLines, SourceMapFileIdx, SpannedSource, file::SourceFile};
 use std::{hint::unreachable_unchecked, str::CharIndices};
 
@@ -49,16 +49,17 @@ pub mod char;
 ///
 ///
 pub struct LexerTokenIterator<'a> {
-    char_it: LexerCharReader<'a>,
+    char_it: PureTokenIterator<'a>,
 
     diagnostic_cache: Vec<Diagnostic>,
 
-    file_ctx: &'a mut SourceFile
+    file_ctx: &'a mut SourceFile,
 }
 
+#[derive(Clone)]
 #[repr(transparent)]
 pub struct PureTokenIterator<'a> {
-    char_it: LexerCharReader<'a>
+    char_it: LexerCharReader<'a>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -88,10 +89,14 @@ impl<'a> LexerTokenIterator<'a> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, fidx);
     /// ```
     ///
-    pub fn new(char_it: CharIndices<'a>, file: &'a mut SourceFile, f_idx: SourceMapFileIdx) -> Self {
+    pub fn new(
+        char_it: CharIndices<'a>,
+        file: &'a mut SourceFile,
+        f_idx: SourceMapFileIdx,
+    ) -> Self {
         Self {
-            char_it: LexerCharReader::new(char_it, f_idx),
-	    file_ctx: file,
+            char_it: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
+            file_ctx: file,
             diagnostic_cache: vec![],
         }
     }
@@ -123,8 +128,8 @@ impl<'a> LexerTokenIterator<'a> {
     /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt(&self) -> Option<Token<'a>> {
-        let mut cloned = self.replicate();
+    pub fn peek_token_opt(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut cloned = self.replicate_pure();
 
         cloned.next()
     }
@@ -158,34 +163,32 @@ impl<'a> LexerTokenIterator<'a> {
     /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'a>> {
-        let mut cloned = self.replicate();
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut cloned = self.replicate_pure();
 
         for _ in 0..N {
-            let opt = cloned.next(); // Skip token
-
-            if opt.is_none() {
-                return None;
-            }
+            let _ = cloned.next()?; // Skip 
         }
 
         cloned.next()
     }
 
-    pub fn replicate(&self) -> LexerTokenIterator<'a> {
-        Self {
-            char_it: self.char_it.clone(),
-	    file_ctx
-            diagnostic_cache: vec![],
-        }
+    pub fn replicate_pure(&self) -> PureTokenIterator<'a> {
+        self.char_it.clone()
     }
 }
 
-impl<'contents> Iterator for LexerTokenIterator<'contents> {
-    type Item = Token<'contents>;
+impl<'a> PureTokenIterator<'a> {
+    pub fn new(chars: LexerCharReader<'a>) -> PureTokenIterator<'a> {
+        Self { char_it: chars }
+    }
+}
+
+impl<'a> Iterator for PureTokenIterator<'a> {
+    type Item = Diagnosed<Token<'a>>;
 
     #[inline]
-    fn next(&mut self) -> Option<Token<'contents>> {
+    fn next(&mut self) -> Option<Self::Item> {
         if !self.char_it.can_read() {
             return None;
         }
@@ -195,7 +198,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         if peek_result == '\0' {
             let curr = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::EOF, curr, curr));
+            return Some(Ok(self.char_it.create_tok(TokenKind::EOF, curr, curr)));
         }
 
         if matches!(peek_result, ' ' | '\n' | '\t') {
@@ -211,7 +214,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
             let tok = self.char_it.create_tok(token_kind, start, end);
 
-            return Some(tok);
+            return Some(Ok(tok));
         }
 
         if peek_result.is_ascii_digit()
@@ -223,14 +226,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_number(&mut self.char_it);
 
-            match tok {
-                Ok(v) => return Some(v),
-                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
-                    self.diagnostic_cache.push(diag);
-                    return self.next();
-                }
-                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
-            }
+            return Some(tok);
         }
 
         if peek_result == '-' {
@@ -238,7 +234,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::Minus, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::Minus, start, end)));
         }
 
         if peek_result == '\''
@@ -246,14 +242,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_text_literal::<true>(&mut self.char_it);
 
-            match tok {
-                Ok(v) => return Some(v),
-                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
-                    self.diagnostic_cache.push(diag);
-                    return self.next();
-                }
-                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
-            }
+            return Some(tok);
         }
 
         if peek_result == '\"'
@@ -261,27 +250,13 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_text_literal::<false>(&mut self.char_it);
 
-            match tok {
-                Ok(v) => return Some(v),
-                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
-                    self.diagnostic_cache.push(diag);
-                    return self.next();
-                }
-                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
-            }
+            return Some(tok);
         }
 
         if can_be_ident_start(peek_result) {
             let tok = parse_identifier(&mut self.char_it);
 
-            match tok {
-                Ok(v) => return Some(v),
-                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
-                    self.diagnostic_cache.push(diag);
-                    return self.next();
-                }
-                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
-            }
+            return Some(tok);
         }
 
         if matches!(peek_result, '/' | '@')
@@ -290,14 +265,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_comment(&mut self.char_it);
 
-            match tok {
-                Ok(v) => return Some(v),
-                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
-                    self.diagnostic_cache.push(diag);
-                    return self.next();
-                }
-                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
-            }
+            return Some(tok);
         }
 
         if peek_result == '/' {
@@ -305,7 +273,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::Slash, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::Slash, start, end)));
         }
 
         if peek_result == '@' {
@@ -313,7 +281,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::At, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::At, start, end)));
         }
 
         let span = SpannedSource::new(
@@ -321,10 +289,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.f_idx,
         );
 
-        self.diagnostic_cache
-            .push(diag!(InvalidTokenError { span }));
-
-        self.next()
+        Some(Err(emit!(delayed InvalidTokenError { span })))
     }
 }
 

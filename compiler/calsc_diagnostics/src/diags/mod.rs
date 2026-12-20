@@ -199,6 +199,11 @@ impl Diagnostic {
         self
     }
 
+    /// Determines if the given diagnostic will trigger a *global abortion* of the compiling attempt.
+    ///
+    /// This determined using the Diagnostic's category (*eg: a bug diagnostic will most likely abort*)
+    /// and the forced aborting setting (*having it will always make the diag abort*).
+    ///
     pub fn is_globally_aborting(&self) -> bool {
         self.forced_abort || self.code.category.is_globally_aborting()
     }

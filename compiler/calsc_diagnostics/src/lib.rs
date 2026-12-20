@@ -100,11 +100,11 @@ pub enum DiagOutput {
     GlobalAborted,
 
     /// An *already emitted* diagnostic that caused/will cause the "skipping" of the region / ignoring of the region. The region is usually fairly small like an AST node.
-    LocalAborted(Diagnostic),
+    LocalAborted(Box<Diagnostic>),
 
     /// A diagnostic that wasn't emitted yet.
     /// This is mainly used within the lexer.
-    Delayed(Diagnostic),
+    Delayed(Box<Diagnostic>),
 }
 
 /// The standard return type to use with elements potentially returning diagnostics on top of some value.

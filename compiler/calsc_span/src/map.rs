@@ -74,7 +74,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let file = SourceFile::from_str(str);
+        let file = SourceFile::from_contents(str);
 
         self.append(file)
     }

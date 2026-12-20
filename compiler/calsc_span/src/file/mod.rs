@@ -60,10 +60,10 @@ impl SourceFile {
     /// use calsc_span::file::SourceFile;
     ///
     /// let content: String = "hello world :3".to_string();
-    /// let file: SourceFile = SourceFile::from_str(content);
+    /// let file: SourceFile = SourceFile::from_contents(content);
     /// ```
     ///
-    pub fn from_str(contents: String) -> SourceFile {
+    pub fn from_contents(contents: String) -> SourceFile {
         Self {
             name: None,
             contents,

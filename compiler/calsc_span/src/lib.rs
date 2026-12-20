@@ -3,7 +3,7 @@
 //!
 //! For more informations about Spans, check out [`span`].
 //!
-//!
+//
 
 #![warn(missing_docs)]
 

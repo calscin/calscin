@@ -87,13 +87,11 @@ pub fn parse_number<'contents>(
             }
 
             c if matches!(c, '0'..='9' | 'A'..='Z' | 'a' ..='z')
-                && char.to_digit(format_radix).is_some() =>
+                && let Some(num_digit) = c.to_digit(format_radix) =>
             {
                 if within_floating_part {
                     mantissa_split += 1; // Increment the mantissa "amount of digits" by one. This is to generate fractions of floats.
                 }
-
-                let num_digit = char.to_digit(format_radix).unwrap(); // We know from the match condition that this is a valid digit.
 
                 let part = number_part.wrapping_mul(format_radix as u128);
                 number_part = part.wrapping_add(num_digit as u128);

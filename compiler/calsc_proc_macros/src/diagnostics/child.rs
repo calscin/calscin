@@ -13,23 +13,26 @@ pub(crate) fn child_diagnostic_derive_macro(input: TokenStream) -> Result<TokenS
 
     let name = input.ident.clone();
 
-    let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> =
-        match &input.data {
-            Data::Struct(_) => vec![(child_diagnostic_variant_glue(&input, None)?, None)],
-            Data::Enum(en) => {
-                let mut glues = Vec::new();
+    pub type VariantBody = TokenStreamV2;
+    pub type VariantParamsGlue = Option<TokenStreamV2>;
+    pub type Variant = ((VariantBody, VariantParamsGlue), Option<Ident>);
 
-                for variant in &en.variants {
-                    glues.push((
-                        child_diagnostic_variant_glue(&input, Some(&variant))?,
-                        Some(variant.ident.clone()),
-                    ))
-                }
+    let variant_glues: Vec<Variant> = match &input.data {
+        Data::Struct(_) => vec![(child_diagnostic_variant_glue(&input, None)?, None)],
+        Data::Enum(en) => {
+            let mut glues = Vec::new();
 
-                glues
+            for variant in &en.variants {
+                glues.push((
+                    child_diagnostic_variant_glue(&input, Some(variant))?,
+                    Some(variant.ident.clone()),
+                ))
             }
-            _ => return Err(SynError::new(input.span(), "Unions are not supported!")),
-        };
+
+            glues
+        }
+        _ => return Err(SynError::new(input.span(), "Unions are not supported!")),
+    };
 
     let func_body = if let Data::Struct(_) = &input.data {
         &variant_glues[0].0.0
