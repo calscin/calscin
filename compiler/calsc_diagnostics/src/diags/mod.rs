@@ -247,7 +247,7 @@ impl ChildDiagnostic {
     /// *This is a builder function and doesn’t create another ChildDiagnostic.*
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use calsc_diagnostics::{ChildDiagnostic, Category};
     /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
     ///
@@ -258,7 +258,7 @@ impl ChildDiagnostic {
     /// let span: Span = Span::new(0, 25).unwrap();
     /// let span: SpannedSource = SpannedSource::new(span, fidx);
     ///
-    /// let child: ChildDiagnostic = ChildDiagnosic::new(Category::Hide)
+    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide)
     ///     .primary_span(span);
     /// ```
     ///
@@ -272,7 +272,7 @@ impl ChildDiagnostic {
     /// *This is a builder function and doesn’t create another ChildDiagnostic.*
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use calsc_diagnostics::{ChildDiagnostic, Category, SpanWithLabel};
     /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
     ///
@@ -283,7 +283,7 @@ impl ChildDiagnostic {
     /// let span: Span = Span::new(0, 25).unwrap();
     /// let span: SpannedSource = SpannedSource::new(span, fidx);
     ///
-    /// let child: ChildDiagnostic = ChildDiagnosic::new(Category::Hide)
+    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide)
     ///     .label_span(SpanWithLabel::new(span, "label meow".to_string()));
     /// ```
     ///

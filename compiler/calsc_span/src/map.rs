@@ -139,3 +139,9 @@ impl SourceMap {
         &mut self.files[idx.0]
     }
 }
+
+impl SourceMapFileIdx {
+    pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
+        SourceMapFileIdx(idx)
+    }
+}

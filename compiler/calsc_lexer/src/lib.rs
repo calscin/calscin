@@ -15,12 +15,18 @@
 //! Assuming you need to tokenize the file `helloworld.txt`, you can use the following:
 //!
 //! ```no_run
-//! use calsc_lexer::iterator::LexerTokenIterator;
+//! use std::fs;
+//! use std::str::CharIndices;
+//! use calsc_lexer::iterator::char::LexerCharReader;
+//! use calsc_span::SpanContext;
 //!
-//! let file_contents = std::fs::read_to_string("helloworld.txt").unwrap();
-//! let file_chars = file_contents.char_indices();
+//! let mut ctx: SpanContext = SpanContext::new();
+//! let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
 //!
-//! let iterator = LexerTokenIterator::new(file_chars);
+//! let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
+//! let file_chars: CharIndices<'_> = file_contents.char_indices();
+//!
+//! let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars, fidx);
 //! ```
 //!
 //! The token iterators can then be used as classical iterators (trough the [`Iterator`] trait), or with custom utilities

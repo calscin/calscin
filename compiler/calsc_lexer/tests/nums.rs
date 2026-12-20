@@ -9,11 +9,14 @@ use calsc_lexer::{
         },
     },
 };
+use calsc_span::SourceMapFileIdx;
 
 #[test]
 fn parse_int() {
-    let mut lexer =
-        LexerTokenIterator::new("123456789 0x75BCD15 0b111010110111100110100010101".char_indices());
+    let mut lexer = LexerTokenIterator::new(
+        "123456789 0x75BCD15 0b111010110111100110100010101".char_indices(),
+        unsafe { SourceMapFileIdx::from(0) },
+    );
 
     let a = lexer.next().unwrap();
     let b = lexer.next().unwrap();
@@ -51,6 +54,7 @@ fn parse_int() {
 fn parse_int_neg() {
     let mut lexer = LexerTokenIterator::new(
         "-123456789 -0x75BCD15 -0b111010110111100110100010101".char_indices(),
+        unsafe { SourceMapFileIdx::from(0) },
     );
 
     let a = lexer.next().unwrap();

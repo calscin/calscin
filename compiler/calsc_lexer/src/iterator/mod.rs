@@ -4,11 +4,12 @@
 //! potentially unneeded overhead.
 //!
 
-use calsc_diagnostics::{DiagOutput, Diagnostic};
-use calsc_span::SourceMapFileIdx;
+use calsc_diagnostics::{DiagOutput, Diagnostic, diag};
+use calsc_span::{SourceMapFileIdx, SpannedSource};
 use std::{hint::unreachable_unchecked, str::CharIndices};
 
 use crate::{
+    diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
     parses::{
         comments::parse_comment,
@@ -17,6 +18,7 @@ use crate::{
         parse_text_literal,
     },
     tokens::{Token, TokenKind, parse_token_kind},
+    try_create_span,
 };
 
 pub mod char;
@@ -66,12 +68,16 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// ```no_run
     /// use std::fs;
     /// use std::str::CharIndices;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::iterator::{char::LexerCharReader, LexerTokenIterator};
+    /// use calsc_span::SpanContext;
+    ///
+    /// let mut ctx: SpanContext = SpanContext::new();
+    /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
     ///
     /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
     /// let file_chars: CharIndices<'_> = file_contents.char_indices();
     ///
-    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
+    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, fidx);
     /// ```
     ///
     pub fn new(char_it: CharIndices<'contents>, f_idx: SourceMapFileIdx) -> Self {
@@ -94,11 +100,13 @@ impl<'contents> LexerTokenIterator<'contents> {
     ///
     /// # Example
     /// ```
-    /// use std::str::Chars;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
-    /// use calsc_lexer::tokens::{Token, TokenKind};
+    /// use std::fs;
+    /// use std::str::CharIndices;
+    /// use calsc_lexer::iterator::{char::LexerCharReader, LexerTokenIterator};
+    /// use calsc_span::{SpanContext, SourceMapFileIdx};
+    /// use calsc_lexer::tokens::{TokenKind, Token};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices(), unsafe { SourceMapFileIdx::from(0) });
     ///
     /// // Reads the next token without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
@@ -131,8 +139,9 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// use std::str::Chars;
     /// use calsc_lexer::iterator::LexerTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
+    /// use calsc_span::SourceMapFileIdx;
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices());
+    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices(), unsafe { SourceMapFileIdx::from(0) });
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();
@@ -204,7 +213,14 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_number(&mut self.char_it);
 
-            return Some(tok);
+            match tok {
+                Ok(v) => return Some(v),
+                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
+                    self.diagnostic_cache.push(diag);
+                    return self.next();
+                }
+                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
+            }
         }
 
         if peek_result == '-' {
@@ -248,7 +264,14 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         if can_be_ident_start(peek_result) {
             let tok = parse_identifier(&mut self.char_it);
 
-            return Some(tok);
+            match tok {
+                Ok(v) => return Some(v),
+                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
+                    self.diagnostic_cache.push(diag);
+                    return self.next();
+                }
+                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
+            }
         }
 
         if matches!(peek_result, '/' | '@')
@@ -257,7 +280,14 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_comment(&mut self.char_it);
 
-            return Some(tok);
+            match tok {
+                Ok(v) => return Some(v),
+                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
+                    self.diagnostic_cache.push(diag);
+                    return self.next();
+                }
+                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
+            }
         }
 
         if peek_result == '/' {
@@ -276,7 +306,15 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             return Some(self.char_it.create_tok(TokenKind::At, start, end));
         }
 
-        panic!("Invalid token!")
+        let span = SpannedSource::new(
+            try_create_span(self.char_it.pos().ind, 1).unwrap(),
+            self.char_it.f_idx,
+        );
+
+        self.diagnostic_cache
+            .push(diag!(InvalidTokenError { span }));
+
+        self.next()
     }
 }
 
