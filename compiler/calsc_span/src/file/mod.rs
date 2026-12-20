@@ -23,7 +23,7 @@ pub struct FilePos {
     pub byte_ind: usize,
 
     /// The global char indice of the position.
-    pub char_ind: usize,
+    pub char_ind: usize
 }
 
 /// Represents a source code file.

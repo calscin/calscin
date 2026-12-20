@@ -5,7 +5,7 @@
 //!
 
 use calsc_diagnostics::{DiagOutput, Diagnostic, diag};
-use calsc_span::{SourceMapFileIdx, SpannedSource};
+use calsc_span::{FileLines, SourceMapFileIdx, SpannedSource, file::SourceFile};
 use std::{hint::unreachable_unchecked, str::CharIndices};
 
 use crate::{
@@ -39,6 +39,7 @@ pub mod char;
 /// use std::fs;
 /// use std::str::CharIndices;
 /// use calsc_lexer::iterator::LexerTokenIterator;
+/// use calsc_span::SpanContext;
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
 /// let file_chars: CharIndices<'_> = file_contents.char_indices();
@@ -47,10 +48,17 @@ pub mod char;
 /// ```
 ///
 ///
-pub struct LexerTokenIterator<'contents> {
-    char_it: LexerCharReader<'contents>,
+pub struct LexerTokenIterator<'a> {
+    char_it: LexerCharReader<'a>,
 
     diagnostic_cache: Vec<Diagnostic>,
+
+    file_ctx: &'a mut SourceFile
+}
+
+#[repr(transparent)]
+pub struct PureTokenIterator<'a> {
+    char_it: LexerCharReader<'a>
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -59,7 +67,7 @@ pub struct LexerPos {
     pub ind: u32,
 }
 
-impl<'contents> LexerTokenIterator<'contents> {
+impl<'a> LexerTokenIterator<'a> {
     /// Creates a new token iterator using the provided char iterator.
     ///
     /// The token iterator is only valid when the char iterator is in scope.
@@ -80,9 +88,10 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, fidx);
     /// ```
     ///
-    pub fn new(char_it: CharIndices<'contents>, f_idx: SourceMapFileIdx) -> Self {
+    pub fn new(char_it: CharIndices<'a>, file: &'a mut SourceFile, f_idx: SourceMapFileIdx) -> Self {
         Self {
             char_it: LexerCharReader::new(char_it, f_idx),
+	    file_ctx: file,
             diagnostic_cache: vec![],
         }
     }
@@ -114,7 +123,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
+    pub fn peek_token_opt(&self) -> Option<Token<'a>> {
         let mut cloned = self.replicate();
 
         cloned.next()
@@ -149,7 +158,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'a>> {
         let mut cloned = self.replicate();
 
         for _ in 0..N {
@@ -163,9 +172,10 @@ impl<'contents> LexerTokenIterator<'contents> {
         cloned.next()
     }
 
-    pub fn replicate(&self) -> LexerTokenIterator<'contents> {
+    pub fn replicate(&self) -> LexerTokenIterator<'a> {
         Self {
             char_it: self.char_it.clone(),
+	    file_ctx
             diagnostic_cache: vec![],
         }
     }
