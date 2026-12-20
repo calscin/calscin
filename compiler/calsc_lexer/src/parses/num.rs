@@ -2,6 +2,7 @@
 //! Parsers related to number and numerals.
 //!
 
+use calsc_diagnostics::Diagnosed;
 use calsc_utils::maths::gcd;
 
 use crate::{
@@ -47,7 +48,9 @@ use crate::{
 ///  | Hexadecimal | `0x`   |
 ///  | Binary      | `0b`   |
 ///
-pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token<'contents> {
+pub fn parse_number<'contents>(
+    reader: &mut LexerCharReader<'contents>,
+) -> Diagnosed<Token<'contents>> {
     let start_char_ind = reader.pos();
 
     let mut within_floating_part = false;
@@ -122,5 +125,5 @@ pub fn parse_number<'contents>(reader: &mut LexerCharReader<'contents>) -> Token
 
     let end = reader.pos();
 
-    reader.create_tok(TokenKind::Literal(literal), start_char_ind, end)
+    Ok(reader.create_tok(TokenKind::Literal(literal), start_char_ind, end))
 }
