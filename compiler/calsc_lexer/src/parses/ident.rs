@@ -1,9 +1,13 @@
+use calsc_diagnostics::Diagnosed;
+
 use crate::{
     iterator::char::LexerCharReader,
     tokens::{Token, TokenKind, idents::parse_ident_kind},
 };
 
-pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> Token<'contents> {
+pub fn parse_identifier<'contents>(
+    reader: &mut LexerCharReader<'contents>,
+) -> Diagnosed<Token<'contents>> {
     debug_assert!(
         can_be_ident_start(reader.peek()),
         "The start of the identifier was not a identifier valid startchar"
@@ -34,7 +38,7 @@ pub fn parse_identifier<'contents>(reader: &mut LexerCharReader<'contents>) -> T
 
     let ident_kind = parse_ident_kind!(raw_str);
 
-    reader.create_tok(TokenKind::Ident(ident_kind), ident_start_pos, ident_end_pos)
+    Ok(reader.create_tok(TokenKind::Ident(ident_kind), ident_start_pos, ident_end_pos))
 }
 
 #[inline]

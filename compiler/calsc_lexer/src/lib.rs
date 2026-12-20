@@ -65,3 +65,13 @@ pub(crate) fn try_create_span(start: u32, len: u32) -> Diagnosed<Span> {
         Err(emit_macro!(global WideFileBug{}))
     }
 }
+
+pub(crate) fn try_create_span_begin_end(begin: u32, end: u32) -> Diagnosed<Span> {
+    let span = Span::from_start_end(begin, end);
+
+    if let Some(span) = span {
+        Ok(span)
+    } else {
+        Err(emit_macro!(global WideFileBug{}))
+    }
+}
