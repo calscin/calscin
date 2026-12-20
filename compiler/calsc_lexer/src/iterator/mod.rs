@@ -4,7 +4,9 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::CharIndices;
+use calsc_diagnostics::{DiagOutput, Diagnostic};
+use calsc_span::SourceMapFileIdx;
+use std::{hint::unreachable_unchecked, str::CharIndices};
 
 use crate::{
     iterator::char::LexerCharReader,
@@ -43,10 +45,10 @@ pub mod char;
 /// ```
 ///
 ///
-#[derive(Clone)]
-#[repr(transparent)]
 pub struct LexerTokenIterator<'contents> {
     char_it: LexerCharReader<'contents>,
+
+    diagnostic_cache: Vec<Diagnostic>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -72,9 +74,10 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
     /// ```
     ///
-    pub fn new(char_it: CharIndices<'contents>) -> Self {
+    pub fn new(char_it: CharIndices<'contents>, f_idx: SourceMapFileIdx) -> Self {
         Self {
-            char_it: LexerCharReader::new(char_it),
+            char_it: LexerCharReader::new(char_it, f_idx),
+            diagnostic_cache: vec![],
         }
     }
 
@@ -104,7 +107,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// ```
     ///
     pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
-        let mut cloned = self.clone();
+        let mut cloned = self.replicate();
 
         cloned.next()
     }
@@ -138,7 +141,7 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// ```
     ///
     pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
-        let mut cloned = self.clone();
+        let mut cloned = self.replicate();
 
         for _ in 0..N {
             let opt = cloned.next(); // Skip token
@@ -149,6 +152,13 @@ impl<'contents> LexerTokenIterator<'contents> {
         }
 
         cloned.next()
+    }
+
+    pub fn replicate(&self) -> LexerTokenIterator<'contents> {
+        Self {
+            char_it: self.char_it.clone(),
+            diagnostic_cache: vec![],
+        }
     }
 }
 
@@ -210,7 +220,14 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_text_literal::<true>(&mut self.char_it);
 
-            return Some(tok);
+            match tok {
+                Ok(v) => return Some(v),
+                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
+                    self.diagnostic_cache.push(diag);
+                    return self.next();
+                }
+                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
+            }
         }
 
         if peek_result == '\"'
@@ -218,7 +235,14 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         {
             let tok = parse_text_literal::<false>(&mut self.char_it);
 
-            return Some(tok);
+            match tok {
+                Ok(v) => return Some(v),
+                Err(DiagOutput::LocalAborted(diag)) | Err(DiagOutput::Delayed(diag)) => {
+                    self.diagnostic_cache.push(diag);
+                    return self.next();
+                }
+                Err(DiagOutput::GlobalAborted) => unsafe { unreachable_unchecked() },
+            }
         }
 
         if can_be_ident_start(peek_result) {

@@ -7,7 +7,9 @@
 
 use calsc_span::SpanContext;
 
-use crate::Diagnostic;
+pub type StatelessEmitter<'a> = PrettyEmitter<'a>;
+
+use crate::{Diagnostic, emit, pretty::PrettyEmitter};
 
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
@@ -29,4 +31,13 @@ impl<'ctx> DiagnosticEmitContext<'ctx> {
     pub fn new(spans: &'ctx SpanContext) -> DiagnosticEmitContext<'ctx> {
         Self { spans }
     }
+}
+
+pub fn global_emit(diags: &[&Diagnostic]) {
+    let fake_span_ctx = SpanContext::new();
+    let fake_ctx = DiagnosticEmitContext::new(&fake_span_ctx);
+
+    let emitter = StatelessEmitter::new(fake_ctx);
+
+    emitter.emit(diags);
 }

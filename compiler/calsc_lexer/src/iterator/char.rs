@@ -1,6 +1,6 @@
 use std::str::CharIndices;
 
-use calsc_span::Span;
+use calsc_span::{SourceMapFileIdx, Span};
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{
@@ -37,6 +37,8 @@ pub struct LexerCharReader<'contents> {
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     pub last_spacing_pos: usize,
+
+    pub f_idx: SourceMapFileIdx,
 
     /// The *inner* character iterator of the reader.
     contents: PeekableChars<'contents>,
@@ -104,9 +106,10 @@ impl<'contents> LexerCharReader<'contents> {
     /// # }
     /// ```
     ///
-    pub fn new(chars: CharIndices<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>, f_idx: SourceMapFileIdx) -> Self {
         Self {
             last_spacing_pos: 0,
+	    f_idx,
             contents: chars.into(),
         }
     }

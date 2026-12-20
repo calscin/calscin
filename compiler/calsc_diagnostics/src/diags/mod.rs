@@ -200,7 +200,7 @@ impl Diagnostic {
     }
 
     pub fn is_globally_aborting(&self) -> bool {
-	self.forced_abort || self.code.category.is_globally_aborting()
+        self.forced_abort || self.code.category.is_globally_aborting()
     }
 }
 

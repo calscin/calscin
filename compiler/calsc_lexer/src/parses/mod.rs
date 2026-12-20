@@ -2,11 +2,15 @@
 //! Parsing of complex elements within the lexer such as numbers and more.
 //!
 
+use calsc_diagnostics::{Diagnosed, diag_latch, emit};
+use calsc_span::SpannedSource;
 use calsc_utils::str::PeekableSizedChars;
 
 use crate::{
+    diagnostics::MissingCharError,
     iterator::char::{EscapingCharReader, LexerCharReader},
     tokens::{Token, TokenKind, is_terminating_char, lits::Literal},
+    try_create_span,
 };
 
 pub mod comments;
@@ -29,7 +33,9 @@ pub mod num;
 ///
 pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     reader: &mut LexerCharReader<'contents>,
-) -> Token<'contents> {
+) -> Diagnosed<Token<'contents>> {
+    diag_latch!({});
+
     let delimiter_char = const { if CHAR_LITERAL { '\'' } else { '\"' } };
 
     let text_start_pos = reader.pos();
@@ -63,13 +69,22 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     let lit: Literal<'contents>;
 
     if const { CHAR_LITERAL } {
-        let (char, _) = content_iter
-            .read_escape_opt(true)
-            .expect("Not enough chars to finish character literal");
-
-        lit = Literal::Char(char)
+        if let Some((char, _)) = content_iter.read_escape_opt(true) {
+            lit = Literal::Char(char)
+        } else {
+            return Err(emit!(delayed MissingCharError::None{}));
+        }
     } else {
         lit = Literal::String(content_iter)
+    }
+
+    if reader.read_opt() != Some(delimiter_char) {
+        let invalid_del_span =
+            SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
+
+        return Err(
+            emit!(delayed MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),
+        );
     }
 
     assert_eq!(
@@ -80,5 +95,5 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
 
     let text_lit_end = reader.pos();
 
-    reader.create_tok(TokenKind::Literal(lit), text_start_pos, text_lit_end)
+    Ok(reader.create_tok(TokenKind::Literal(lit), text_start_pos, text_lit_end))
 }

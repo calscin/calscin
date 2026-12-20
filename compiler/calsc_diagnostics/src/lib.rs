@@ -104,7 +104,7 @@ pub enum DiagOutput {
 
     /// A diagnostic that wasn't emitted yet.
     /// This is mainly used within the lexer.
-    Delayed(Diagnostic)
+    Delayed(Diagnostic),
 }
 
 /// The standard return type to use with elements potentially returning diagnostics on top of some value.
@@ -177,9 +177,9 @@ impl Category {
 
     /// Determines if a generic diagnostic with the given category should globally abort the compiling attempt upon emittion.
     pub fn is_globally_aborting(&self) -> bool {
-	match &self {
-	    &Category::Level(lv) => lv.globally_aborting(),
-	    _ => false
-	}
+        match &self {
+            &Category::Level(lv) => lv.globally_aborting(),
+            _ => false,
+        }
     }
 }

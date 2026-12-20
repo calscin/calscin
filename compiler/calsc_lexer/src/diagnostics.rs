@@ -18,6 +18,31 @@ pub struct InvalidTokenError {
 }
 
 #[derive(Diagnostic)]
+pub enum MissingCharError {
+    #[code(id = 1, category(error))]
+    #[title = "Missing {choice} here"]
+    SingleChoice {
+        choice: char,
+
+        #[primary_span]
+        span: SpannedSource,
+    },
+
+    #[code(id = 1, category(error))]
+    #[title = "Missing one of {choices}"] 
+    MultiChoice {
+        choices: String,
+
+	#[primary_span]
+	span: SpannedSource
+    },
+
+    #[code(id = 1, category(error))]
+    #[title = "Missing a character / symbol here"]
+    None {},
+}
+
+#[derive(Diagnostic)]
 pub enum ExpectedCharError {
     #[code(id = 1, category(error))]
     #[title = "Expected {char} got {got}"]

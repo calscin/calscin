@@ -30,9 +30,38 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 
+use calsc_diagnostics::emit as emit_macro;
+
+use calsc_diagnostics::Diagnosed;
+use calsc_proc_macros::Diagnostic;
+use calsc_span::Span;
+
+pub mod diagnostics;
 pub mod parses;
 pub mod tokens;
-pub mod diagnostics;
 
 pub mod iterator;
 pub(crate) mod macros;
+
+#[derive(Diagnostic)]
+#[code(id = 999, category(bug))]
+#[title = "More than 4294967296 bytes (2^32) bytes in this file!"]
+#[message(
+    msg = "This causes the spanning system to fail fitting such position in a layout",
+    category(info)
+)]
+#[message(
+    msg = "If this is ever a problem, consider an alternative project structure :3",
+    category(bug)
+)]
+pub struct WideFileBug {}
+
+pub(crate) fn try_create_span(start: u32, len: u32) -> Diagnosed<Span> {
+    let span = Span::new(start, len);
+
+    if let Some(span) = span {
+        Ok(span)
+    } else {
+        Err(emit_macro!(global WideFileBug{}))
+    }
+}
