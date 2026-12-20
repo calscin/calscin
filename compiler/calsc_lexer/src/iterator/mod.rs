@@ -201,7 +201,7 @@ impl<'a> Iterator for PureTokenIterator<'a> {
             return Some(Ok(self.char_it.create_tok(TokenKind::EOF, curr, curr)));
         }
 
-        if matches!(peek_result, ' ' | '\n' | '\t') {
+        if matches!(peek_result, ' ') {
             self.char_it.read();
             return self.next();
         }
