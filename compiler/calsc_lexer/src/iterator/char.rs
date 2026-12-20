@@ -162,7 +162,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// # let fidx = unsafe { SourceMapFileIdx::from(0) }; 
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
     ///
     /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
@@ -186,7 +186,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// # let fidx = unsafe { SourceMapFileIdx::from(0) }; 
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices(), fidx);
     ///
     /// assert_eq!(reader.read_opt(), Some(' '));
@@ -312,7 +312,7 @@ impl<'contents> LexerCharReader<'contents> {
     /// # fn main() {
     /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
     /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
-    /// 
+    ///
     /// reader.skip_n::<2>();
     /// assert_eq!(reader.read_opt(), Some('c'));
     /// # }

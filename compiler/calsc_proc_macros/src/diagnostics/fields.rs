@@ -34,7 +34,7 @@ impl FieldInfo {
                     && !primary_span
                     && context_span.is_none() =>
                 {
-		    attribute.meta.require_path_only()?;
+                    attribute.meta.require_path_only()?;
                     primary_span = true;
                 }
 
@@ -44,18 +44,17 @@ impl FieldInfo {
                 {
                     let lit_value = &attribute.meta.require_name_value()?.value;
 
-                    if let Expr::Lit(lit) = &lit_value && let Lit::Str(str_lit) = &lit.lit {
+                    if let Expr::Lit(lit) = &lit_value
+                        && let Lit::Str(str_lit) = &lit.lit
+                    {
                         context_span = Some(parse_formatted_message(str_lit, enforce_self)?)
                     } else {
                         return Err(SynError::new(lit_value.span(), "Expected str lit"));
                     }
                 }
 
-                _ if attribute.meta.path().is_ident("child")
-                    && allow_children
-                    && !child =>
-                {
-		    attribute.meta.require_path_only()?;
+                _ if attribute.meta.path().is_ident("child") && allow_children && !child => {
+                    attribute.meta.require_path_only()?;
                     child = true;
                 }
 

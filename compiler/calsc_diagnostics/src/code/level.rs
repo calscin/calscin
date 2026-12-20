@@ -95,6 +95,6 @@ impl Level {
     /// abort the global compiling attempt.
     #[inline]
     pub const fn globally_aborting(&self) -> bool {
-	matches!(self, Self::Bug)
+        matches!(self, Self::Bug)
     }
 }

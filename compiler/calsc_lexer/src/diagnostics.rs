@@ -29,12 +29,12 @@ pub enum MissingCharError {
     },
 
     #[code(id = 1, category(error))]
-    #[title = "Missing one of {choices}"] 
+    #[title = "Missing one of {choices}"]
     MultiChoice {
         choices: String,
 
-	#[primary_span]
-	span: SpannedSource
+        #[primary_span]
+        span: SpannedSource,
     },
 
     #[code(id = 1, category(error))]
