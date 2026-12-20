@@ -72,6 +72,7 @@ pub enum Category {
 ///
 pub trait IntoDiagnostic {
     /// Consumes `self` and makes an [`Diagnostic`] out of it.
+    #[allow(clippy::wrong_self_convention)]
     fn into_diag(&self) -> Diagnostic;
 }
 
@@ -83,8 +84,41 @@ pub trait IntoDiagnostic {
 ///
 pub trait IntoChildDiagnostic {
     /// Consumes `self` and makes an [`ChildDiagnostic`] out of it.
+    #[allow(clippy::wrong_self_convention)]
     fn into_child(&self) -> ChildDiagnostic;
 }
+
+/// Represents the *error-ing* side of an element that might output some diagnostics as error.
+/// Notably, this handles for multiple states and distributions of the errors.
+///
+/// [`DiagOutput::GlobalAborted`] is used for diagnostics that have caused the entire compilation to be aborted.
+/// [`DiagOutput::LocalAborted`] is used for diagnostics that have caused a small / local part of the process to be closed. For example an AST node.
+/// [`DiagOutput::Delayed`] is used to give errors that are yet to be emitted. This is mostly used for lexer contained diagnostics (eg: lexer parsing diagnostics).
+#[derive(Debug)]
+pub enum DiagOutput {
+    /// An *already emitted* diagnostic that caused/will cause the global termination / abortion
+    /// of the compiling process on this project.
+    GlobalAborted,
+
+    /// An *already emitted* diagnostic that caused/will cause the "skipping" of the region / ignoring of the region. The region is usually fairly small like an AST node.
+    LocalAborted(Diagnostic),
+
+    /// A diagnostic that wasn't emitted yet.
+    /// This is mainly used within the lexer.
+    Delayed(Diagnostic)
+}
+
+/// The standard return type to use with elements potentially returning diagnostics on top of some value.
+pub type Diagnosed<K> = Result<K, DiagOutput>;
+
+/// A type to represent cases where a diagnostic is guaranteed to be thrown!.
+/// This is intentionally compatible with [`Diagnosed`].
+///
+/// *This might use the never type or similar in the future*
+pub type AlwaysDiagnostic = Result<(), DiagOutput>;
+
+/// A type to represent cases where a diagnostic *may* be thrown but never another value.
+pub type MaybeDiagnostic = Option<DiagOutput>;
 
 impl Category {
     /// Creates a new [`Category::Hide`] category.
