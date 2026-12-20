@@ -4,9 +4,9 @@
 //! potentially unneeded overhead.
 //!
 
-use calsc_diagnostics::{Diagnosed, Diagnostic, emit};
-use calsc_span::{FileLines, SourceMapFileIdx, SpannedSource, file::SourceFile};
-use std::{hint::unreachable_unchecked, str::CharIndices};
+use calsc_diagnostics::{DiagOutput, Diagnosed, Diagnostic, emit};
+use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
+use std::str::CharIndices;
 
 use crate::{
     diagnostics::InvalidTokenError,
@@ -49,7 +49,7 @@ pub mod char;
 ///
 ///
 pub struct LexerTokenIterator<'a> {
-    char_it: PureTokenIterator<'a>,
+    pure_inner: PureTokenIterator<'a>,
 
     diagnostic_cache: Vec<Diagnostic>,
 
@@ -95,7 +95,7 @@ impl<'a> LexerTokenIterator<'a> {
         f_idx: SourceMapFileIdx,
     ) -> Self {
         Self {
-            char_it: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
+            pure_inner: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
             file_ctx: file,
             diagnostic_cache: vec![],
         }
@@ -174,7 +174,7 @@ impl<'a> LexerTokenIterator<'a> {
     }
 
     pub fn replicate_pure(&self) -> PureTokenIterator<'a> {
-        self.char_it.clone()
+        self.pure_inner.clone()
     }
 }
 
@@ -293,14 +293,31 @@ impl<'a> Iterator for PureTokenIterator<'a> {
     }
 }
 
-impl Into<u32> for LexerPos {
-    fn into(self) -> u32 {
-        self.ind
+impl<'a> Iterator for LexerTokenIterator<'a> {
+    type Item = Token<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let pure_result = self.pure_inner.next()?;
+
+        match pure_result {
+            Ok(v) => Some(v),
+            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
+                self.diagnostic_cache.push(*diag);
+                self.next()
+            }
+            Err(DiagOutput::GlobalAborted) => unreachable!(),
+        }
     }
 }
 
-impl Into<usize> for LexerPos {
-    fn into(self) -> usize {
-        self.ind as usize
+impl From<LexerPos> for u32 {
+    fn from(value: LexerPos) -> Self {
+        value.ind
+    }
+}
+
+impl From<LexerPos> for usize {
+    fn from(value: LexerPos) -> Self {
+        value.ind as usize
     }
 }
