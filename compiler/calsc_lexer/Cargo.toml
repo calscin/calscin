@@ -11,4 +11,4 @@ calsc_proc_macros = { path = "../calsc_proc_macros"}
 
 [package.metadata.docs.rs]
 all-features = true
-rustdoc-args = ["--document-private-items"]
+rustdoc-args = ["--document-private-items", "--show-type-layout"]

@@ -9,4 +9,4 @@ str = []
 
 [package.metadata.docs.rs]
 all-features = true
-rustdoc-args = ["--document-private-items"]
+rustdoc-args = ["--document-private-items", "--show-type-layout"]
