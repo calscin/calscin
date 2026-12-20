@@ -198,6 +198,10 @@ impl Diagnostic {
         self.spans.push_with_label(span);
         self
     }
+
+    pub fn is_globally_aborting(&self) -> bool {
+	self.forced_abort || self.code.category.is_globally_aborting()
+    }
 }
 
 impl ChildDiagnostic {

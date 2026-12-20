@@ -6,15 +6,14 @@ pub(crate) mod child;
 pub(crate) mod fields;
 pub(crate) mod fmt;
 
+use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStreamV2;
 use quote::quote;
 use syn::{
     Attribute, Data, DeriveInput, Error as SynError, Expr, Ident, Lit, Meta, MetaList, Variant,
-    parse, punctuated::Punctuated, spanned::Spanned, token::Comma,
+    parse, punctuated::Punctuated, spanned::Spanned, token::Comma
 };
-
-use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
 
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
@@ -23,13 +22,15 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     let name = input.ident.clone();
 
+    type VariantBody = TokenStreamV2;
+    type VariantParamsGlue = Option<TokenStreamV2>;
+    type VariantGlue = ((VariantBody, VariantParamsGlue), Option<Ident>);
+
     // Variant glues
-    let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = match &input
-        .data
-    {
+    let variant_glues: Vec<VariantGlue> = match &input.data {
         Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
         Data::Enum(en) => {
-            let mut glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = vec![];
+            let mut glues: Vec<VariantGlue> = vec![];
 
             for variant in &en.variants {
                 glues.push((

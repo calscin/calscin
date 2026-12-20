@@ -174,4 +174,12 @@ impl Category {
     pub const fn level(lv: Level) -> Category {
         Category::Level(lv)
     }
+
+    /// Determines if a generic diagnostic with the given category should globally abort the compiling attempt upon emittion.
+    pub fn is_globally_aborting(&self) -> bool {
+	match &self {
+	    &Category::Level(lv) => lv.globally_aborting(),
+	    _ => false
+	}
+    }
 }

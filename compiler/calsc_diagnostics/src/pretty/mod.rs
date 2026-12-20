@@ -71,6 +71,8 @@ use crate::{
     pretty::{parts::PrettiedDiagnostic, rendering::RenderingConfig},
 };
 
+use std::{io::Write, process::ExitCode};
+
 pub mod buff;
 pub(crate) mod lines;
 pub mod parts;
@@ -102,6 +104,8 @@ pub struct PrettyEmitter<'ctx> {
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
     fn emit(&self, diags: &[&Diagnostic]) {
+	let has_global_abort = diags.iter().any(|d| d.is_globally_aborting());
+	
         let prettied_vec: Vec<PrettiedDiagnostic<'_>> = diags
             .into_iter()
             .map(|diag| PrettiedDiagnostic::from_diagnostic(diag, self))
@@ -109,7 +113,12 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
 
         let str = self.render(&prettied_vec, &RenderingConfig::normal());
 
-        println!("{str}");
+        std::io::stdout().write_all(str.as_bytes()).expect("Couldn't write diagnostic to stdout:");
+
+	// If there's at least one diagnostic with a global abort, we shut this compiler down!
+	if has_global_abort {
+	    std::process::exit(1);
+	}
     }
 }
 

@@ -90,4 +90,11 @@ impl Level {
             Self::Info => 'I',
         }
     }
+
+    /// Determines if a generic diagnostic with the given [`Level`] should immediately
+    /// abort the global compiling attempt.
+    #[inline]
+    pub const fn globally_aborting(&self) -> bool {
+	matches!(self, Self::Bug)
+    }
 }
