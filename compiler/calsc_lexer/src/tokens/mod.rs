@@ -86,6 +86,35 @@ impl<'file> Token<'file> {
     }
 }
 
+impl<'file> TokenKind<'file> {
+    /// Determines if the kind of the token is considered *spacing syntaxic sugar*.
+    /// `strict_newline` determines if we also consider **newline** characters as *spacing sugar*.
+    ///
+    /// This allows for both *space strict* and *space tolerant* parsing, indeed, this allows for expression such as:
+    /// ```text
+    /// pub mykeyWord=hey;
+    /// pub mykeyWord = hey;
+    /// ```
+    ///
+    /// to be both valid under a *tolerant* parser, whilst still allowing strict parsers to not tolerate spaces.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_lexer::TokenKind;
+    ///
+    /// assert!(TokenKind::NewLine.is_space_sugar());
+    /// assert!(TokenKind::Tab.is_space_sugar());
+    /// ```
+    ///
+    pub fn is_space_sugar(&self, strict_newline: bool) -> bool {
+        match self {
+            Self::Tab => true,
+            Self::NewLine => !strict_newline,
+            _ => false,
+        }
+    }
+}
+
 /// Determines if the given `char` is a character that terminates most parsing in the lexer (such as string parsing, number parsing or more).
 /// These "terminating" chars being currently the following:
 /// - ```\n```
