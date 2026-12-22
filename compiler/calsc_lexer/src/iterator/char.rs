@@ -1,6 +1,6 @@
 use std::str::CharIndices;
 
-use calsc_span::Span;
+use calsc_span::{SourceMapFileIdx, Span};
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{
@@ -25,11 +25,15 @@ use crate::{
 /// use std::fs;
 /// use std::str::CharIndices;
 /// use calsc_lexer::iterator::char::LexerCharReader;
+/// use calsc_span::SpanContext;
+///
+/// let mut ctx: SpanContext = SpanContext::new();
+/// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
 ///
 /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
 /// let file_chars: CharIndices<'_> = file_contents.char_indices();
 ///
-/// let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars);
+/// let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars, fidx);
 /// ```
 ///
 #[derive(Clone)]
@@ -37,6 +41,8 @@ pub struct LexerCharReader<'contents> {
     /// The last indice where there was a space.
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     pub last_spacing_pos: usize,
+
+    pub f_idx: SourceMapFileIdx,
 
     /// The *inner* character iterator of the reader.
     contents: PeekableChars<'contents>,
@@ -92,21 +98,25 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```no_run
-    /// use std::fs;
     /// use std::str::CharIndices;
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// use calsc_span::SpanContext;
     ///
     /// # fn main() {
-    /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
+    /// let mut ctx = SpanContext::new();
+    /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
+    ///
+    /// let file_contents: &str = &ctx.source_map.file(fidx).contents;
     /// let file_chars: CharIndices = file_contents.char_indices();
     ///
-    /// let char_reader: LexerCharReader = LexerCharReader::new(file_chars);
+    /// let char_reader: LexerCharReader = LexerCharReader::new(file_chars, fidx);
     /// # }
     /// ```
     ///
-    pub fn new(chars: CharIndices<'contents>) -> Self {
+    pub fn new(chars: CharIndices<'contents>, f_idx: SourceMapFileIdx) -> Self {
         Self {
             last_spacing_pos: 0,
+            f_idx,
             contents: chars.into(),
         }
     }
@@ -121,9 +131,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     /// #
     /// assert!(reader.can_read());
     /// # }
@@ -145,10 +157,13 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```
-    ///  use calsc_lexer::iterator::char::LexerCharReader;
+    /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
     /// assert!(reader.can_read_n::<2>());
     /// # }
@@ -167,9 +182,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new(" e".char_indices(), fidx);
     ///
     /// assert_eq!(reader.read_opt(), Some(' '));
     ///
@@ -191,8 +208,10 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::{LexerPos, char::LexerCharReader};
+    /// # use calsc_span::SourceMapFileIdx;
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
     ///
-    /// let mut reader: LexerCharReader = LexerCharReader::new(" e".char_indices());
+    /// let mut reader: LexerCharReader = LexerCharReader::new(" e".char_indices(), fidx);
     /// let pos: LexerPos = reader.pos();
     /// ```
     ///
@@ -213,9 +232,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices(), fidx);
     /// assert_eq!(reader.read_opt(), Some('a'));
     /// # }
     /// ```
@@ -239,9 +260,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("a".char_indices(), fidx);
     /// unsafe { assert_eq!(reader.read(), 'a') };
     /// # }
     /// ```
@@ -259,9 +282,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("ab".char_indices(), fidx);
     ///
     /// reader.skip();
     /// assert_eq!(reader.read_opt(), Some('b'));
@@ -281,9 +306,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
     /// reader.skip_n::<2>();
     /// assert_eq!(reader.read_opt(), Some('c'));
@@ -313,9 +340,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
     /// assert_eq!(reader.peek_opt(), Some('a'));
     /// assert_eq!(reader.peek_opt(), Some('a')); // iterator hasn't moved.
@@ -338,9 +367,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
     /// assert_eq!(reader.peek(), 'a');
     /// assert_eq!(reader.peek(), 'a'); // iterator hasn't moved.
@@ -367,9 +398,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// # Example
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     ///
     /// assert_eq!(reader.peek_n::<2>(), Some('c'));
     /// # }
@@ -391,9 +424,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     /// use calsc_lexer::iterator::{char::LexerCharReader, LexerPos};
     /// use calsc_lexer::tokens::TokenKind;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let mut reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     /// let pos: LexerPos = reader.pos();
     ///
     /// let kind = TokenKind::EOF;
@@ -419,9 +454,11 @@ impl<'contents> LexerCharReader<'contents> {
     /// ```
     /// use calsc_lexer::iterator::char::LexerCharReader;
     /// use calsc_utils::str::PeekableChars;
+    /// # use calsc_span::SourceMapFileIdx;
     ///
     /// # fn main() {
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices());
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     /// let char_iterator: PeekableChars<'_> = reader.inner_iter();
     /// # }
     /// ```

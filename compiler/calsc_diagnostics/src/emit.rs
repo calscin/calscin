@@ -7,12 +7,15 @@
 
 use calsc_span::SpanContext;
 
-use crate::Diagnostic;
+/// The emitter type to use for global emitting.
+pub type StatelessEmitter<'a> = PrettyEmitter<'a>;
+
+use crate::{Diagnostic, pretty::PrettyEmitter};
 
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
     /// Emits a given selection of diagnostics.
-    fn emit(&self, diag: &[&Diagnostic]);
+    fn emit(&self, diag: &[Diagnostic]);
 }
 
 /// The *context* of the Diagnostic emitting.
@@ -29,4 +32,16 @@ impl<'ctx> DiagnosticEmitContext<'ctx> {
     pub fn new(spans: &'ctx SpanContext) -> DiagnosticEmitContext<'ctx> {
         Self { spans }
     }
+}
+
+/// Emits the given [`Diagnostic`] list globally without using any predefined emitter.
+/// Please note that this does not work with any Diagnostic containing spans and will cause some panics if
+/// still used with them
+pub fn global_emit(diags: &[Diagnostic]) {
+    let fake_span_ctx = SpanContext::new();
+    let fake_ctx = DiagnosticEmitContext::new(&fake_span_ctx);
+
+    let emitter = StatelessEmitter::new(fake_ctx);
+
+    emitter.emit(diags);
 }

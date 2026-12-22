@@ -3,7 +3,7 @@
 //!
 //! For more informations about Spans, check out [`span`].
 //!
-//!
+//
 
 #![warn(missing_docs)]
 
@@ -82,6 +82,12 @@ impl SpanContext {
         Self {
             source_map: SourceMap::new(),
         }
+    }
+}
+
+impl Default for SpanContext {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

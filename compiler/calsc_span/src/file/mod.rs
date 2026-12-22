@@ -60,10 +60,10 @@ impl SourceFile {
     /// use calsc_span::file::SourceFile;
     ///
     /// let content: String = "hello world :3".to_string();
-    /// let file: SourceFile = SourceFile::from_str(content);
+    /// let file: SourceFile = SourceFile::from_contents(content);
     /// ```
     ///
-    pub fn from_str(contents: String) -> SourceFile {
+    pub fn from_contents(contents: String) -> SourceFile {
         Self {
             name: None,
             contents,
@@ -107,7 +107,7 @@ impl SourceFile {
     /// use calsc_span::file::SourceFile;
     ///
     /// let content: String = "hello world :3".to_string();
-    /// let mut file: SourceFile = SourceFile::from_str(content);
+    /// let mut file: SourceFile = SourceFile::from_contents(content);
     ///
     /// file.complete_lines();
     /// ```
@@ -119,7 +119,7 @@ impl SourceFile {
             .lines
             .lines
             .last()
-            .and_then(|line| Some(line.start))
+            .map(|line| line.start)
             .unwrap_or(BytePos(0));
 
         let mut i: usize = starting_point.0 as usize;

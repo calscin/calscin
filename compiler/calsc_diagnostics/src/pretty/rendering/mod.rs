@@ -2,6 +2,10 @@
 //! The actual rendering process within the Pretty emitter.
 //!
 
+// We allow this simply because rendering needs a lot of changing data and compacting it further would just add
+// complexity
+#![allow(clippy::too_many_arguments)]
+
 use std::{
     cmp::{Ordering, Reverse},
     collections::BTreeMap,
@@ -27,7 +31,7 @@ use crate::{
 
 pub(crate) mod margin;
 
-pub(crate) const ANONYMIZED_LINE_NUM: &'static str = "LL";
+pub(crate) const ANONYMIZED_LINE_NUM: &str = "LL";
 
 /// The configuration for rendering using the Pretty Emitter.
 pub struct RenderingConfig {

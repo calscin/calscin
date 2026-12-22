@@ -164,7 +164,7 @@ impl<'a> MultiLineAnnot<'a> {
             start: self.start.clone().sub_column(1),
             end: self.end.clone(),
             kind: self.kind.clone(),
-            label: self.label.clone(),
+            label: self.label,
             t: LineAnnotationType::MultiEnd(self.depth),
             highlight: self.highlight,
         }
@@ -243,8 +243,7 @@ impl PrettiedEmitSourceMap for SourceFile {
 
         if let Some(annotation) = annotations
             .iter()
-            .filter(|a| content_len + 1 < a.span.end.inner() as usize)
-            .next()
+            .find(|a| content_len + 1 < a.span.end.inner() as usize)
         {
             panic!("Annotation {annotation:?} was out of scope!");
         }
@@ -283,7 +282,7 @@ impl PrettiedEmitSourceMap for SourceFile {
             }
 
             if start.line_idx == end.line_idx && start.byte_column == end.byte_column {
-                end.byte_column = end.byte_column + 1;
+                end.byte_column += 1;
             }
 
             if start.line_idx == end.line_idx {
@@ -369,7 +368,7 @@ impl PrettiedEmitSourceMap for SourceFile {
 
                 let until = (ann.start.line_idx..middle)
                     .rev()
-                    .filter_map(|line| Some((line + 1, self.line_str(line))))
+                    .map(|line| (line + 1, self.line_str(line)))
                     .find(|(_, s)| filter(s))
                     .map_or(ann.start.line_idx, |(line, _)| line);
 

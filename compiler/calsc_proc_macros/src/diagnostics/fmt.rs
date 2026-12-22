@@ -26,6 +26,7 @@ pub fn parse_formatted_message(
                 }
 
                 used_fields.push(&value[inside_starting_ind.unwrap()..ind]);
+                inside_starting_ind = None;
             }
             _ => {}
         }

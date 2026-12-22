@@ -13,6 +13,8 @@ dependencies = [
 name = "calsc_lexer"
 version = "0.0.0"
 dependencies = [
+ "calsc_diagnostics",
+ "calsc_proc_macros",
  "calsc_span",
  "calsc_utils",
 ]

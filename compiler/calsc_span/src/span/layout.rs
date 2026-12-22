@@ -8,6 +8,7 @@
 //!
 //! Here's the list of all available layouts:
 //! - (Prefix: `0b1`) [`ZeroMetaLayoutVariant`] (also [`SpanLayout::ZeroMeta`]) represents a [`Span`] without any metadata that differs from the default / common case.
+//!
 //! It is notably useful to store large sizes or start indices.
 //!
 //! The convention is usually to place the prefix field at the start of each layout.
@@ -66,7 +67,7 @@ impl SpanLayout {
     ///
     #[inline(always)] // We strictly enforce inlining because we only have one layout.
     pub const fn attempt_make(start: u32, len: u32) -> Option<Span> {
-        ZeroMetaLayoutVariant::new(len, start)
+        ZeroMetaLayoutVariant::try_new(len, start)
     }
 }
 
@@ -83,7 +84,7 @@ impl ZeroMetaLayoutVariant {
     /// See [`ZeroMetaLayoutVariant`] for layout details.
     ///
     #[inline]
-    pub const fn new(len: u32, start: u32) -> Option<Span> {
+    pub const fn try_new(len: u32, start: u32) -> Option<Span> {
         if Self::LEN.toobig_mask(len) != 0 {
             return None;
         }

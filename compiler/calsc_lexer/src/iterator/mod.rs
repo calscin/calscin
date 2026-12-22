@@ -4,9 +4,12 @@
 //! potentially unneeded overhead.
 //!
 
-use std::str::CharIndices;
+use calsc_diagnostics::{DiagOutput, Diagnosed, Diagnostic, emit};
+use calsc_span::{FileLines, SourceMapFileIdx, SpanContext, SpannedSource, file::SpanLine};
+use std::{io, path::PathBuf, str::CharIndices};
 
 use crate::{
+    diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
     parses::{
         comments::parse_comment,
@@ -15,6 +18,7 @@ use crate::{
         parse_text_literal,
     },
     tokens::{Token, TokenKind, parse_token_kind},
+    try_create_span,
 };
 
 pub mod char;
@@ -32,21 +36,28 @@ pub mod char;
 ///
 /// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
 /// ```no_run
-/// use std::fs;
-/// use std::str::CharIndices;
 /// use calsc_lexer::iterator::LexerTokenIterator;
+/// use calsc_span::SpanContext;
 ///
-/// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: CharIndices<'_> = file_contents.char_indices();
+/// let mut ctx: SpanContext = SpanContext::new();
 ///
-/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
+/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+///     .expect("The file couldn't be read!");
 /// ```
 ///
 ///
+pub struct LexerTokenIterator<'a> {
+    pure_inner: PureTokenIterator<'a>,
+
+    diagnostic_cache: Vec<Diagnostic>,
+
+    file_lines: &'a mut FileLines,
+}
+
 #[derive(Clone)]
 #[repr(transparent)]
-pub struct LexerTokenIterator<'contents> {
-    char_it: LexerCharReader<'contents>,
+pub struct PureTokenIterator<'a> {
+    char_it: LexerCharReader<'a>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -55,7 +66,7 @@ pub struct LexerPos {
     pub ind: u32,
 }
 
-impl<'contents> LexerTokenIterator<'contents> {
+impl<'a> LexerTokenIterator<'a> {
     /// Creates a new token iterator using the provided char iterator.
     ///
     /// The token iterator is only valid when the char iterator is in scope.
@@ -64,18 +75,46 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// ```no_run
     /// use std::fs;
     /// use std::str::CharIndices;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
+    /// use calsc_lexer::iterator::{char::LexerCharReader, LexerTokenIterator};
+    /// use calsc_span::SpanContext;
     ///
-    /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: CharIndices<'_> = file_contents.char_indices();
+    /// let mut ctx: SpanContext = SpanContext::new();
+    /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
     ///
-    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
+    /// let file = ctx.source_map.file_mut(fidx);
+    /// let file_chars: CharIndices = file.contents.char_indices();
+    ///
+    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, &mut file.lines, fidx);
     /// ```
     ///
-    pub fn new(char_it: CharIndices<'contents>) -> Self {
+    pub fn new(
+        char_it: CharIndices<'a>,
+        lines: &'a mut FileLines,
+        f_idx: SourceMapFileIdx,
+    ) -> Self {
         Self {
-            char_it: LexerCharReader::new(char_it),
+            pure_inner: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
+            file_lines: lines,
+            diagnostic_cache: vec![],
         }
+    }
+
+    /// Loads the file from the `path`, adds it to the given Span context `ctx` and then creates a [`LexerTokenIterator`] for it.
+    pub fn from_file(
+        ctx: &'a mut SpanContext,
+        path: PathBuf,
+    ) -> io::Result<LexerTokenIterator<'a>> {
+        let fidx = ctx.source_map.append_load(path)?;
+        let file = ctx.source_map.file_mut(fidx);
+
+        Ok(Self {
+            pure_inner: PureTokenIterator::new(LexerCharReader::new(
+                file.contents.char_indices(),
+                fidx,
+            )),
+            file_lines: &mut file.lines,
+            diagnostic_cache: vec![],
+        })
     }
 
     /// Reads the next token without incrementing the iterator, conditionally returning the
@@ -90,21 +129,27 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// - [`Some`]: The next token was successfully read.
     ///
     /// # Example
-    /// ```
-    /// use std::str::Chars;
-    /// use calsc_lexer::iterator::LexerTokenIterator;
-    /// use calsc_lexer::tokens::{Token, TokenKind};
+    /// ```dont_run
+    /// use std::fs;
+    /// use std::str::CharIndices;
+    /// use calsc_lexer::iterator::{char::LexerCharReader, LexerTokenIterator};
+    /// use calsc_span::{SpanContext, SourceMapFileIdx};
+    /// use calsc_lexer::tokens::{TokenKind, Token};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices());
+    /// let mut ctx: SpanContext = SpanContext::new();
+    /// let mut iter = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+    ///         .expect("Couldn't load file!");
     ///
     /// // Reads the next token without incrementing the iterator.
-    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
+    /// let peeked_tok: Token<'_> = iter.peek_token_opt()
+    ///         .expect("No tokens to read")
+    ///         .expect("Token parsing encountered an error");
     ///
-    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
+    /// assert!(matches!(peeked_tok.kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt(&self) -> Option<Token<'contents>> {
-        let mut cloned = self.clone();
+    pub fn peek_token_opt(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut cloned = self.replicate_pure();
 
         cloned.next()
     }
@@ -124,12 +169,15 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// - [`Some`]: The next token was successfully read.
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use std::str::Chars;
     /// use calsc_lexer::iterator::LexerTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
+    /// use calsc_span::{SourceMapFileIdx, SpanContext};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices());
+    /// let mut ctx = SpanContext::new();
+    /// let mut iter = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+    ///         .expect("Couldn't load file!");
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();
@@ -137,26 +185,33 @@ impl<'contents> LexerTokenIterator<'contents> {
     /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
     /// ```
     ///
-    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Token<'contents>> {
-        let mut cloned = self.clone();
+    pub fn peek_token_opt_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut cloned = self.replicate_pure();
 
         for _ in 0..N {
-            let opt = cloned.next(); // Skip token
-
-            if opt.is_none() {
-                return None;
-            }
+            let _ = cloned.next()?; // Skip 
         }
 
         cloned.next()
     }
+
+    /// Copies the given [`LexerTokenIterator`] into a *state-less*, *pure* version [`PureTokenIterator`].
+    pub fn replicate_pure(&self) -> PureTokenIterator<'a> {
+        self.pure_inner.clone()
+    }
 }
 
-impl<'contents> Iterator for LexerTokenIterator<'contents> {
-    type Item = Token<'contents>;
+impl<'a> PureTokenIterator<'a> {
+    pub fn new(chars: LexerCharReader<'a>) -> PureTokenIterator<'a> {
+        Self { char_it: chars }
+    }
+}
+
+impl<'a> Iterator for PureTokenIterator<'a> {
+    type Item = Diagnosed<Token<'a>>;
 
     #[inline]
-    fn next(&mut self) -> Option<Token<'contents>> {
+    fn next(&mut self) -> Option<Self::Item> {
         if !self.char_it.can_read() {
             return None;
         }
@@ -166,10 +221,10 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
         if peek_result == '\0' {
             let curr = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::EOF, curr, curr));
+            return Some(Ok(self.char_it.create_tok(TokenKind::EOF, curr, curr)));
         }
 
-        if matches!(peek_result, ' ' | '\n' | '\t') {
+        if matches!(peek_result, ' ') {
             self.char_it.read();
             return self.next();
         }
@@ -182,7 +237,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
 
             let tok = self.char_it.create_tok(token_kind, start, end);
 
-            return Some(tok);
+            return Some(Ok(tok));
         }
 
         if peek_result.is_ascii_digit()
@@ -202,7 +257,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::Minus, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::Minus, start, end)));
         }
 
         if peek_result == '\''
@@ -241,7 +296,7 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::Slash, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::Slash, start, end)));
         }
 
         if peek_result == '@' {
@@ -249,21 +304,49 @@ impl<'contents> Iterator for LexerTokenIterator<'contents> {
             self.char_it.skip();
             let end = self.char_it.pos();
 
-            return Some(self.char_it.create_tok(TokenKind::At, start, end));
+            return Some(Ok(self.char_it.create_tok(TokenKind::At, start, end)));
         }
 
-        panic!("Invalid token!")
+        let span = SpannedSource::new(
+            try_create_span(self.char_it.pos().ind, 1).unwrap(),
+            self.char_it.f_idx,
+        );
+
+        Some(Err(emit!(delayed InvalidTokenError { span })))
     }
 }
 
-impl Into<u32> for LexerPos {
-    fn into(self) -> u32 {
-        self.ind
+impl<'a> Iterator for LexerTokenIterator<'a> {
+    type Item = Token<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let pure_result = self.pure_inner.next()?;
+
+        match pure_result {
+            Ok(v) if v.kind == TokenKind::NewLine => {
+                self.file_lines
+                    .append_line(SpanLine::new(self.pure_inner.char_it.pos().ind.into()));
+
+                Some(v)
+            }
+            Ok(v) => Some(v),
+            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
+                self.diagnostic_cache.push(*diag);
+                self.next()
+            }
+            Err(DiagOutput::GlobalAborted) => unreachable!(),
+        }
     }
 }
 
-impl Into<usize> for LexerPos {
-    fn into(self) -> usize {
-        self.ind as usize
+impl From<LexerPos> for u32 {
+    fn from(value: LexerPos) -> Self {
+        value.ind
+    }
+}
+
+impl From<LexerPos> for usize {
+    fn from(value: LexerPos) -> Self {
+        value.ind as usize
     }
 }

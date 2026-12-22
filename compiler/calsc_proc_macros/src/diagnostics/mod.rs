@@ -6,6 +6,7 @@ pub(crate) mod child;
 pub(crate) mod fields;
 pub(crate) mod fmt;
 
+use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStreamV2;
 use quote::quote;
@@ -14,8 +15,6 @@ use syn::{
     parse, punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
-use crate::diagnostics::{fields::FieldInfo, fmt::parse_formatted_message};
-
 /// Handling & processing of the `Diagnostic` derive macro.
 pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream, SynError> {
     // Parse the input as a `#[derive(Diagnostic)]` macro
@@ -23,13 +22,15 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
 
     let name = input.ident.clone();
 
+    type VariantBody = TokenStreamV2;
+    type VariantParamsGlue = Option<TokenStreamV2>;
+    type VariantGlue = ((VariantBody, VariantParamsGlue), Option<Ident>);
+
     // Variant glues
-    let variant_glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = match &input
-        .data
-    {
+    let variant_glues: Vec<VariantGlue> = match &input.data {
         Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
         Data::Enum(en) => {
-            let mut glues: Vec<((TokenStreamV2, Option<TokenStreamV2>), Option<Ident>)> = vec![];
+            let mut glues: Vec<VariantGlue> = vec![];
 
             for variant in &en.variants {
                 glues.push((
@@ -70,7 +71,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     Ok(quote! {
         impl calsc_diagnostics::IntoDiagnostic for #name {
             #[track_caller]
-            fn into_diag(&self) -> calsc_diagnostics::Diagnostic {
+            fn into_diag(self) -> calsc_diagnostics::Diagnostic {
                 #func_body
             }
         }
@@ -194,9 +195,9 @@ pub(crate) fn diagnostic_variant_glue(
         let field_ident = tokenize_field(&field.field, variant);
 
         let glue = if field.primary_span {
-            quote! { .primary_span(#field_ident.clone()) }
+            quote! { .primary_span(#field_ident) }
         } else if let Some(ctx_span) = field.ctx_span {
-            quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident.clone(), #ctx_span)) }
+            quote! { .label_span(calsc_diagnostics::SpanWithLabel::new(#field_ident, #ctx_span)) }
         } else if field.child {
             quote! { .child(<_ as calsc_diagnostics::IntoChildDiagnostic>::into_child(&#field_ident)) }
         } else {
@@ -239,7 +240,7 @@ pub(crate) fn parse_code_attribute(attribute: &Attribute) -> Result<TokenStreamV
                     return Err(SynError::new(list.span(), "Duplicated category attribute"));
                 }
 
-                category = Some(parse_attribute_category_value(&list, false)?);
+                category = Some(parse_attribute_category_value(list, false)?);
             }
 
             Meta::NameValue(nv)

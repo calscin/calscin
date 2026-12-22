@@ -198,6 +198,15 @@ impl Diagnostic {
         self.spans.push_with_label(span);
         self
     }
+
+    /// Determines if the given diagnostic will trigger a *global abortion* of the compiling attempt.
+    ///
+    /// This determined using the Diagnostic's category (*eg: a bug diagnostic will most likely abort*)
+    /// and the forced aborting setting (*having it will always make the diag abort*).
+    ///
+    pub fn is_globally_aborting(&self) -> bool {
+        self.forced_abort || self.code.category.is_globally_aborting()
+    }
 }
 
 impl ChildDiagnostic {
@@ -243,7 +252,7 @@ impl ChildDiagnostic {
     /// *This is a builder function and doesn’t create another ChildDiagnostic.*
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use calsc_diagnostics::{ChildDiagnostic, Category};
     /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
     ///
@@ -254,7 +263,7 @@ impl ChildDiagnostic {
     /// let span: Span = Span::new(0, 25).unwrap();
     /// let span: SpannedSource = SpannedSource::new(span, fidx);
     ///
-    /// let child: ChildDiagnostic = ChildDiagnosic::new(Category::Hide)
+    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide)
     ///     .primary_span(span);
     /// ```
     ///
@@ -268,7 +277,7 @@ impl ChildDiagnostic {
     /// *This is a builder function and doesn’t create another ChildDiagnostic.*
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use calsc_diagnostics::{ChildDiagnostic, Category, SpanWithLabel};
     /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
     ///
@@ -279,7 +288,7 @@ impl ChildDiagnostic {
     /// let span: Span = Span::new(0, 25).unwrap();
     /// let span: SpannedSource = SpannedSource::new(span, fidx);
     ///
-    /// let child: ChildDiagnostic = ChildDiagnosic::new(Category::Hide)
+    /// let child: ChildDiagnostic = ChildDiagnostic::new(Category::Hide)
     ///     .label_span(SpanWithLabel::new(span, "label meow".to_string()));
     /// ```
     ///

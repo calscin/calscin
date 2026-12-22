@@ -74,7 +74,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let file = SourceFile::from_str(str);
+        let file = SourceFile::from_contents(str);
 
         self.append(file)
     }
@@ -87,7 +87,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let file: SourceFile = SourceFile::from_str("hello!!".to_string());
+    /// let file: SourceFile = SourceFile::from_contents("hello!!".to_string());
     ///
     /// let idx: SourceMapFileIdx = map.append(file);
     /// ```
@@ -137,5 +137,21 @@ impl SourceMap {
     ///
     pub fn file_mut(&mut self, idx: SourceMapFileIdx) -> &mut SourceFile {
         &mut self.files[idx.0]
+    }
+}
+
+impl Default for SourceMap {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SourceMapFileIdx {
+    /// Creates a new [`SourceMapFileIdx`] from the given `usize` as the entry indice.
+    ///
+    /// # Safety
+    /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
+    pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
+        SourceMapFileIdx(idx)
     }
 }

@@ -1,6 +1,12 @@
+use calsc_diagnostics::{Diagnosed, emit};
+use calsc_proc_macros::Diagnostic;
+use calsc_span::SpannedSource;
+
 use crate::{
+    diagnostics::ExpectedCharError,
     iterator::char::LexerCharReader,
     tokens::{Token, TokenKind, comments::Comment, is_terminating_char},
+    try_create_span, try_create_span_begin_end,
 };
 
 /// Parses a comment within the lexer/
@@ -15,7 +21,9 @@ use crate::{
 ///
 /// Bounded comments start with `//<` and end with `>//`, they also cannot be multiple lines (as that wouldn't be clean).
 ///
-pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Token<'contents> {
+pub fn parse_comment<'contents>(
+    reader: &mut LexerCharReader<'contents>,
+) -> Diagnosed<Token<'contents>> {
     debug_assert!(
         matches!(reader.peek(), '@' | '/'),
         "The comment literal doesn't start with a valid comment start"
@@ -25,17 +33,23 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
 
     let is_global = reader.read() == '@';
 
-    assert_eq!(
-        reader.read(),
-        '/',
-        "Second char of comment opening is invalid"
-    );
+    if let read = reader.read()
+        && read != '/'
+    {
+        let span = SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
+
+        return Err(emit!(delayed ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
+    }
 
     let has_bound = reader.read() == '<';
+    let bounds_span = SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
+
     let mut has_closed_with_bound = false;
 
     if is_global && has_bound {
-        panic!("A global comment cannot have bounds!");
+        return Err(
+            emit!(delayed GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.ind, 3)?, reader.f_idx), bounds_introduced: bounds_span }),
+        );
     }
 
     let cloned_iter = reader.clone().inner_iter();
@@ -69,8 +83,15 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         reader.skip_n::<3>(); // Skips >//
     }
 
+    let end = reader.pos();
+
     if has_bound && !has_closed_with_bound {
-        panic!("Using bounds force you to close with one!")
+        let span = SpannedSource::new(
+            try_create_span_begin_end(start_pos.ind, end.ind)?,
+            reader.f_idx,
+        );
+
+        return Err(emit!(delayed NoClosingBoundsWStartBoundError { span }));
     }
 
     let raw_str = &cloned_iter.inner.as_str()[..comment_size];
@@ -81,7 +102,24 @@ pub fn parse_comment<'contents>(reader: &mut LexerCharReader<'contents>) -> Toke
         has_bounds: has_bound,
     };
 
-    let end = reader.pos();
+    Ok(reader.create_tok(TokenKind::Comment(comment), start_pos, end))
+}
 
-    reader.create_tok(TokenKind::Comment(comment), start_pos, end)
+#[derive(Diagnostic)]
+#[code(id = 5, category(error))]
+#[title = "A bounded comment must close with bounds!"]
+pub struct NoClosingBoundsWStartBoundError {
+    #[primary_span]
+    pub span: SpannedSource,
+}
+
+#[derive(Diagnostic)]
+#[code(id = 4, category(error))]
+#[title = "A global comment cannot have bounds!"]
+pub struct GlobalCommentWBoundsError {
+    #[primary_span]
+    pub comment_span: SpannedSource,
+
+    #[ctx_span = "Bounds for the comments were introduced here"]
+    pub bounds_introduced: SpannedSource,
 }
