@@ -87,7 +87,7 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let file: SourceFile = SourceFile::from_str("hello!!".to_string());
+    /// let file: SourceFile = SourceFile::from_contents("hello!!".to_string());
     ///
     /// let idx: SourceMapFileIdx = map.append(file);
     /// ```

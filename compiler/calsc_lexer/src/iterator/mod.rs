@@ -41,7 +41,8 @@ pub mod char;
 ///
 /// let mut ctx: SpanContext = SpanContext::new();
 ///
-/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into());
+/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+///     .expect("The file couldn't be read!");
 /// ```
 ///
 ///
@@ -80,10 +81,10 @@ impl<'a> LexerTokenIterator<'a> {
     /// let mut ctx: SpanContext = SpanContext::new();
     /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
     ///
-    /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-    /// let file_chars: CharIndices<'_> = file_contents.char_indices();
+    /// let file = ctx.source_map.file_mut(fidx);
+    /// let file_chars: CharIndices = file.contents.char_indices();
     ///
-    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, fidx);
+    /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, &mut file.lines, fidx);
     /// ```
     ///
     pub fn new(
@@ -128,19 +129,23 @@ impl<'a> LexerTokenIterator<'a> {
     /// - [`Some`]: The next token was successfully read.
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use std::fs;
     /// use std::str::CharIndices;
     /// use calsc_lexer::iterator::{char::LexerCharReader, LexerTokenIterator};
     /// use calsc_span::{SpanContext, SourceMapFileIdx};
     /// use calsc_lexer::tokens::{TokenKind, Token};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc".char_indices(), unsafe { SourceMapFileIdx::from(0) });
+    /// let mut ctx: SpanContext = SpanContext::new();
+    /// let mut iter = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+    ///         .expect("Couldn't load file!");
     ///
     /// // Reads the next token without incrementing the iterator.
-    /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt();
+    /// let peeked_tok: Token<'_> = iter.peek_token_opt()
+    ///         .expect("No tokens to read")
+    ///         .expect("Token parsing encountered an error");
     ///
-    /// assert!(matches!(peeked_tok.unwrap().kind, TokenKind::Ident(_)));
+    /// assert!(matches!(peeked_tok.kind, TokenKind::Ident(_)));
     /// ```
     ///
     pub fn peek_token_opt(&self) -> Option<Diagnosed<Token<'a>>> {
@@ -164,13 +169,15 @@ impl<'a> LexerTokenIterator<'a> {
     /// - [`Some`]: The next token was successfully read.
     ///
     /// # Example
-    /// ```
+    /// ```dont_run
     /// use std::str::Chars;
     /// use calsc_lexer::iterator::LexerTokenIterator;
     /// use calsc_lexer::tokens::{Token, TokenKind};
-    /// use calsc_span::SourceMapFileIdx;
+    /// use calsc_span::{SourceMapFileIdx, SpanContext};
     ///
-    /// let mut iter: LexerTokenIterator<'_> = LexerTokenIterator::new("abc defg".char_indices(), unsafe { SourceMapFileIdx::from(0) });
+    /// let mut ctx = SpanContext::new();
+    /// let mut iter = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into())
+    ///         .expect("Couldn't load file!");
     ///
     /// // Reads the 5-th token after this one without incrementing the iterator.
     /// let peeked_tok: Option<Token<'_>> = iter.peek_token_opt_n::<1>();

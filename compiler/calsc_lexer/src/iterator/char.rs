@@ -98,16 +98,15 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # Example
     /// ```no_run
-    /// use std::fs;
     /// use std::str::CharIndices;
     /// use calsc_lexer::iterator::char::LexerCharReader;
     /// use calsc_span::SpanContext;
     ///
     /// # fn main() {
     /// let mut ctx = SpanContext::new();
-    /// let fidx =ctx.append_load("helloworld.txt".into()).unwrap();
+    /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
     ///
-    /// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
+    /// let file_contents: &str = &ctx.source_map.file(fidx).contents;
     /// let file_chars: CharIndices = file_contents.char_indices();
     ///
     /// let char_reader: LexerCharReader = LexerCharReader::new(file_chars, fidx);
@@ -459,7 +458,7 @@ impl<'contents> LexerCharReader<'contents> {
     ///
     /// # fn main() {
     /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
-    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), 0);
+    /// let reader: LexerCharReader<'_> = LexerCharReader::new("abc".char_indices(), fidx);
     /// let char_iterator: PeekableChars<'_> = reader.inner_iter();
     /// # }
     /// ```

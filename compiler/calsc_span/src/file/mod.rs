@@ -107,7 +107,7 @@ impl SourceFile {
     /// use calsc_span::file::SourceFile;
     ///
     /// let content: String = "hello world :3".to_string();
-    /// let mut file: SourceFile = SourceFile::from_str(content);
+    /// let mut file: SourceFile = SourceFile::from_contents(content);
     ///
     /// file.complete_lines();
     /// ```
