@@ -9,15 +9,15 @@ use crate::{
 };
 
 /// The reader used to read characters given to the lexer.
-/// This is essentially a wrapper of [`Chars`] (however uses [`PeekableChars`] to allow peeking) with
+/// This is essentially a wrapper of [`CharIndices`] (however uses [`PeekableChars`] to allow peeking) with
 /// additionally stored metadata.
 ///
-/// The lifetime `'contents` represents the validity of the char iterator. Thus the reader can only be used as long as the [`Chars`] iterator
+/// The lifetime `'contents` represents the validity of the char iterator. Thus the reader can only be used as long as the [`CharIndices`] iterator
 /// is within scope.
 ///
 /// This iterator can cheaply be cloned and doesn't require any additional heap allocations.
 ///
-/// The char reader can be construfcted with a [`Chars`] iterator using the [`LexerCharReader::new`] function.
+/// The char reader can be constructed with a [`CharIndices`] iterator using the [`LexerCharReader::new`] function.
 ///
 /// # Example
 /// Assuming we want to create a reader for the contents of the file `helloworld.txt`, such thing can be done as follows:

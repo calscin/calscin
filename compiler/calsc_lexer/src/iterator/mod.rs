@@ -26,11 +26,11 @@ pub mod char;
 /// The iterator for lexer tokens. Mainly used to compute [`Token`] from the given char iterator.
 ///
 /// The lifetime `'contents` represents the validity of the char iterator. Thus, the token iterator can only be used
-/// as long as the [`Chars`] iterator is within scope.
+/// as long as the [`CharIndices`] iterator is within scope.
 ///
 /// This iterator can be cheaply cloned and doesn't require any additional heap allocations.
 ///
-/// The token iterator can be constructed with a [`Chars`] iterator using the [`LexerTokenIterator::new`] function.
+/// The token iterator can be constructed with a [`CharIndices`] iterator using the [`LexerTokenIterator::new`] function.
 ///
 /// # Example
 ///
