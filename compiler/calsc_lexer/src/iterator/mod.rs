@@ -5,11 +5,8 @@
 //!
 
 use calsc_diagnostics::{DiagOutput, Diagnosed, Diagnostic, emit};
-use calsc_span::{
-    SourceMapFileIdx, SpannedSource,
-    file::{SourceFile, SpanLine},
-};
-use std::str::CharIndices;
+use calsc_span::{FileLines, SourceMapFileIdx, SpanContext, SpannedSource, file::SpanLine};
+use std::{io, path::PathBuf, str::CharIndices};
 
 use crate::{
     diagnostics::InvalidTokenError,
@@ -39,15 +36,12 @@ pub mod char;
 ///
 /// Assuming we want to create the iterator for the contents of the file `helloworld.txt`, such thing can be done as follows:
 /// ```no_run
-/// use std::fs;
-/// use std::str::CharIndices;
 /// use calsc_lexer::iterator::LexerTokenIterator;
 /// use calsc_span::SpanContext;
 ///
-/// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: CharIndices<'_> = file_contents.char_indices();
+/// let mut ctx: SpanContext = SpanContext::new();
 ///
-/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars);
+/// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::from_file(&mut ctx, "helloworld.txt".into());
 /// ```
 ///
 ///
@@ -56,7 +50,7 @@ pub struct LexerTokenIterator<'a> {
 
     diagnostic_cache: Vec<Diagnostic>,
 
-    file_ctx: &'a mut SourceFile,
+    file_lines: &'a mut FileLines,
 }
 
 #[derive(Clone)]
@@ -94,14 +88,32 @@ impl<'a> LexerTokenIterator<'a> {
     ///
     pub fn new(
         char_it: CharIndices<'a>,
-        file: &'a mut SourceFile,
+        lines: &'a mut FileLines,
         f_idx: SourceMapFileIdx,
     ) -> Self {
         Self {
             pure_inner: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
-            file_ctx: file,
+            file_lines: lines,
             diagnostic_cache: vec![],
         }
+    }
+
+    /// Loads the file from the `path`, adds it to the given Span context `ctx` and then creates a [`LexerTokenIterator`] for it.
+    pub fn from_file(
+        ctx: &'a mut SpanContext,
+        path: PathBuf,
+    ) -> io::Result<LexerTokenIterator<'a>> {
+        let fidx = ctx.source_map.append_load(path)?;
+        let file = ctx.source_map.file_mut(fidx);
+
+        Ok(Self {
+            pure_inner: PureTokenIterator::new(LexerCharReader::new(
+                file.contents.char_indices(),
+                fidx,
+            )),
+            file_lines: &mut file.lines,
+            diagnostic_cache: vec![],
+        })
     }
 
     /// Reads the next token without incrementing the iterator, conditionally returning the
@@ -176,6 +188,7 @@ impl<'a> LexerTokenIterator<'a> {
         cloned.next()
     }
 
+    /// Copies the given [`LexerTokenIterator`] into a *state-less*, *pure* version [`PureTokenIterator`].
     pub fn replicate_pure(&self) -> PureTokenIterator<'a> {
         self.pure_inner.clone()
     }
@@ -304,8 +317,7 @@ impl<'a> Iterator for LexerTokenIterator<'a> {
 
         match pure_result {
             Ok(v) if v.kind == TokenKind::NewLine => {
-                self.file_ctx
-                    .lines
+                self.file_lines
                     .append_line(SpanLine::new(self.pure_inner.char_it.pos().ind.into()));
 
                 Some(v)
