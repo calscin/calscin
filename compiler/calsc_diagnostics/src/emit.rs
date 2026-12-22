@@ -5,17 +5,24 @@
 //! - The "pretty emitter" ([`crate::pretty`]).
 //!
 
+use crate::Diagnostic;
 use calsc_span::SpanContext;
+
+#[cfg(feature = "pretty_emitter")]
+use crate::pretty::PrettyEmitter;
 
 /// The emitter type to use for global emitting.
 pub type StatelessEmitter<'a> = PrettyEmitter<'a>;
-
-use crate::{Diagnostic, pretty::PrettyEmitter};
 
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
     /// Emits a given selection of diagnostics.
     fn emit(&self, diag: &[Diagnostic]);
+}
+
+pub enum DiagEmitter<'a> {
+    #[cfg(feature = "pretty_emitter")]
+    Pretty(PrettyEmitter<'a>),
 }
 
 /// The *context* of the Diagnostic emitting.
