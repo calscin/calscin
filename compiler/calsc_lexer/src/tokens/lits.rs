@@ -2,6 +2,8 @@
 //! Definitions related to literal tokens within the lexer.
 //!
 
+use std::fmt::{Display, Formatter, Result as FmtResult, Write};
+
 use calsc_utils::str::PeekableSizedChars;
 
 /// Represents a literal within the lexer. A literal is a "raw value" (like a number or more!)
@@ -137,6 +139,56 @@ impl<'file> PartialEq for Literal<'file> {
                 true
             }
             _ => false,
+        }
+    }
+}
+
+/// Simple displaying of int literal.
+/// This doesn't take the format into account!
+impl Display for IntLiteral {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        if !self.positive {
+            f.write_char('-')?;
+        }
+
+        self.value.fmt(f)
+    }
+}
+
+/// Approximate float representation display of frac
+impl Display for FloatingLiteral {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        if !self.positive {
+            f.write_char('-')?;
+        }
+
+        let mask = (1 << 64) - 1;
+
+        // We first check if we *could* write such number within a f64 (Rust's largest float)
+        // If we can't, we represent it as fractionary form.
+        if (self.denominator & !mask | self.numerator & !mask) != 0 {
+            self.numerator.fmt(f)?;
+            f.write_char('/')?;
+            self.denominator.fmt(f)
+        } else {
+            let approx_deno = self.denominator as f64;
+            let approx_numerator = self.numerator as f64;
+
+            let approx_f = approx_numerator / approx_deno;
+
+            approx_f.fmt(f)
+        }
+    }
+}
+
+impl<'file> Display for Literal<'file> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        match self {
+            Self::Integer(int_val) => write!(f, "{int_val} (int literal)"),
+            Self::Floating(float_val) => write!(f, "{float_val} (float literal)"),
+            Self::Boolean(bool_val) => write!(f, "{bool_val} (boolean literal)"),
+            Self::Char(char_val) => write!(f, "`\'{char_val}\'` (char literal)"),
+            Self::String(str_val) => write!(f, "`\"{str_val}\"` (string literal)"),
         }
     }
 }
