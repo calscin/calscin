@@ -5,6 +5,7 @@
 pub mod comments;
 pub mod idents;
 pub mod lits;
+pub mod utils;
 
 use crate::macros::token_kinds_ty;
 use crate::tokens::comments::Comment;
@@ -33,14 +34,14 @@ pub struct Token<'file> {
 }
 
 token_kinds_ty!(
-    EOF,
+    EOF <"end of file">,
 
     NewLine <"\\n"> ['\n'],
     Tab <"\\t"> ['\t'],
 
-    Literal => [Literal<'file>],
-    Ident => [Ident<'file>],
-    Comment => [Comment<'file>],
+    Literal  => [Literal<'file> => val],
+    Ident  => [Ident<'file> => val],
+    Comment => [Comment<'file> => val],
 
     SemiColon <";"> [';'],
     Dot <"."> ['.'],
@@ -71,7 +72,7 @@ token_kinds_ty!(
     BackSlash <"\\"> ['\\'],
     Caret <"^"> ['^'],
     Percent <"%"> ['%'],
-    Equal <"="> ['='],
+    Equal <"="> ['=']
 );
 
 impl<'file> Token<'file> {
@@ -148,5 +149,6 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
+use calsc_span::SourceMapFileIdx;
 use calsc_span::Span;
 pub(crate) use parse_token_kind;

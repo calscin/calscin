@@ -3,7 +3,7 @@
 //!
 
 macro_rules! token_kinds_ty {
-    ($($entry:ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty])?),* $(,)?) => {
+    ($($entry:ident $(<$repr:literal>)?  $([$parsing:literal])? $(=> [$val:ty => $valname: ident] )?),* $(,)?) => {
         /// The "kind" / type of a lexer token.
         /// Most token kinds are precise and represent a *single* token possibility. The token kind [`TokenKind::EOF`] is used
         /// to represent the end of the file and is created whenever the lexer encounters the file's `EOF` character.
@@ -34,6 +34,16 @@ macro_rules! token_kinds_ty {
             ),*
         }
 
+        impl<'file> std::fmt::Display for TokenKind<'file> {
+            fn fmt(&self, fmt: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match self {
+                    $(
+                        Self::$entry $(($valname))? => token_kinds_ty!(@display fmt $([$repr])? $(=> $valname)?)
+                    ),*
+                }
+            }
+        }
+
         macro_rules! parse_token_kind {
             ($raw_val: tt) => {
                 match $raw_val {
@@ -44,6 +54,14 @@ macro_rules! token_kinds_ty {
                 }
             };
         }
+    };
+
+    (@display $fmt: ident [$repr: literal]) => {
+        $fmt.write_str($repr)
+    };
+
+    (@display $fmt: ident => $valname: ident) => {
+        $valname.fmt($fmt)
     };
 
     (@doc repr $entry:ident <$repr: literal>) => {
@@ -64,7 +82,7 @@ macro_rules! token_kinds_ty {
 }
 
 macro_rules! ident_kinds_ty {
-    ($($entry: ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty])?),* $(,)? + $def: ident) => {
+    ($($entry: ident $(<$repr:literal>)? $([$parsing:literal])? $(=> [$val:ty => $valname: ident])?),* $(,)? + $def: ident) => {
         /// The data of a *identifier* token within the lexer.
         ///
         /// Common identifiers, such as language-defined ones (also named *keywords*) get their own Identifier kind.
@@ -81,6 +99,16 @@ macro_rules! ident_kinds_ty {
             ),*
         }
 
+        impl<'file> std::fmt::Display for Ident<'file> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match self {
+                    $(
+                        Self::$entry $(($valname))? => ident_kinds_ty!(@display f $([$repr])? $(=> $valname)?)
+                    ),*
+                }
+            }
+        }
+
         macro_rules! parse_ident_kind {
             ($v: tt) => {
                 match $v {
@@ -91,6 +119,14 @@ macro_rules! ident_kinds_ty {
                 }
             }
         }
+    };
+
+    (@display $fmt: ident [$repr: literal]) => {
+        $fmt.write_str($repr)
+    };
+
+    (@display $fmt: ident => $valname: ident) => {
+        $valname.fmt($fmt)
     };
 
     (@doc repr $entry:ident <$repr: literal>) => {
