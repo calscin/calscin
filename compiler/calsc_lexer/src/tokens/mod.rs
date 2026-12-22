@@ -149,6 +149,5 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
-use calsc_span::SourceMapFileIdx;
 use calsc_span::Span;
 pub(crate) use parse_token_kind;
