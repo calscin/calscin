@@ -1,11 +1,14 @@
 [package]
-name = "lexer"
+name = "calsc_lexer"
 version = "0.0.0"
 edition = "2024"
 
 [dependencies]
-utils = { path = "../utils", features = ["maths", "str"]}
+calsc_utils = { path = "../calsc_utils", features = ["maths", "str"]}
+calsc_span = { path = "../calsc_span"}
+calsc_diagnostics = { path = "../calsc_diagnostics"}
+calsc_proc_macros = { path = "../calsc_proc_macros"}
 
 [package.metadata.docs.rs]
 all-features = true
-rustdoc-args = ["--document-private-items"]
+rustdoc-args = ["--document-private-items", "--show-type-layout"]

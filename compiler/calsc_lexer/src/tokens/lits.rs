@@ -2,7 +2,7 @@
 //! Definitions related to literal tokens within the lexer.
 //!
 
-use utils::str::PeekableSizedChars;
+use calsc_utils::str::PeekableSizedChars;
 
 /// Represents a literal within the lexer. A literal is a "raw value" (like a number or more!)
 /// The [`Literal`] enum stores said value and some value related metadata (no token related metadata.)
@@ -96,7 +96,7 @@ impl NumberLiteralFormat {
     ///
     /// # Example
     /// ```
-    /// use lexer::tokens::lits::NumberLiteralFormat;
+    /// use calsc_lexer::tokens::lits::NumberLiteralFormat;
     ///
     /// assert_eq!(NumberLiteralFormat::Decimal.get_radix(), 10);
     /// assert_eq!(NumberLiteralFormat::Hexadecimal.get_radix(), 16);
