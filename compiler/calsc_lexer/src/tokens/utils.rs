@@ -1,3 +1,8 @@
+//!
+//! Utilities associated with Lexer tokens to use and validate them more efficiently.
+//!
+//!
+
 use std::fmt::Display;
 
 use calsc_diagnostics::{Diagnosed, emit};
@@ -6,6 +11,8 @@ use calsc_span::{SourceMapFileIdx, SpannedSource};
 
 use super::{Token, TokenKind};
 
+/// Diagnostic representing somewhere where we expect a given token (or possibilities of tokens)
+/// and that the actual token doesn't match any!
 #[derive(Diagnostic)]
 pub enum ExpectedTokenError {
     #[code(id = 1, category(error))]
@@ -38,6 +45,8 @@ pub enum ExpectedTokenError {
     },
 }
 
+/// Diagnostic representing somewhere were we expect a specific spacing state (like a space before the token or not)
+/// and that the actual spacing state doesn't match!
 #[derive(Diagnostic)]
 pub enum ExpectedTokenSpacingError {
     #[code(id = 6, category(error))]
@@ -57,7 +66,9 @@ pub enum ExpectedTokenSpacingError {
     },
 }
 
+/// Expectations utilities
 impl<'file> Token<'file> {
+    /// Expects a given [`TokenKind`] within the token, if the kinds do not match, return a delayed Diagnostic.
     pub fn expect<'a>(
         &'a self,
         kind_match: &TokenKind<'file>,
@@ -74,6 +85,7 @@ impl<'file> Token<'file> {
         }
     }
 
+    /// Expects the kind of the token to be any given [`TokenKind`], if the kind doesn't match, return a delayed Diagnostic.
     pub fn expect_any<'a>(
         &'a self,
         matches: &[TokenKind<'file>],
@@ -90,6 +102,8 @@ impl<'file> Token<'file> {
         }
     }
 
+    /// Expects the kind of the token to be the given *true* [`TokenKind`], if the kind doesn't match, show that we expect
+    /// `fake_matches`. as a delayed Diagnostic.
     pub fn expect_one_display_any<'a>(
         &'a self,
         to_match: &TokenKind<'file>,
@@ -107,6 +121,7 @@ impl<'file> Token<'file> {
         }
     }
 
+    /// Expects the *before token spacing state* to be `should_have_prev_space`. If it's not, return a delayed Diagnostic.
     pub fn expect_spaced<'a>(
         &'a self,
         should_have_prev_space: bool,
