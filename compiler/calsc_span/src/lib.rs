@@ -39,6 +39,9 @@ pub enum ReadOnlySource<'a> {
     /// Uses a single [`SourceFile`] as a source.
     /// Acts like a map for anything not within.
     File((SourceMapFileIdx, &'a SourceFile)),
+
+    /// Used mainly for the global emitter
+    Empty,
 }
 
 /// Represents a position in terms of *byte indices*.
@@ -118,6 +121,7 @@ impl<'a> ReadOnlySource<'a> {
                     None
                 }
             }
+            Self::Empty => None,
         }
     }
 }

@@ -325,7 +325,12 @@ impl<'a> Snippet<'a> {
                 continue;
             }
 
-            let file = emit.ctx.spans.source_map.file(primary_span.source);
+            let file = emit.ctx.spans.file(primary_span.source);
+
+            let file = match file {
+                Some(v) => v,
+                None => continue,
+            };
 
             let path: Option<&Path> = file.name.as_deref();
             let source = &file.contents;
@@ -346,7 +351,12 @@ impl<'a> Snippet<'a> {
             if let Some(snippet_ref) = map.get_mut(&span_wl.span.source) {
                 snippet_ref.append_annotation(annotation);
             } else {
-                let file = emit.ctx.spans.source_map.file(span_wl.span.source);
+                let file = emit.ctx.spans.file(span_wl.span.source);
+
+                let file = match file {
+                    Some(v) => v,
+                    None => continue,
+                };
 
                 let path: Option<&Path> = file.name.as_deref();
 

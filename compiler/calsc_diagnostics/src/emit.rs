@@ -6,7 +6,7 @@
 //!
 
 use crate::Diagnostic;
-use calsc_span::SpanContext;
+use calsc_span::{ReadOnlySource, SpanContext};
 
 #[cfg(feature = "pretty_emitter")]
 use crate::pretty::PrettyEmitter;
@@ -53,8 +53,8 @@ const _: () = assert!(
 /// such as the source map to convert *Spans* into real file positions.
 ///
 pub struct DiagnosticEmitContext<'ctx> {
-    /// A reference to the span context.
-    pub spans: &'ctx SpanContext,
+    /// A reference to the source file container / "map".
+    pub spans: ReadOnlySource<'ctx>,
 }
 
 /// A very simple [`DiagnosticEmitter`] that will simply print the [`Debug`] information without
@@ -69,8 +69,7 @@ pub struct DebugEmitter;
 /// Please note that this does not work with any Diagnostic containing spans and will cause some panics if
 /// still used with them
 pub fn global_emit(diags: &[Diagnostic]) {
-    let fake_span_ctx = SpanContext::new();
-    let fake_ctx = DiagnosticEmitContext::new(&fake_span_ctx);
+    let fake_ctx = DiagnosticEmitContext::new(ReadOnlySource::Empty);
 
     let emitter = StatelessEmitter::new(fake_ctx);
 
@@ -79,7 +78,7 @@ pub fn global_emit(diags: &[Diagnostic]) {
 
 impl<'ctx> DiagnosticEmitContext<'ctx> {
     /// Creates a [`DiagnosticEmitContext`] from the given contextes.
-    pub fn new(spans: &'ctx SpanContext) -> DiagnosticEmitContext<'ctx> {
+    pub fn new(spans: ReadOnlySource<'ctx>) -> DiagnosticEmitContext<'ctx> {
         Self { spans }
     }
 }

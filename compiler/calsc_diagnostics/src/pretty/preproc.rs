@@ -69,7 +69,13 @@ impl Preprocessed<'_> {
                 match part {
                     Part::Text(text) => parts.push(PreprocPart::Text(text)),
                     Part::AnnotatedSnippet(snippet) => {
-                        let source_file = emit.ctx.spans.source_map.file(snippet.source_fidx);
+                        let source_file = emit.ctx.spans.file(snippet.source_fidx);
+
+                        let source_file = match source_file {
+                            Some(v) => v,
+                            None => continue,
+                        };
+
                         let (depth, annotated_lines) = source_file.annot_lines(
                             snippet.annotations.clone(),
                             emit,
