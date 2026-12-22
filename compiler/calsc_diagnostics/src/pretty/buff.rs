@@ -11,7 +11,7 @@
 //!
 //! See:
 //! - [`PrettyBuffer`]
-//! - [`BufferedChar`]
+//! - [`BufferedChar`]f
 //!
 
 use crate::{Category, pretty::style::BufferedStyle};

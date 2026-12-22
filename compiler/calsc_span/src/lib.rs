@@ -9,6 +9,7 @@
 
 use std::ops::{Add, Deref, Sub};
 
+use file::SourceFile;
 pub use file::{FileLines, FilePos};
 pub use map::{SourceMap, SourceMapFileIdx};
 pub use span::Span;
@@ -25,6 +26,19 @@ pub mod span;
 pub struct SpanContext {
     /// The source code map of the context.
     pub source_map: SourceMap,
+}
+
+/// Represents a read only / immutable source of [`SourceFile`].
+/// This exists for the case of the lexer.
+///
+#[derive(Debug, Clone)]
+pub enum ReadOnlySource<'a> {
+    /// Uses a whole normal [`SourceMap`] as a source.
+    Map(&'a SourceMap),
+
+    /// Uses a single [`SourceFile`] as a source.
+    /// Acts like a map for anything not within.
+    File((SourceMapFileIdx, &'a SourceFile)),
 }
 
 /// Represents a position in terms of *byte indices*.
@@ -81,6 +95,29 @@ impl SpanContext {
     pub const fn new() -> SpanContext {
         Self {
             source_map: SourceMap::new(),
+        }
+    }
+}
+
+impl<'a> ReadOnlySource<'a> {
+    /// Obtains the [`SourceFile`] as an immutable reference stored within with the matching `idx`.
+    pub fn file(&self, idx: SourceMapFileIdx) -> Option<&'a SourceFile> {
+        match self {
+            Self::File((inner_idx, file)) => {
+                if *inner_idx != idx {
+                    None
+                } else {
+                    Some(file)
+                }
+            }
+
+            Self::Map(map) => {
+                if idx.inner() < map.files.len() {
+                    Some(map.file(idx))
+                } else {
+                    None
+                }
+            }
         }
     }
 }

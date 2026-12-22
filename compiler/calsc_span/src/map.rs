@@ -154,4 +154,9 @@ impl SourceMapFileIdx {
     pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
     }
+
+    /// Gets the [`usize`] contained within the index struct.
+    pub fn inner(self) -> usize {
+        self.0
+    }
 }
