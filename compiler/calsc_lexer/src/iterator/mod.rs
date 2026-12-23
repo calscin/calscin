@@ -4,9 +4,17 @@
 //! potentially unneeded overhead.
 //!
 
-use calsc_diagnostics::{DiagOutput, Diagnosed, Diagnostic, emit};
-use calsc_span::{FileLines, SourceMapFileIdx, SpanContext, SpannedSource, file::SpanLine};
-use std::{io, path::PathBuf, str::CharIndices};
+use calsc_diagnostics::emit;
+use calsc_diagnostics::{
+    DiagOutput, Diagnosed, Diagnostic,
+    emit::{DiagEmitterType, DiagnosticEmitContext, DiagnosticEmitter},
+};
+
+use calsc_span::{
+    ReadOnlySource, SourceMapFileIdx, SpanContext, SpannedSource,
+    file::{SourceFile, SpanLine},
+};
+use std::{io, path::PathBuf};
 
 use crate::{
     diagnostics::InvalidTokenError,
@@ -49,9 +57,9 @@ pub mod char;
 pub struct LexerTokenIterator<'a> {
     pure_inner: PureTokenIterator<'a>,
 
-    diagnostic_cache: Vec<Diagnostic>,
-
-    file_lines: &'a mut FileLines,
+    file: &'a mut SourceFile,
+    f_idx: SourceMapFileIdx,
+    emit_type: DiagEmitterType,
 }
 
 #[derive(Clone)]
@@ -71,6 +79,11 @@ impl<'a> LexerTokenIterator<'a> {
     ///
     /// The token iterator is only valid when the char iterator is in scope.
     ///
+    /// # Safety
+    /// This function uses pointer tricks to allow to have a mutable reference on [`SourceFile`] whilst having an immutable reference
+    /// on it's `contents` field. Hence, the safety of this function is only guaranteed if the field isn't modified through the duplicated
+    /// `file` mutable reference.
+    ///
     /// # Example
     /// ```no_run
     /// use std::fs;
@@ -87,33 +100,53 @@ impl<'a> LexerTokenIterator<'a> {
     /// let tok_iterator: LexerTokenIterator<'_> = LexerTokenIterator::new(file_chars, &mut file.lines, fidx);
     /// ```
     ///
-    pub fn new(
-        char_it: CharIndices<'a>,
-        lines: &'a mut FileLines,
+    pub unsafe fn new(
+        file: &'a mut SourceFile,
         f_idx: SourceMapFileIdx,
+        emit_type: DiagEmitterType,
     ) -> Self {
+        let file_ptr = file as *mut SourceFile;
+
         Self {
-            pure_inner: PureTokenIterator::new(LexerCharReader::new(char_it, f_idx)),
-            file_lines: lines,
-            diagnostic_cache: vec![],
+            pure_inner: unsafe {
+                PureTokenIterator::new(LexerCharReader::new(
+                    file_ptr.as_ref_unchecked().contents.char_indices(),
+                    f_idx,
+                ))
+            },
+            file,
+            f_idx,
+            emit_type,
         }
     }
 
     /// Loads the file from the `path`, adds it to the given Span context `ctx` and then creates a [`LexerTokenIterator`] for it.
-    pub fn from_file(
+    ///
+    /// # Safety
+    /// This function uses pointer tricks to allow to have a mutable reference on [`SourceFile`] whilst having an immutable reference
+    /// on it's `contents` field. Hence, the safety of this function is only guaranteed if the field isn't modified through the duplicated
+    /// `file` mutable reference.
+    ///
+    pub unsafe fn from_file(
         ctx: &'a mut SpanContext,
         path: PathBuf,
+        emit_type: DiagEmitterType,
     ) -> io::Result<LexerTokenIterator<'a>> {
         let fidx = ctx.source_map.append_load(path)?;
         let file = ctx.source_map.file_mut(fidx);
 
+        let file_ptr = file as *mut SourceFile;
+
         Ok(Self {
-            pure_inner: PureTokenIterator::new(LexerCharReader::new(
-                file.contents.char_indices(),
-                fidx,
-            )),
-            file_lines: &mut file.lines,
-            diagnostic_cache: vec![],
+            pure_inner: unsafe {
+                PureTokenIterator::new(LexerCharReader::new(
+                    file_ptr.as_ref_unchecked().contents.char_indices(),
+                    fidx,
+                ))
+            },
+            f_idx: fidx,
+            file,
+            emit_type,
         })
     }
 
@@ -193,6 +226,16 @@ impl<'a> LexerTokenIterator<'a> {
         }
 
         cloned.next()
+    }
+
+    pub fn emit(&self, diags: &[Diagnostic]) {
+        let emit = self
+            .emit_type
+            .create(DiagnosticEmitContext::new(ReadOnlySource::File((
+                self.f_idx, self.file,
+            ))));
+
+        emit.emit(diags);
     }
 
     /// Copies the given [`LexerTokenIterator`] into a *state-less*, *pure* version [`PureTokenIterator`].
@@ -324,17 +367,21 @@ impl<'a> Iterator for LexerTokenIterator<'a> {
 
         match pure_result {
             Ok(v) if v.kind == TokenKind::NewLine => {
-                self.file_lines
+                self.file
+                    .lines
                     .append_line(SpanLine::new(self.pure_inner.char_it.pos().ind.into()));
 
                 Some(v)
             }
             Ok(v) => Some(v),
-            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
-                self.diagnostic_cache.push(*diag);
+
+            Err(DiagOutput::PreLocalAbort(diag) | DiagOutput::Delayed(diag)) => {
+                self.emit(&[*diag]);
                 self.next()
             }
-            Err(DiagOutput::GlobalAborted) => unreachable!(),
+
+            Err(DiagOutput::HandledDelayed | DiagOutput::HandledLocalAbort) => self.next(),
+            Err(DiagOutput::GlobalAbort) => unreachable!(),
         }
     }
 }

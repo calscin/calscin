@@ -67,7 +67,7 @@
 
 use crate::{
     Diagnostic,
-    emit::{DiagnosticEmitContext, DiagnosticEmitter},
+    emit::{DiagnosticEmitContext, DiagnosticEmitter, TrueEmitter},
     pretty::{parts::PrettiedDiagnostic, rendering::RenderingConfig},
 };
 
@@ -121,6 +121,12 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
         if has_global_abort {
             std::process::exit(1);
         }
+    }
+}
+
+impl<'a> TrueEmitter<'a> for PrettyEmitter<'a> {
+    fn new(ctx: DiagnosticEmitContext<'a>) -> PrettyEmitter<'a> {
+        PrettyEmitter { ctx }
     }
 }
 

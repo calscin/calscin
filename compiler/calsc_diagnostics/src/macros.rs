@@ -48,13 +48,13 @@ macro_rules! diag {
 macro_rules! emit {
     (global $prop: expr) => {{
         calsc_diagnostics::emit::global_emit(&[calsc_diagnostics::diag!($prop)]);
-        calsc_diagnostics::DiagOutput::GlobalAborted
+        calsc_diagnostics::DiagOutput::GlobalAbort
     }};
 
     (local $prop: expr) => {{
         let diag = calsc_diagnostics::diag!($prop);
         diag_emit!(&diag);
-        calsc_diagnostics::DiagOutput::LocalAborted(Box::new(diag))
+        calsc_diagnostics::DiagOutput::PreLocalAbort(Box::new(diag))
     }};
 
     (delayed $prop: expr) => {{ calsc_diagnostics::DiagOutput::Delayed(Box::new(calsc_diagnostics::diag!($prop))) }};

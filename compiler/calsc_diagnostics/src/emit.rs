@@ -25,6 +25,18 @@ pub trait DiagnosticEmitter {
     fn emit(&self, diag: &[Diagnostic]);
 }
 
+pub trait TrueEmitter<'a> {
+    fn new(ctx: DiagnosticEmitContext<'a>) -> Self;
+}
+
+#[derive(Debug)]
+pub enum DiagEmitterType {
+    #[cfg(feature = "pretty_emitter")]
+    Pretty,
+
+    Debug,
+}
+
 /// Enum representing all available emitters.
 /// This is mainly used to avoid `dyn` dispatching.
 ///
@@ -91,9 +103,26 @@ impl DebugEmitter {
     }
 }
 
+impl DiagEmitterType {
+    pub fn create<'ctx>(&self, ctx: DiagnosticEmitContext<'ctx>) -> DiagEmitter<'ctx> {
+        match self {
+            #[cfg(feature = "pretty_emitter")]
+            Self::Pretty => DiagEmitter::Pretty(PrettyEmitter::new(ctx)),
+
+            Self::Debug => DiagEmitter::Debug(DebugEmitter),
+        }
+    }
+}
+
 impl DiagnosticEmitter for DebugEmitter {
     fn emit(&self, diag: &[Diagnostic]) {
         println!("{diag:?}")
+    }
+}
+
+impl TrueEmitter<'_> for DebugEmitter {
+    fn new(_ctx: DiagnosticEmitContext<'_>) -> Self {
+        DebugEmitter
     }
 }
 

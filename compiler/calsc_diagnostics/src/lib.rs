@@ -90,33 +90,159 @@ pub trait IntoChildDiagnostic {
 /// Represents the *error-ing* side of an element that might output some diagnostics as error.
 /// Notably, this handles for multiple states and distributions of the errors.
 ///
-/// [`DiagOutput::GlobalAborted`] is used for diagnostics that have caused the entire compilation to be aborted.
-/// [`DiagOutput::LocalAborted`] is used for diagnostics that have caused a small / local part of the process to be closed. For example an AST node.
-/// [`DiagOutput::Delayed`] is used to give errors that are yet to be emitted. This is mostly used for lexer contained diagnostics (eg: lexer parsing diagnostics).
+/// Furthermore, some output kinds have two states: `pre` and `handled`.
+/// `pre` is before the diagnostic has been emitted, any *step* seeing a `pre` should thus emit
+/// it and convert the result into an `handled`.
+///
+/// The different types of handling are as follows.
+///
+/// The *Global `Unwind`* (**PRE** [`DiagOutput::GlobalUnwindAbort`]) abort is the most common way of
+/// emitting Diagnostics that behave like *compiler bugs* (bugs that cause the compiler itself to be
+/// within invalid state). For a more *instant* solution, use the *Global `Blind`* abort which will instantly
+/// emit and terminate even before reaching the *group parsing* function.
+///
+/// For diagnostics that should invalidate only the current *group*, use the *Local* (**PRE** [`DiagOutput::PreLocalAbort`], **HANDLED** [`DiagOutput::HandledLocalAbort`]) abort. This one is especially made to invalidate the entire *group* (like for example an AST expression) without invalidating the whole attempt, causing the errored group to just be *skipped*.
+///
+/// Additionally, the *Delayed* (**PRE** [`DiagOutput::Delayed`], **HANDLED** [`DiagOutput::HandledDelayed`]) abort is a deprecated abort mode
+/// that closely mirrors *Local abort* and will be removed in the future.
+///
+/// ## Global (Unwind) Abort lifetime
+/// The lifetime of a global abort:
+/// ```text Upon creation:
+/// -----------------
+/// |               |       
+/// | pre emittion  | -> specialized parsing
+/// |               | function
+/// -----------------
+///       |
+///       |
+///       |
+///       | specialized parsing -> group parsing
+///       |
+///       |
+///       |
+/// -----------
+/// |         |
+/// | emitter | -> group parsing function
+/// |         | emits the diagnostic
+/// -----------
+///      *
+///      * -> emitter shutdowns the compiler process /
+///      * attempt right after emitting
+///      *
+///      *
+///   unreachable  
+/// ```
+///
+/// ## Global (Blind) lifetime
+/// ```text
+/// ----------------
+/// |              |
+/// | pre emittion | -> specialized parsing
+/// |              | function
+/// ----------------
+///      *
+///      * -> immediately emits the diagnostic
+///      * and terminates the compiling
+///      * attempte
+///      *
+///      *
+///   unreachable
+/// ```
+///
+/// ## Local Abort lifetime
+/// The lifetime of a local abort:
+/// ```text
+/// ----------------
+/// |              |
+/// | pre emittion | -> specialized parsing
+/// |              | function
+/// ----------------
+///      |
+///      |
+///      |
+///      | specialized parsing -> group parsing
+///      |
+///      |
+///      |
+/// -----------
+/// |         |
+/// | emitter | -> master parsing function
+/// |         | emits the diagnostic
+/// -----------
+///      ?
+///      ?
+///      ? -> skips the rest of the "parsing group"
+///      ? (eg: AST line) and returns to the master
+///      ?
+///      ? -> returns  HANDLED local
+///      ?
+///      ?
+/// ------------------
+/// |                |
+/// | master parsing |  -> handles the "HANDLED local" by
+/// |                |  "ignoring" the errored group
+/// ------------------
+///      |
+///      | -> Handles the next
+///      | group
+///      |
+///    .....
+/// ```
+///
+/// ## Delayed Lifetime
+/// Delayed works similarly to *Local abort* and might be deleted if
+/// truly useless.
+///
+///
 #[derive(Debug)]
 pub enum DiagOutput {
-    /// An *already emitted* diagnostic that caused/will cause the global termination / abortion
-    /// of the compiling process on this project.
-    GlobalAborted,
+    /// A local aborting within the **PRE** stage (before emit consumption).
+    PreLocalAbort(Box<Diagnostic>),
 
-    /// An *already emitted* diagnostic that caused/will cause the "skipping" of the region / ignoring of the region. The region is usually fairly small like an AST node.
-    LocalAborted(Box<Diagnostic>),
-
-    /// A diagnostic that wasn't emitted yet.
-    /// This is mainly used within the lexer.
+    /// A delayed aborting within the **PRE** stage (before emit consumption).
+    /// This is mostly equivalent to Local aborting and is an artifact of the old
+    /// Lexer diagnostic handling.
+    #[deprecated = "Artifact of earlier Lexer diagnostic handling systems. Will be deleted if useless"]
     Delayed(Box<Diagnostic>),
+
+    /// The global unwind aborting **PRE** stage (**HANDLED** doesn't exist since the attempt
+    /// will be terminated before).
+    GlobalUnwindAbort,
+
+    /// A local aborting within the **HANDLED** stage (after emit consumption).
+    HandledLocalAbort,
+
+    /// A delayed aborting within the **HANDLED** stage (after emit consumption).
+    /// This is mostly equivalent to Local aborting and is an artifact of the old
+    /// Lexer diagnostic handling.
+    #[deprecated = "Artifact of earlier Lexer diagnostic handling systems. Will be deleted if useless"]
+    HandledDelayed,
 }
 
 /// The standard return type to use with elements potentially returning diagnostics on top of some value.
+///
+/// # See
+/// - [`DiagOutput`]
+///
 pub type Diagnosed<K> = Result<K, DiagOutput>;
 
 /// A type to represent cases where a diagnostic is guaranteed to be thrown!.
 /// This is intentionally compatible with [`Diagnosed`].
 ///
 /// *This might use the never type or similar in the future*
+///
+/// # See
+/// - [`DiagOutput`]
+/// - [`Diagnosed`]
+///
 pub type AlwaysDiagnostic = Result<(), DiagOutput>;
 
 /// A type to represent cases where a diagnostic *may* be thrown but never another value.
+///
+/// # See
+/// - [`DiagOutput`]
+///
 pub type MaybeDiagnostic = Option<DiagOutput>;
 
 impl Category {
