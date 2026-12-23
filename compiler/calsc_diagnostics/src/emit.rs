@@ -25,15 +25,14 @@ pub trait DiagnosticEmitter {
     fn emit(&self, diag: &[Diagnostic]);
 }
 
-pub trait TrueEmitter<'a> {
-    fn new(ctx: DiagnosticEmitContext<'a>) -> Self;
-}
-
+/// Enum representing the kinds of emitters available.
 #[derive(Debug)]
 pub enum DiagEmitterType {
+    /// Represents the pretty emitter (defined within [`crate::pretty`]).
     #[cfg(feature = "pretty_emitter")]
     Pretty,
 
+    /// Represents the *fallback* default emitter.
     Debug,
 }
 
@@ -104,6 +103,16 @@ impl DebugEmitter {
 }
 
 impl DiagEmitterType {
+    /// Creates a new Diagnostic emitter ([`DiagnosticEmitter`]) based on the given `ctx` [`DiagnosticEmitContext`].
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::{DiagnosticEmitContext, emit::DiagEmitter, emit::DiagEmitterType, ReadOnlySource};
+    ///
+    /// let ctx = DiagnosticEmitContext::new(spans: ReadOnlySource::Empty);
+    /// let emitter: DiagEmitter = DiagEmitterType::Debug.create(ctx);
+    /// ```
+    ///
     pub fn create<'ctx>(&self, ctx: DiagnosticEmitContext<'ctx>) -> DiagEmitter<'ctx> {
         match self {
             #[cfg(feature = "pretty_emitter")]
@@ -117,12 +126,6 @@ impl DiagEmitterType {
 impl DiagnosticEmitter for DebugEmitter {
     fn emit(&self, diag: &[Diagnostic]) {
         println!("{diag:?}")
-    }
-}
-
-impl TrueEmitter<'_> for DebugEmitter {
-    fn new(_ctx: DiagnosticEmitContext<'_>) -> Self {
-        DebugEmitter
     }
 }
 
