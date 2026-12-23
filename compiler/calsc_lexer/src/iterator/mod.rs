@@ -14,6 +14,7 @@ use calsc_span::{
     ReadOnlySource, SourceMapFileIdx, SpanContext, SpannedSource,
     file::{SourceFile, SpanLine},
 };
+use std::hint::unreachable_unchecked;
 use std::{io, path::PathBuf};
 
 use crate::{
@@ -375,13 +376,32 @@ impl<'a> Iterator for LexerTokenIterator<'a> {
             }
             Ok(v) => Some(v),
 
-            Err(DiagOutput::PreLocalAbort(diag) | DiagOutput::Delayed(diag)) => {
+            Err(DiagOutput::PreLocalAbort(diag)) => {
                 self.emit(&[*diag]);
                 self.next()
             }
 
-            Err(DiagOutput::HandledDelayed | DiagOutput::HandledLocalAbort) => self.next(),
-            Err(DiagOutput::GlobalAbort) => unreachable!(),
+            Err(DiagOutput::GlobalUnwindAbort(diag)) => {
+                self.emit(&[*diag]);
+
+                // REASON: any emitter should terminate the compilation attempt within
+                // itself if it's a global emittion
+                unreachable!()
+            }
+
+            Err(DiagOutput::PreLocalAbort(diag)) => {
+                self.emit(&[*diag]);
+                self.next()
+            }
+
+            Err(DiagOutput::HandledLocalAbort) => {
+                // TODO: check if we could transform this into fancy diagnostic.
+                panic!("Already handled diagnostic within lexer! This normally shouldn't happen!")
+            }
+
+            Err(DiagOutput::Delayed(_) | DiagOutput::HandledDelayed) => {
+                panic!("Usage of soon-to-be removed delayed")
+            }
         }
     }
 }

@@ -208,7 +208,7 @@ pub enum DiagOutput {
 
     /// The global unwind aborting **PRE** stage (**HANDLED** doesn't exist since the attempt
     /// will be terminated before).
-    GlobalUnwindAbort,
+    GlobalUnwindAbort(Box<Diagnostic>),
 
     /// A local aborting within the **HANDLED** stage (after emit consumption).
     HandledLocalAbort,

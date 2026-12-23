@@ -2,7 +2,7 @@
 //! Parsing of complex elements within the lexer such as numbers and more.
 //!
 
-use calsc_diagnostics::{Diagnosed, diag_latch, emit};
+use calsc_diagnostics::{Diagnosed, emit};
 use calsc_span::SpannedSource;
 use calsc_utils::str::PeekableSizedChars;
 
@@ -34,8 +34,6 @@ pub mod num;
 pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     reader: &mut LexerCharReader<'contents>,
 ) -> Diagnosed<Token<'contents>> {
-    diag_latch!({});
-
     let delimiter_char = const { if CHAR_LITERAL { '\'' } else { '\"' } };
 
     let text_start_pos = reader.pos();

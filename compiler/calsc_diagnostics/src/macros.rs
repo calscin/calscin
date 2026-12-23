@@ -2,21 +2,6 @@
 //! Definitions related to macros!
 //!
 
-/// Defines the latch of the diagnostic. This is mostly an utility.
-///
-/// You must pass a code block to this macro, `$prop` defines whatever to do with the
-/// [`Diagnostic`](calsc_diagnostics::Diagnostic) it was given.
-#[macro_export]
-macro_rules! diag_latch {
-    ($def: block) => {
-        macro_rules! diag_emit {
-            ($prop: tt) => {
-                $def
-            };
-        }
-    };
-}
-
 /// Converts a [`calsc_diagnostics::IntoDiagnostic`] into a [`Diagnostic`](calcs_diagnostics::Diagnostic).
 #[macro_export]
 macro_rules! diag {
@@ -46,16 +31,14 @@ macro_rules! diag {
 ///
 #[macro_export]
 macro_rules! emit {
-    (global $prop: expr) => {{
-        calsc_diagnostics::emit::global_emit(&[calsc_diagnostics::diag!($prop)]);
-        calsc_diagnostics::DiagOutput::GlobalAbort
+    (global $prop: expr) => {{ calsc_diagnostics::DiagOutput::GlobalUnwindAbort(Box::new(calsc_diagnostics::diag!($prop))) }};
+
+    (blind $prop: expr) => {{
+        calsc_diagnostics::emit::global_emit(calsc_diagnostics::diag!($prop));
+        unreachable!()
     }};
 
-    (local $prop: expr) => {{
-        let diag = calsc_diagnostics::diag!($prop);
-        diag_emit!(&diag);
-        calsc_diagnostics::DiagOutput::PreLocalAbort(Box::new(diag))
-    }};
+    (local $prop: expr) => {{ calsc_diagnostics::DiagOutput::PreLocalAbort(Box::new(calsc_diagnostics::diag!($prop))) }};
 
     (delayed $prop: expr) => {{ calsc_diagnostics::DiagOutput::Delayed(Box::new(calsc_diagnostics::diag!($prop))) }};
 }
