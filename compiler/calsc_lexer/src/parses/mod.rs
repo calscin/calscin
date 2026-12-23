@@ -70,7 +70,7 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         if let Some((char, _)) = content_iter.read_escape_opt(true) {
             lit = Literal::Char(char)
         } else {
-            return Err(emit!(delayed MissingCharError::None{}));
+            return Err(emit!(local MissingCharError::None{}));
         }
     } else {
         lit = Literal::String(content_iter)
@@ -81,7 +81,7 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
             SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
 
         return Err(
-            emit!(delayed MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),
+            emit!(local MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),
         );
     }
 

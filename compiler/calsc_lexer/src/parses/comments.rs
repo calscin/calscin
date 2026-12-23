@@ -38,7 +38,7 @@ pub fn parse_comment<'contents>(
     {
         let span = SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
 
-        return Err(emit!(delayed ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
+        return Err(emit!(local ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
     }
 
     let has_bound = reader.read() == '<';
@@ -48,7 +48,7 @@ pub fn parse_comment<'contents>(
 
     if is_global && has_bound {
         return Err(
-            emit!(delayed GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.ind, 3)?, reader.f_idx), bounds_introduced: bounds_span }),
+            emit!(local GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.ind, 3)?, reader.f_idx), bounds_introduced: bounds_span }),
         );
     }
 
@@ -91,7 +91,7 @@ pub fn parse_comment<'contents>(
             reader.f_idx,
         );
 
-        return Err(emit!(delayed NoClosingBoundsWStartBoundError { span }));
+        return Err(emit!(local NoClosingBoundsWStartBoundError { span }));
     }
 
     let raw_str = &cloned_iter.inner.as_str()[..comment_size];

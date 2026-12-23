@@ -80,7 +80,7 @@ impl<'file> Token<'file> {
             let span = SpannedSource::new(self.span, source);
 
             Err(
-                emit!(delayed ExpectedTokenError::SingleChoice { option: format!("{kind_match}"), got: format!("{}", self.kind), span  }),
+                emit!(local ExpectedTokenError::SingleChoice { option: format!("{kind_match}"), got: format!("{}", self.kind), span  }),
             )
         }
     }
@@ -96,9 +96,7 @@ impl<'file> Token<'file> {
         } else {
             let span = SpannedSource::new(self.span, source);
 
-            Err(
-                emit!(delayed ExpectedTokenError::new_multi(matches, format!("{}", self.kind), span)),
-            )
+            Err(emit!(local ExpectedTokenError::new_multi(matches, format!("{}", self.kind), span)))
         }
     }
 
@@ -116,7 +114,7 @@ impl<'file> Token<'file> {
             let span = SpannedSource::new(self.span, source);
 
             Err(
-                emit!(delayed ExpectedTokenError::new_multi(fake_matches, format!("{}", self.kind), span)),
+                emit!(local ExpectedTokenError::new_multi(fake_matches, format!("{}", self.kind), span)),
             )
         }
     }
@@ -132,14 +130,12 @@ impl<'file> Token<'file> {
             (false, true) => {
                 let span = SpannedSource::new(self.span, source);
 
-                Err(emit!(delayed ExpectedTokenSpacingError::ExpectSpaced {primary_span: span}))
+                Err(emit!(local ExpectedTokenSpacingError::ExpectSpaced {primary_span: span}))
             }
             (true, false) => {
                 let span = SpannedSource::new(self.span, source);
 
-                Err(
-                    emit!(delayed ExpectedTokenSpacingError::ExpectedUnspaced { primary_span: span }),
-                )
+                Err(emit!(local ExpectedTokenSpacingError::ExpectedUnspaced { primary_span: span }))
             }
         }
     }

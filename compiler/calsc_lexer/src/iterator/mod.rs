@@ -14,7 +14,6 @@ use calsc_span::{
     ReadOnlySource, SourceMapFileIdx, SpanContext, SpannedSource,
     file::{SourceFile, SpanLine},
 };
-use std::hint::unreachable_unchecked;
 use std::{io, path::PathBuf};
 
 use crate::{
@@ -223,7 +222,7 @@ impl<'a> LexerTokenIterator<'a> {
         let mut cloned = self.replicate_pure();
 
         for _ in 0..N {
-            let _ = cloned.next()?; // Skip 
+            let _ = cloned.next()?; // Skip
         }
 
         cloned.next()
@@ -356,7 +355,7 @@ impl<'a> Iterator for PureTokenIterator<'a> {
             self.char_it.f_idx,
         );
 
-        Some(Err(emit!(delayed InvalidTokenError { span })))
+        Some(Err(emit!(local InvalidTokenError { span })))
     }
 }
 
@@ -375,11 +374,6 @@ impl<'a> Iterator for LexerTokenIterator<'a> {
                 Some(v)
             }
             Ok(v) => Some(v),
-
-            Err(DiagOutput::PreLocalAbort(diag)) => {
-                self.emit(&[*diag]);
-                self.next()
-            }
 
             Err(DiagOutput::GlobalUnwindAbort(diag)) => {
                 self.emit(&[*diag]);
