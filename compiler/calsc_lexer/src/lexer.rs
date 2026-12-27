@@ -16,6 +16,7 @@ use crate::{
 };
 
 #[repr(transparent)]
+#[derive(Clone)]
 pub struct PureLexer<'a> {
     pub(crate) char_iter: LexerCharReader<'a>,
 }
@@ -33,6 +34,16 @@ impl<'a> Lexer<'a> {
             file,
         }
     }
+
+    #[inline(always)]
+    pub fn peek(&self) -> Option<Diagnosed<Token<'a>>> {
+        self.pure_lexer.peek()
+    }
+
+    #[inline(always)]
+    pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
+        self.pure_lexer.peek_n::<N>()
+    }
 }
 
 impl<'a> PureLexer<'a> {
@@ -40,6 +51,22 @@ impl<'a> PureLexer<'a> {
         Self {
             char_iter: LexerCharReader::new(str.char_indices(), f_idx),
         }
+    }
+
+    pub fn peek(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut curr = self.clone();
+
+        curr.next()
+    }
+
+    pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut curr = self.clone();
+
+        for _ in 0..N {
+            curr.next()?;
+        }
+
+        curr.next()
     }
 }
 
