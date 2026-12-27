@@ -28,9 +28,6 @@ pub struct SpanLine {
 #[derive(Debug)]
 pub struct FileLines {
     pub(crate) lines: Vec<SpanLine>,
-
-    #[deprecated]
-    is_completed: bool,
 }
 
 impl FileLines {
@@ -50,7 +47,6 @@ impl FileLines {
     pub fn new() -> FileLines {
         Self {
             lines: vec![START_LINE],
-            is_completed: false,
         }
     }
 
@@ -95,10 +91,6 @@ impl FileLines {
         }
 
         let line_idx = self.lines.partition_point(|line| line.start <= pos) - 1;
-
-        if line_idx == self.lines.len() - 1 && !self.is_completed {
-            return None; // Require to have the next to line to truly know when it ends.
-        }
 
         let line_col = pos - self.lines[line_idx].start;
 
@@ -150,51 +142,6 @@ impl FileLines {
         let end = self.lines[line_idx + 1].start - 1;
 
         Some(end)
-    }
-
-    /// Checks if the line metadata is explicitly said to be complete.
-    /// This flag will usually be set by either:
-    /// - [`SourceFile::complete_lines`](calsc_span::file::SourceFile::complete_lines)
-    /// - The lexer
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::FileLines;
-    ///
-    /// let mut lines: FileLines = FileLines::new();
-    ///
-    /// assert!(!lines.is_complete());
-    /// ```
-    ///
-    #[inline]
-    #[deprecated]
-    pub const fn is_complete(&self) -> bool {
-        self.is_completed
-    }
-
-    /// Marks this line metadata to be fully complete and to be treated as such.
-    ///
-    /// Using this when the metadata isn't actually finished isn't allowed
-    /// and will probably cause UB.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::FileLines;
-    ///
-    /// let mut lines: FileLines = FileLines::new();
-    ///
-    /// lines.complete();
-    /// ```
-    ///
-    #[inline]
-    #[deprecated]
-    pub const fn complete(&mut self) {
-        debug_assert!(
-            !self.is_completed,
-            "Attempted to complete already-completed FileLines"
-        );
-
-        self.is_completed = true;
     }
 
     /// Obtains the inner contained lines as a [`SpanLine`] slice.

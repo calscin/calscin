@@ -159,50 +159,6 @@ impl SourceFile {
         })
     }
 
-    /// Completes the potentially incomplete [`FileLines`]
-    /// by manually parsing the content string instead of relying on the lexer
-    /// for a progressive parsing.
-    ///
-    /// **This function should only be ran if lines aren't complete and will panic if
-    /// not done**
-    ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let content: String = "hello world :3".to_string();
-    /// let mut file: SourceFile = SourceFile::from_contents(content);
-    ///
-    /// file.complete_lines();
-    /// ```
-    ///
-    #[deprecated]
-    pub fn complete_lines(&mut self) {
-        debug_assert!(!self.lines.is_complete());
-
-        let starting_point = self
-            .lines
-            .lines
-            .last()
-            .map(|line| line.start)
-            .unwrap_or(BytePos(0));
-
-        let mut i: usize = starting_point.0 as usize;
-        let source_bytes = self.contents.as_bytes();
-
-        while i < source_bytes.len() {
-            let byte = unsafe { *source_bytes.get_unchecked(i) };
-
-            if byte == b'\n' {
-                self.lines.append_line(SpanLine::new(BytePos(i as u32 + 1)));
-            }
-
-            i += 1;
-        }
-
-        self.lines.complete();
-    }
-
     /// Obtains the [`str`] slice corresponding to the contents of the line with the given indice `line_idx`.
     pub fn line_str(&self, line_idx: usize) -> &str {
         let start_idx = self.lines.line_start(line_idx);
