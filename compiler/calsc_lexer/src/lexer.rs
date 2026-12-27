@@ -2,18 +2,26 @@
 //! Definitions for the actual lexer and it's usages within the Calscin compiler.
 //!
 
-use calsc_span::{SourceMapFileIdx, file::SourceFile};
+use calsc_diagnostics::{Diagnosed, emit};
+use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
 
 use crate::{
+    diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
     parses::{
         comments::parse_comment, ident::parse_identifier, num::parse_number, parse_text_literal,
     },
     tokens::{Token, TokenKind, parse_token_kind},
+    try_create_span,
 };
 
-pub struct Lexer<'a> {
+#[repr(transparent)]
+pub struct PureLexer<'a> {
     pub(crate) char_iter: LexerCharReader<'a>,
+}
+
+pub struct Lexer<'a> {
+    pub(crate) pure_lexer: PureLexer<'a>,
 
     pub(crate) file: &'a SourceFile,
 }
@@ -21,16 +29,24 @@ pub struct Lexer<'a> {
 impl<'a> Lexer<'a> {
     pub fn new(file: &'a SourceFile, f_idx: SourceMapFileIdx) -> Lexer<'a> {
         Self {
-            char_iter: LexerCharReader::new(file.contents.char_indices(), f_idx),
+            pure_lexer: PureLexer::new(&file.contents, f_idx),
             file,
         }
     }
 }
 
-impl<'a> Iterator for Lexer<'a> {
-    type Item = Token<'a>;
+impl<'a> PureLexer<'a> {
+    pub fn new(str: &'a str, f_idx: SourceMapFileIdx) -> PureLexer<'a> {
+        Self {
+            char_iter: LexerCharReader::new(str.char_indices(), f_idx),
+        }
+    }
+}
 
-    fn next(&mut self) -> Option<Token<'a>> {
+impl<'a> Iterator for PureLexer<'a> {
+    type Item = Diagnosed<Token<'a>>;
+
+    fn next(&mut self) -> Option<Diagnosed<Token<'a>>> {
         if !self.char_iter.can_read() {
             return None;
         }
@@ -40,7 +56,7 @@ impl<'a> Iterator for Lexer<'a> {
         match peek_result {
             '\0' => {
                 let curr = self.char_iter.pos();
-                Some(self.char_iter.create_tok(TokenKind::EOF, curr, curr))
+                Some(Ok(self.char_iter.create_tok(TokenKind::EOF, curr, curr)))
             }
 
             ' ' => {
@@ -57,7 +73,7 @@ impl<'a> Iterator for Lexer<'a> {
             {
                 let tok = parse_number(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             '-' => {
@@ -65,38 +81,38 @@ impl<'a> Iterator for Lexer<'a> {
                 self.char_iter.skip();
                 let end = self.char_iter.pos();
 
-                Some(self.char_iter.create_tok(TokenKind::Minus, start, end))
+                Some(Ok(self.char_iter.create_tok(TokenKind::Minus, start, end)))
             }
 
             '\'' => {
                 let tok = parse_text_literal::<true>(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             '\"' => {
                 let tok = parse_text_literal::<false>(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             'e' if self.char_iter.peek_n::<1>() == Some('\'') => {
                 let tok = parse_text_literal::<true>(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             'e' if self.char_iter.peek_n::<1>() == Some('\"') => {
                 let tok = parse_text_literal::<false>(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             // Ident
             '_' | 'a'..='z' | 'A'..='Z' => {
                 let tok = parse_identifier(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             '/' | '@'
@@ -105,7 +121,7 @@ impl<'a> Iterator for Lexer<'a> {
             {
                 let tok = parse_comment(&mut self.char_iter);
 
-                Some(todo!())
+                Some(tok)
             }
 
             '/' => {
@@ -113,7 +129,7 @@ impl<'a> Iterator for Lexer<'a> {
                 self.char_iter.skip();
                 let end = self.char_iter.pos();
 
-                Some(self.char_iter.create_tok(TokenKind::Slash, start, end))
+                Some(Ok(self.char_iter.create_tok(TokenKind::Slash, start, end)))
             }
 
             '@' => {
@@ -121,7 +137,7 @@ impl<'a> Iterator for Lexer<'a> {
                 self.char_iter.skip();
                 let end = self.char_iter.pos();
 
-                Some(self.char_iter.create_tok(TokenKind::At, start, end))
+                Some(Ok(self.char_iter.create_tok(TokenKind::At, start, end)))
             }
 
             _ => {
@@ -134,10 +150,36 @@ impl<'a> Iterator for Lexer<'a> {
 
                     let tok = self.char_iter.create_tok(token_kind, start, end);
 
-                    Some(tok)
+                    Some(Ok(tok))
                 } else {
-                    todo!("Add invalid token diagnostic")
+                    let span = SpannedSource::new(
+                        try_create_span(self.char_iter.pos().ind, 1).unwrap(),
+                        self.char_iter.f_idx,
+                    );
+
+                    Some(Err(emit!(delayed InvalidTokenError { span })))
                 }
+            }
+        }
+    }
+}
+
+impl<'a> Iterator for Lexer<'a> {
+    type Item = Token<'a>;
+
+    fn next(&mut self) -> Option<Token<'a>> {
+        let next = self.pure_lexer.next()?;
+
+        match next {
+            Ok(v) => Some(v),
+            _ => {
+                let curr = self.pure_lexer.char_iter.pos();
+
+                Some(
+                    self.pure_lexer
+                        .char_iter
+                        .create_tok(TokenKind::Error, curr, curr),
+                )
             }
         }
     }
