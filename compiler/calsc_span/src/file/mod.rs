@@ -8,6 +8,7 @@ use crate::BytePos;
 use std::{fs, io, path::PathBuf};
 
 pub mod lines;
+pub mod scan;
 pub use lines::{FileLines, SpanLine};
 
 /// A real file position.
