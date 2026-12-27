@@ -56,9 +56,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_load(&mut self, path: PathBuf) -> io::Result<SourceMapFileIdx> {
-        let file = SourceFile::from_file(path, SourceMapFileIdx(self.files.len()))?;
+        let f_idx = SourceMapFileIdx(self.files.len());
 
-        Ok(self.append(file))
+        let file = SourceFile::from_file(path, f_idx)?;
+        self.files.push(file);
+
+        Ok(f_idx)
     }
 
     /// Creates an unamed "file" with the given `str` contents.
@@ -74,9 +77,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let file = SourceFile::from_contents(str, SourceMapFileIdx(self.files.len()));
+        let f_idx = SourceMapFileIdx(self.files.len());
 
-        self.append(file)
+        let file = SourceFile::from_contents(str, f_idx);
+        self.files.push(file);
+
+        f_idx
     }
 
     /// Appends a generic [`SourceFile`] directly within the source map.
@@ -92,6 +98,7 @@ impl SourceMap {
     /// let idx: SourceMapFileIdx = map.append(file);
     /// ```
     ///
+    #[deprecated = "unused"]
     pub fn append(&mut self, file: SourceFile) -> SourceMapFileIdx {
         let idx = SourceMapFileIdx(self.files.len());
         self.files.push(file);
