@@ -85,27 +85,6 @@ impl SourceMap {
         f_idx
     }
 
-    /// Appends a generic [`SourceFile`] directly within the source map.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::SourceFile;
-    /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
-    ///
-    /// let mut map: SourceMap = SourceMap::new();
-    /// let file: SourceFile = SourceFile::from_contents("hello!!".to_string());
-    ///
-    /// let idx: SourceMapFileIdx = map.append(file);
-    /// ```
-    ///
-    #[deprecated = "unused"]
-    pub fn append(&mut self, file: SourceFile) -> SourceMapFileIdx {
-        let idx = SourceMapFileIdx(self.files.len());
-        self.files.push(file);
-
-        idx
-    }
-
     /// Obtains an immutable reference to the [`SourceFile`]
     /// corresponding to the given source map file indice `idx`.
     ///
