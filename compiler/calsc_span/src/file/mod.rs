@@ -4,7 +4,7 @@
 //! as information like their line bounds.
 //!
 
-use crate::{BytePos, file::scan::analyze_source};
+use crate::{BytePos, SourceMapFileIdx, file::scan::analyze_source};
 use std::{fs, io, path::PathBuf};
 
 pub mod lines;
@@ -40,6 +40,10 @@ pub struct SourceFile {
     ///
     pub name: Option<PathBuf>,
 
+    /// The index of the file within the [`SourceMap`](calsc_span::SourceMap) it is currently stored
+    /// within.
+    pub file_idx: SourceMapFileIdx,
+
     /// The loaded contents of the file.
     /// Storing this here avoids having to read the file multiple times,
     /// potentially reducing the IO cost.
@@ -65,11 +69,12 @@ impl SourceFile {
     /// ```
     ///
     #[deprecated(note = "To be replaced by `from_contents_scan`")]
-    pub fn from_contents(contents: String) -> SourceFile {
+    pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
         Self {
             name: None,
             contents,
             lines: FileLines::new(),
+            file_idx,
         }
     }
 
@@ -85,7 +90,7 @@ impl SourceFile {
     /// let file: SourceFile = SourceFile::from_contents_scan(content);
     /// ```
     ///
-    pub fn from_contents_scan(contents: String) -> SourceFile {
+    pub fn from_contents_scan(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
         let mut lines = FileLines::new();
 
         analyze_source(&contents, &mut lines);
@@ -94,6 +99,7 @@ impl SourceFile {
             name: None,
             contents,
             lines,
+            file_idx,
         }
     }
 
@@ -112,13 +118,14 @@ impl SourceFile {
     /// ```
     ///
     #[deprecated(note = "to be replaced by `from_file_scan`")]
-    pub fn from_file(path: PathBuf) -> io::Result<SourceFile> {
+    pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
 
         Ok(Self {
             name: Some(path),
             contents,
             lines: FileLines::new(),
+            file_idx,
         })
     }
 
@@ -138,7 +145,7 @@ impl SourceFile {
     ///     .expect("File reading failed!");
     /// ```
     ///
-    pub fn from_file_scan(path: PathBuf) -> io::Result<SourceFile> {
+    pub fn from_file_scan(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
         let mut lines = FileLines::new();
 
@@ -148,6 +155,7 @@ impl SourceFile {
             name: Some(path),
             contents,
             lines,
+            file_idx,
         })
     }
 
