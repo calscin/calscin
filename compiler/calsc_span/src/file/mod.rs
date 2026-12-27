@@ -58,26 +58,6 @@ pub struct SourceFile {
 }
 
 impl SourceFile {
-    /// Creates a [`SourceFile`] from a [`String`], assuming it does not come from any file.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let content: String = "hello world :3".to_string();
-    /// let file: SourceFile = SourceFile::from_contents(content);
-    /// ```
-    ///
-    #[deprecated(note = "To be replaced by `from_contents_scan`")]
-    pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
-        Self {
-            name: None,
-            contents,
-            lines: FileLines::new(),
-            file_idx,
-        }
-    }
-
     /// Creates a [`SourceFile`] from a [`String`] and treats it as not originating from any file.
     /// Scans it's content to obtain metadata such as line starting indices and
     /// multi byte character positions.
@@ -90,7 +70,7 @@ impl SourceFile {
     /// let file: SourceFile = SourceFile::from_contents_scan(content);
     /// ```
     ///
-    pub fn from_contents_scan(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
+    pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
         let mut lines = FileLines::new();
 
         analyze_source(&contents, &mut lines);
@@ -101,32 +81,6 @@ impl SourceFile {
             lines,
             file_idx,
         }
-    }
-
-    /// Creates a [`SourceFile`] belonging to an actual file! (of path `path`).
-    /// This loads the file and then uses the loaded contents as the reference content.
-    ///
-    /// # Output
-    /// This returns an [`Err`] when reading the file failed, it hence returns an [`io::Result`] instead of [`Result`].
-    ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let file: SourceFile = SourceFile::from_file("helloworld.txt".into())
-    ///     .expect("Couldn't read helloworld.txt!");
-    /// ```
-    ///
-    #[deprecated(note = "to be replaced by `from_file_scan`")]
-    pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
-        let contents = fs::read_to_string(&path)?;
-
-        Ok(Self {
-            name: Some(path),
-            contents,
-            lines: FileLines::new(),
-            file_idx,
-        })
     }
 
     /// Creates a [`SourceFile`] belonging to an actual file (of path `path`).
@@ -145,7 +99,7 @@ impl SourceFile {
     ///     .expect("File reading failed!");
     /// ```
     ///
-    pub fn from_file_scan(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
+    pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
         let mut lines = FileLines::new();
 

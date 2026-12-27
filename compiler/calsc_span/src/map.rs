@@ -56,7 +56,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_load(&mut self, path: PathBuf) -> io::Result<SourceMapFileIdx> {
-        let file = SourceFile::from_file_scan(path, SourceMapFileIdx(self.files.len()))?;
+        let file = SourceFile::from_file(path, SourceMapFileIdx(self.files.len()))?;
 
         Ok(self.append(file))
     }
@@ -74,7 +74,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let file = SourceFile::from_contents_scan(str, SourceMapFileIdx(self.files.len()));
+        let file = SourceFile::from_contents(str, SourceMapFileIdx(self.files.len()));
 
         self.append(file)
     }
