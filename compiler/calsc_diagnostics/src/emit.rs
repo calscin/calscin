@@ -7,10 +7,13 @@
 
 use calsc_span::SpanContext;
 
+use crate::Diagnostic;
+
+#[cfg(feature = "pretty_emitter")]
+use crate::pretty::PrettyEmitter;
+
 /// The emitter type to use for global emitting.
 pub type StatelessEmitter<'a> = PrettyEmitter<'a>;
-
-use crate::{Diagnostic, pretty::PrettyEmitter};
 
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
@@ -25,6 +28,16 @@ pub trait DiagnosticEmitter {
 pub struct DiagnosticEmitContext<'ctx> {
     /// A reference to the span context.
     pub spans: &'ctx SpanContext,
+}
+
+pub enum DiagEmit<'a> {
+    #[cfg(feature = "pretty_emitter")]
+    Pretty(PrettyEmitter<'a>),
+}
+
+pub enum EmitterType {
+    #[cfg(feature = "pretty_emitter")]
+    Pretty,
 }
 
 impl<'ctx> DiagnosticEmitContext<'ctx> {
