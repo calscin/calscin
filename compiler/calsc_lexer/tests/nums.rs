@@ -1,5 +1,6 @@
 use calsc_lexer::{
-    iterator::{PureTokenIterator, char::LexerCharReader},
+    iterator::char::LexerCharReader,
+    lexer::PureLexer,
     tokens::{
         TokenKind,
         lits::{
@@ -13,10 +14,10 @@ use calsc_span::SourceMapFileIdx;
 
 #[test]
 fn parse_int() {
-    let mut lexer = PureTokenIterator::new(LexerCharReader::new(
-        "123456789 0x75BCD15 0b111010110111100110100010101".char_indices(),
+    let mut lexer = PureLexer::new(
+        "123456789 0x75BCD15 0b111010110111100110100010101",
         unsafe { SourceMapFileIdx::from(0) },
-    ));
+    );
 
     let a = lexer.next().unwrap().unwrap();
     let b = lexer.next().unwrap().unwrap();
@@ -52,10 +53,10 @@ fn parse_int() {
 
 #[test]
 fn parse_int_neg() {
-    let mut lexer = PureTokenIterator::new(LexerCharReader::new(
-        "-123456789 -0x75BCD15 -0b111010110111100110100010101".char_indices(),
+    let mut lexer = PureLexer::new(
+        "-123456789 -0x75BCD15 -0b111010110111100110100010101",
         unsafe { SourceMapFileIdx::from(0) },
-    ));
+    );
 
     let a = lexer.next().unwrap().unwrap();
     let b = lexer.next().unwrap().unwrap();

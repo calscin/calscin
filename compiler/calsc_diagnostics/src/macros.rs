@@ -21,7 +21,7 @@ macro_rules! diag_latch {
 #[macro_export]
 macro_rules! diag {
     ($prop: expr) => {
-        calsc_diagnostics::IntoDiagnostic::into_diag($prop);
+        calsc_diagnostics::IntoDiagnostic::into_diag($prop)
     };
 }
 

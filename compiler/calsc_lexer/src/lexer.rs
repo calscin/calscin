@@ -2,7 +2,11 @@
 //! Definitions for the actual lexer and it's usages within the Calscin compiler.
 //!
 
-use calsc_diagnostics::{Diagnosed, emit};
+use calsc_diagnostics::emit;
+use calsc_diagnostics::{
+    DiagOutput, Diagnosed,
+    emit::{DiagEmit, DiagnosticEmitter},
+};
 use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
 
 use crate::{
@@ -25,13 +29,15 @@ pub struct Lexer<'a> {
     pub(crate) pure_lexer: PureLexer<'a>,
 
     pub(crate) file: &'a SourceFile,
+    pub(crate) emitter: DiagEmit<'a>,
 }
 
 impl<'a> Lexer<'a> {
-    pub fn new(file: &'a SourceFile, f_idx: SourceMapFileIdx) -> Lexer<'a> {
+    pub fn new(file: &'a SourceFile, f_idx: SourceMapFileIdx, emitter: DiagEmit<'a>) -> Lexer<'a> {
         Self {
             pure_lexer: PureLexer::new(&file.contents, f_idx),
             file,
+            emitter,
         }
     }
 
@@ -63,7 +69,10 @@ impl<'a> PureLexer<'a> {
         let mut curr = self.clone();
 
         for _ in 0..N {
-            curr.next()?;
+            // We do not allow peeking to go beyond errored tokens
+            if curr.next()?.is_err() {
+                return None;
+            }
         }
 
         curr.next()
@@ -199,7 +208,10 @@ impl<'a> Iterator for Lexer<'a> {
 
         match next {
             Ok(v) => Some(v),
-            _ => {
+
+            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
+                self.emitter.emit(&[*diag]);
+
                 let curr = self.pure_lexer.char_iter.pos();
 
                 Some(
@@ -208,6 +220,8 @@ impl<'a> Iterator for Lexer<'a> {
                         .create_tok(TokenKind::Error, curr, curr),
                 )
             }
+
+            Err(DiagOutput::GlobalAborted) => unreachable!(),
         }
     }
 }
