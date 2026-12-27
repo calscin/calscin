@@ -62,13 +62,8 @@ impl SourceFile {
     /// Scans it's content to obtain metadata such as line starting indices and
     /// multi byte character positions.
     ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let content: String = "hello world :3".to_string();
-    /// let file: SourceFile = SourceFile::from_contents_scan(content);
-    /// ```
+    /// It is recommended to use [`SourceMap::append_str`] instead to not have to worry
+    /// about the index.
     ///
     pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
         let mut lines = FileLines::new();
@@ -91,13 +86,8 @@ impl SourceFile {
     /// # Output
     /// This returns an [`Err`] when reading the file failed.
     ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let file: SourceFile = SourceFile::from_file_scan("helloworld.txt".into())
-    ///     .expect("File reading failed!");
-    /// ```
+    /// It is recommended to use [`SourceMap::append_load`] instead to not have to worry
+    /// about the index.
     ///
     pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;

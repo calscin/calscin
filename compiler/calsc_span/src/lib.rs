@@ -10,7 +10,7 @@
 
 use std::ops::{Add, Deref, Sub};
 
-pub use file::{FileLines, FilePos};
+pub use file::{FileLines, FilePos, SourceFile};
 pub use map::{SourceMap, SourceMapFileIdx};
 pub use span::Span;
 

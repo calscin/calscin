@@ -5,7 +5,7 @@
 /// Defines the latch of the diagnostic. This is mostly an utility.
 ///
 /// You must pass a code block to this macro, `$prop` defines whatever to do with the
-/// [`Diagnostic`](calsc_diagnostics::Diagnostic) it was given.
+/// [`Diagnostic`](crate::Diagnostic) it was given.
 #[macro_export]
 macro_rules! diag_latch {
     ($def: block) => {
@@ -17,7 +17,7 @@ macro_rules! diag_latch {
     };
 }
 
-/// Converts a [`calsc_diagnostics::IntoDiagnostic`] into a [`Diagnostic`](calcs_diagnostics::Diagnostic).
+/// Converts a [`crate::IntoDiagnostic`] into a [`Diagnostic`](crate::Diagnostic).
 #[macro_export]
 macro_rules! diag {
     ($prop: expr) => {
@@ -28,12 +28,12 @@ macro_rules! diag {
 /// Emits the given diagnostic *"prop"* globally or within the emitting latch depending on
 /// the chosen mode.
 ///
-/// This macro also outputs a [`DiagOutput`](calsc_diagnostics::DiagOutput) so it can be used greatly with
-/// [`Diagnosed`](calsc_diagnostic::Diagnosed)!
+/// This macro also outputs a [`DiagOutput`](crate::DiagOutput) so it can be used greatly with
+/// [`Diagnosed`](crate::Diagnosed)!
 ///
 /// # Modes
 /// ## `emit global`
-/// Global emit allows for emitting something without any latch or emitter existing by using the [`global_emit`](calsc_diagnostics::emit::global_emit) function.
+/// Global emit allows for emitting something without any latch or emitter existing by using the [`global_emit`](crate::emit::global_emit) function.
 /// Note that this only supports Diagnostics without spans.
 ///
 /// Using this will naturally abort the compiling attempt

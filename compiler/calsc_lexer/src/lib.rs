@@ -6,14 +6,34 @@
 //! Such tokens can be a various amount of things such as literal values, strings or identifiers.
 //!
 //! # Usage of the lexer
-//! The lexer can be used with [`LexerTokenIterator`] iterator. This is mainly made to be used by files and related elements.
+//! The lexer can be used with [`Lexer`] or [`PureLexer`]. The [`Lexer`] struct is the traditional lexer that emits every Diagnostic it gets.
+//! [`PureLexer`] simply returns the potential Diagnostic and doesn't emit it. The one to use outside is mainly [`Lexer`] except if required.
 //!
-//! The token iterators can then be used as classical iterators (trough the [`Iterator`] trait), or with custom utilities
-//! (such as [`peek_token_opt`](crate::iterator::LexerTokenIterator::peek_token_opt) for peeking).
+//! The lexer is mainly designed to work with the **Spanning** system of the compiler. Hence why the main way to create a lexer is simply using a
+//! [`SourceFile`](calsc_span::SourceFile). For example to use the lexer on the file `hello.txt`, you can do as follows:
+//! ```no_run
+//! use calsc_lexer::Lexer;
+//! use calsc_span::{SpanContext, SourceFile, SourceMapFileIdx}
+//!
+//! let mut ctx: SpanContext = SpanContext::new();
+//!
+//! // Load our file and add it onto the source map
+//! let f_idx: SourceMapFileIdx = ctx.append_load("hello.txt".into())
+//!     .expect("Couldn't load!");
+//!
+//! // Grab a reference to the file
+//! let file: &SourceFile = ctx.file(f_idx);
+//!
+//! // Create the lexer with the reference
+//! let lexer: Lexer<'_> = Lexer::new(file);
+//! ```
+//!
+//! Then, in order to use a [`Lexer`] to obtain the given Lexer tokens, you can simply use the [`Iterator`] trait on [`Lexer`].
 //!
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
+#![warn(missing_docs)]
 
 use calsc_diagnostics::emit as emit_macro;
 
@@ -28,6 +48,10 @@ pub mod tokens;
 
 pub mod iterator;
 pub(crate) mod macros;
+
+// Re-exports
+
+pub use lexer::{Lexer, PureLexer};
 
 #[derive(Diagnostic)]
 #[code(id = 999, category(bug))]
