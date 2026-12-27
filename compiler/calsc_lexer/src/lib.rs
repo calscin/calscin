@@ -22,6 +22,7 @@ use calsc_proc_macros::Diagnostic;
 use calsc_span::Span;
 
 pub mod diagnostics;
+pub mod lexer;
 pub mod parses;
 pub mod tokens;
 
