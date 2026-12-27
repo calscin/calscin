@@ -24,20 +24,12 @@ pub struct SpanLine {
 }
 
 /// The container for the line metadata of the span / source file.
-///
-/// This mostly contains multiple [`SpanLine`] and has two given states.
-/// These states are:
-/// - Incomplete
-/// - Complete
-///
-/// # Lexer Optimizations
-/// In order to optimize metadata handling for source files, instead of manually updating line metadata at the start of the complier,
-/// we instruct the lexer to add metadata when it can and only fully load everything (turning this instance into **Complete**) whenever necessary.
-///
-///
+/// This mostly contains multiple [`SpanLine`].
 #[derive(Debug)]
 pub struct FileLines {
     pub(crate) lines: Vec<SpanLine>,
+
+    #[deprecated]
     is_completed: bool,
 }
 
@@ -175,6 +167,7 @@ impl FileLines {
     /// ```
     ///
     #[inline]
+    #[deprecated]
     pub const fn is_complete(&self) -> bool {
         self.is_completed
     }
@@ -194,6 +187,7 @@ impl FileLines {
     /// ```
     ///
     #[inline]
+    #[deprecated]
     pub const fn complete(&mut self) {
         debug_assert!(
             !self.is_completed,

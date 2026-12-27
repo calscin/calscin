@@ -3,17 +3,12 @@
 //! positions and more.
 //!
 
-use crate::{
-    BytePos, FileLines,
-    file::{SourceFile, SpanLine},
-};
+use crate::{BytePos, FileLines, file::SpanLine};
 
-impl SourceFile {
-    pub(crate) fn analyze_source(&mut self) {
-        cfg_select! {
-            all(any(target_arch = "x86", target_arch = "x86_64"), target_feature = "sse2") => unsafe { analyze_source_x86(&self.contents, &mut self.lines); },
-            _ => analyze_source_fallback(&self.contents, &mut self.lines, 0, self.contents.len(), 0)
-        }
+pub(crate) fn analyze_source(contents: &str, lines: &mut FileLines) {
+    cfg_select! {
+        all(any(target_arch = "x86", target_arch = "x86_64"), target_feature = "sse2") => unsafe { analyze_source_x86(contents, lines); },
+        _ => analyze_source_fallback(contents, lines, 0, self.contents.len(), 0)
     }
 }
 

@@ -4,7 +4,7 @@
 //! as information like their line bounds.
 //!
 
-use crate::BytePos;
+use crate::{BytePos, file::scan::analyze_source};
 use std::{fs, io, path::PathBuf};
 
 pub mod lines;
@@ -64,11 +64,36 @@ impl SourceFile {
     /// let file: SourceFile = SourceFile::from_contents(content);
     /// ```
     ///
+    #[deprecated(note = "To be replaced by `from_contents_scan`")]
     pub fn from_contents(contents: String) -> SourceFile {
         Self {
             name: None,
             contents,
             lines: FileLines::new(),
+        }
+    }
+
+    /// Creates a [`SourceFile`] from a [`String`] and treats it as not originating from any file.
+    /// Scans it's content to obtain metadata such as line starting indices and
+    /// multi byte character positions.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::file::SourceFile;
+    ///
+    /// let content: String = "hello world :3".to_string();
+    /// let file: SourceFile = SourceFile::from_contents_scan(content);
+    /// ```
+    ///
+    pub fn from_contents_scan(contents: String) -> SourceFile {
+        let mut lines = FileLines::new();
+
+        analyze_source(&contents, &mut lines);
+
+        Self {
+            name: None,
+            contents,
+            lines,
         }
     }
 
@@ -86,6 +111,7 @@ impl SourceFile {
     ///     .expect("Couldn't read helloworld.txt!");
     /// ```
     ///
+    #[deprecated(note = "to be replaced by `from_file_scan`")]
     pub fn from_file(path: PathBuf) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
 
@@ -93,6 +119,35 @@ impl SourceFile {
             name: Some(path),
             contents,
             lines: FileLines::new(),
+        })
+    }
+
+    /// Creates a [`SourceFile`] belonging to an actual file (of path `path`).
+    /// This loads the file and then use it's contents as the content stored within the [`SourceFile`].
+    /// Also scans the contents to obtain metadata such as line starting positions and
+    /// multi byte character positions.
+    ///
+    /// # Output
+    /// This returns an [`Err`] when reading the file failed.
+    ///
+    /// # Example
+    /// ```no_run
+    /// use calsc_span::file::SourceFile;
+    ///
+    /// let file: SourceFile = SourceFile::from_file_scan("helloworld.txt".into())
+    ///     .expect("File reading failed!");
+    /// ```
+    ///
+    pub fn from_file_scan(path: PathBuf) -> io::Result<SourceFile> {
+        let contents = fs::read_to_string(&path)?;
+        let mut lines = FileLines::new();
+
+        analyze_source(&contents, &mut lines);
+
+        Ok(Self {
+            name: Some(path),
+            contents,
+            lines,
         })
     }
 
@@ -113,6 +168,7 @@ impl SourceFile {
     /// file.complete_lines();
     /// ```
     ///
+    #[deprecated]
     pub fn complete_lines(&mut self) {
         debug_assert!(!self.lines.is_complete());
 
