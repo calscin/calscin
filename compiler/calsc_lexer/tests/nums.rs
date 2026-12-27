@@ -1,5 +1,4 @@
 use calsc_lexer::{
-    iterator::char::LexerCharReader,
     lexer::PureLexer,
     tokens::{
         TokenKind,

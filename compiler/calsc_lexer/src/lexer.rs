@@ -28,15 +28,13 @@ pub struct PureLexer<'a> {
 pub struct Lexer<'a> {
     pub(crate) pure_lexer: PureLexer<'a>,
 
-    pub(crate) file: &'a SourceFile,
     pub(crate) emitter: DiagEmit<'a>,
 }
 
 impl<'a> Lexer<'a> {
-    pub fn new(file: &'a SourceFile, f_idx: SourceMapFileIdx, emitter: DiagEmit<'a>) -> Lexer<'a> {
+    pub fn new(file: &'a SourceFile, emitter: DiagEmit<'a>) -> Lexer<'a> {
         Self {
-            pure_lexer: PureLexer::new(&file.contents, f_idx),
-            file,
+            pure_lexer: PureLexer::new(&file.contents, file.file_idx),
             emitter,
         }
     }
