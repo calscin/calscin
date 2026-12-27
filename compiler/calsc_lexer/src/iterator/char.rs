@@ -223,7 +223,7 @@ impl<'contents> LexerCharReader<'contents> {
     pub fn pos(&self) -> LexerPos {
         let ind = self.contents.inner.offset();
 
-        LexerPos { ind: ind as u32 }
+        LexerPos(ind as u32)
     }
 
     /// Potentially reads the next character contained within the iterator and updates tracked data.
@@ -447,9 +447,9 @@ impl<'contents> LexerCharReader<'contents> {
         start: LexerPos,
         end: LexerPos,
     ) -> Token<'contents> {
-        let span = Span::from_start_end(start.ind, end.ind).unwrap(); // TODO: add a compiler bug diagnostic here!
+        let span = Span::from_start_end(start.into(), end.into()).unwrap(); // TODO: add a compiler bug diagnostic here!
 
-        Token::new(kind, span, self.has_previously_space(start.ind as usize))
+        Token::new(kind, span, self.has_previously_space(start.into()))
     }
 
     /// Consumes the reader and hands out the character iterator.
@@ -480,7 +480,9 @@ impl<'a> LexerCharReader<'a> {
     ///
     fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
-            self.last_spacing_pos = self.pos().ind.saturating_sub(1) as usize;
+            let pos: usize = self.pos().into();
+
+            self.last_spacing_pos = pos.saturating_sub(1);
         }
     }
 }

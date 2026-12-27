@@ -9,20 +9,16 @@ pub mod char;
 /// Represents a position within a *lexer*-handled file.
 #[derive(Debug, Clone, Copy)]
 #[repr(transparent)]
-#[deprecated = "might be useless"]
-pub struct LexerPos {
-    /// The indice of the position
-    pub ind: u32,
-}
+pub struct LexerPos(pub(crate) u32);
 
 impl From<LexerPos> for u32 {
     fn from(value: LexerPos) -> Self {
-        value.ind
+        value.0
     }
 }
 
 impl From<LexerPos> for usize {
     fn from(value: LexerPos) -> Self {
-        value.ind as usize
+        value.0 as usize
     }
 }
