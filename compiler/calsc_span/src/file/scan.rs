@@ -3,7 +3,10 @@
 //! positions and more.
 //!
 
-use crate::{FileLines, file::SourceFile};
+use crate::{
+    BytePos, FileLines,
+    file::{SourceFile, SpanLine},
+};
 
 impl SourceFile {
     pub(crate) fn analyze_source(&mut self) {
@@ -95,5 +98,31 @@ pub(crate) fn analyze_source_fallback(
     scan_len: usize,
     output_offset: usize,
 ) -> usize {
-    todo!()
+    let content = &contents[start_idx..];
+    let content_bytes = content.as_bytes();
+
+    let mut idx = 0;
+
+    while idx < scan_len {
+        // SAFETY: checked from loop
+        let byte = unsafe { *content_bytes.get_unchecked(idx) };
+
+        let mut char_len = 1;
+
+        if byte == b'\n' {
+            let byte_idx = idx + start_idx + output_offset;
+            lines.append_line(SpanLine {
+                start: BytePos(byte_idx as u32),
+            });
+        } else if byte >= 128 {
+            let next = content[idx..].chars().next().unwrap();
+            char_len = next.len_utf8();
+
+            assert!((2..=4).contains(&char_len));
+        }
+
+        idx += char_len;
+    }
+
+    idx - scan_len
 }
