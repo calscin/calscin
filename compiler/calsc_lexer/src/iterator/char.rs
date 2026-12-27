@@ -1,3 +1,7 @@
+//!
+//! Utilities the lexer uses to read characters.
+//!
+
 use std::str::CharIndices;
 
 use calsc_span::{SourceMapFileIdx, Span};
@@ -40,6 +44,8 @@ pub struct LexerCharReader<'contents> {
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     pub last_spacing_pos: usize,
 
+    /// The index of the source file we are reading from within the
+    /// source map ([`SourceMap`](calsc_span::SourceMap)).
     pub f_idx: SourceMapFileIdx,
 
     /// The *inner* character iterator of the reader.

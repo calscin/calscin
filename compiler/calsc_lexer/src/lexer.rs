@@ -19,12 +19,47 @@ use crate::{
     try_create_span,
 };
 
+/// A more *independant* version of the lexer that doesn't emit Diagnostics but instead returns them.
 #[repr(transparent)]
 #[derive(Clone)]
 pub struct PureLexer<'a> {
     pub(crate) char_iter: LexerCharReader<'a>,
 }
 
+/// The main and recommended way of using the Lexer.
+/// This mainly uses the *Spanning* system of the compiler as the main way of creating a [`Lexer`] struct is by
+/// a [`SourceFile`].
+///
+/// # Behavior with Diagnostics
+/// Lexer parsing errors and other diagnostics emitted **by** the lexer (*restriction functions like except do not emit through the lexer*) are directly emitted by the
+/// Lexer itself (and the emitter you give it), when a Diagnostic is emitted, the Lexer just outputs a [`Token`] with [`TokenKind::Error`].
+///
+/// # Usage
+/// Using this is trivial, it simply involves creating a [`Lexer`] struct using a [`SourceFile`] and a given emitter and then using the [`Iterator`] implementation
+/// to obtain given [`Token`]. Alternatively, you can use *restriction* functions to "except" certain tokens. Note that diagnostics on these exception functions will be
+/// **yours** to emit.
+///
+/// ## Example
+/// ```no_run
+/// use calsc_lexer::Lexer;
+/// use calsc_span::{SpanContext, SourceFile, SourceMapFileIdx};
+/// use calsc_diagnostics::emit::DiagEmit;
+///
+/// let mut ctx: SpanContext = SpanContext::new();
+///
+/// // Load our file and add it onto the source map
+/// let f_idx: SourceMapFileIdx = ctx.source_map.append_load("hello.txt".into())
+///     .expect("Couldn't load!");
+///
+/// // Grab a reference to the file
+/// let file: &SourceFile = ctx.source_map.file(f_idx);
+///
+/// // Create the lexer with the reference
+/// let lexer: Lexer<'_> = Lexer::new(file, DiagEmit::debug());
+/// ```
+///
+/// This creates a new [`Lexer`] to look at the contents of the file `"hello.txt"`.
+//
 pub struct Lexer<'a> {
     pub(crate) pure_lexer: PureLexer<'a>,
 
@@ -32,6 +67,32 @@ pub struct Lexer<'a> {
 }
 
 impl<'a> Lexer<'a> {
+    /// Creates a new [`Lexer`] on the given [`SourceFile`] file and the given emitter.
+    ///
+    /// *It is important that the given emitter has access to the [`SourceFile`] with the same index within it, else
+    /// it will cause line resolving issues.*
+    ///
+    /// #Example
+    /// ```no_run
+    /// use calsc_lexer::Lexer;
+    /// use calsc_span::{SpanContext, SourceFile, SourceMapFileIdx};
+    /// use calsc_diagnostics::emit::DiagEmit;
+    ///
+    /// let mut ctx: SpanContext = SpanContext::new();
+    ///
+    /// // Load our file and add it onto the source map
+    /// let f_idx: SourceMapFileIdx = ctx.source_map.append_load("hello.txt".into())
+    ///     .expect("Couldn't load!");
+    ///
+    /// // Grab a reference to the file
+    /// let file: &SourceFile = ctx.source_map.file(f_idx);
+    ///
+    /// // Create the lexer with the reference
+    /// let lexer: Lexer<'_> = Lexer::new(file, DiagEmit::debug());
+    /// ```
+    ///
+    /// This creates a new [`Lexer`] to look at the contents of the file `"hello.txt"`.
+    ///
     pub fn new(file: &'a SourceFile, emitter: DiagEmit<'a>) -> Lexer<'a> {
         Self {
             pure_lexer: PureLexer::new(&file.contents, file.file_idx),
@@ -39,11 +100,21 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// Looks at the next [`Token`] without incrementing this iterator and
+    /// emitting any Diagnostic.
+    ///
+    /// *This is equivalent to [`PureLexer::peek`].
+    ///
     #[inline(always)]
     pub fn peek(&self) -> Option<Diagnosed<Token<'a>>> {
         self.pure_lexer.peek()
     }
 
+    /// Skips `N - 1` tokens and reads the next one (the `N`-th token) without incrementing this iterator
+    /// and emitting any Diagnostic.
+    ///
+    /// *This is equivalent to [`PureLexer::peek_n`].
+    ///
     #[inline(always)]
     pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
         self.pure_lexer.peek_n::<N>()
@@ -51,18 +122,26 @@ impl<'a> Lexer<'a> {
 }
 
 impl<'a> PureLexer<'a> {
+    /// Creates a new [`PureLexer`] based on the given contents and the file index `f_idx`.
+    ///
+    /// *Naturally, the `f_idx` must refer to the actual file, hence why it is recommended to simply use [`Lexer`] instead*.
+    ///
     pub fn new(str: &'a str, f_idx: SourceMapFileIdx) -> PureLexer<'a> {
         Self {
             char_iter: LexerCharReader::new(str.char_indices(), f_idx),
         }
     }
 
+    /// Looks at the next [`Token`] without incrementing this iterator and
+    /// emitting any Diagnostic.
     pub fn peek(&self) -> Option<Diagnosed<Token<'a>>> {
         let mut curr = self.clone();
 
         curr.next()
     }
 
+    /// Skips `N - 1` tokens and reads the next one (the `N`-th token) without incrementing this iterator
+    /// and emitting any Diagnostic.
     pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
         let mut curr = self.clone();
 

@@ -253,21 +253,4 @@ impl PrettyBuffer {
             }
         }
     }
-
-    /// Sets the *style* of singular char located at the provided column `col` within the line with the line indice
-    /// `line_idx` with `style`, potentially overwriting *non-empty* styles if `overwrite`.
-    pub fn set_styling(
-        &mut self,
-        line_idx: usize,
-        col: usize,
-        style: BufferedStyle,
-        overwrite: bool,
-    ) {
-        if let Some(ref mut line) = self.lines.get_mut(line_idx)
-            && let Some(BufferedChar { style: sty, .. }) = line.get_mut(col)
-            && (overwrite || style.is_naturally_overwritable())
-        {
-            *sty = style;
-        }
-    }
 }

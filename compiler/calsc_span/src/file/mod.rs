@@ -40,7 +40,7 @@ pub struct SourceFile {
     ///
     pub name: Option<PathBuf>,
 
-    /// The index of the file within the [`SourceMap`](calsc_span::SourceMap) it is currently stored
+    /// The index of the file within the [`SourceMap`](crate::SourceMap) it is currently stored
     /// within.
     pub file_idx: SourceMapFileIdx,
 
@@ -62,7 +62,7 @@ impl SourceFile {
     /// Scans it's content to obtain metadata such as line starting indices and
     /// multi byte character positions.
     ///
-    /// It is recommended to use [`SourceMap::append_str`] instead to not have to worry
+    /// It is recommended to use [`SourceMap::append_str`](crate::SourceMap::append_str) instead to not have to worry
     /// about the index.
     ///
     pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
@@ -86,7 +86,7 @@ impl SourceFile {
     /// # Output
     /// This returns an [`Err`] when reading the file failed.
     ///
-    /// It is recommended to use [`SourceMap::append_load`] instead to not have to worry
+    /// It is recommended to use [`SourceMap::append_load`](crate::SourceMap::append_load) instead to not have to worry
     /// about the index.
     ///
     pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {

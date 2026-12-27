@@ -13,19 +13,20 @@
 //! [`SourceFile`](calsc_span::SourceFile). For example to use the lexer on the file `hello.txt`, you can do as follows:
 //! ```no_run
 //! use calsc_lexer::Lexer;
-//! use calsc_span::{SpanContext, SourceFile, SourceMapFileIdx}
+//! use calsc_span::{SpanContext, SourceFile, SourceMapFileIdx};
+//! use calsc_diagnostics::emit::DiagEmit;
 //!
 //! let mut ctx: SpanContext = SpanContext::new();
 //!
 //! // Load our file and add it onto the source map
-//! let f_idx: SourceMapFileIdx = ctx.append_load("hello.txt".into())
+//! let f_idx: SourceMapFileIdx = ctx.source_map.append_load("hello.txt".into())
 //!     .expect("Couldn't load!");
 //!
 //! // Grab a reference to the file
-//! let file: &SourceFile = ctx.file(f_idx);
+//! let file: &SourceFile = ctx.source_map.file(f_idx);
 //!
 //! // Create the lexer with the reference
-//! let lexer: Lexer<'_> = Lexer::new(file);
+//! let lexer: Lexer<'_> = Lexer::new(file, DiagEmit::debug());
 //! ```
 //!
 //! Then, in order to use a [`Lexer`] to obtain the given Lexer tokens, you can simply use the [`Iterator`] trait on [`Lexer`].
@@ -41,9 +42,9 @@ use calsc_diagnostics::Diagnosed;
 use calsc_proc_macros::Diagnostic;
 use calsc_span::Span;
 
-pub mod diagnostics;
+pub(crate) mod diagnostics;
 pub mod lexer;
-pub mod parses;
+pub(crate) mod parses;
 pub mod tokens;
 
 pub mod iterator;
@@ -64,7 +65,7 @@ pub use lexer::{Lexer, PureLexer};
     msg = "If this is ever a problem, consider an alternative project structure :3",
     category(bug)
 )]
-pub struct WideFileBug {}
+pub(crate) struct WideFileBug {}
 
 pub(crate) fn try_create_span(start: u32, len: u32) -> Diagnosed<Span> {
     let span = Span::new(start, len);

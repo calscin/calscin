@@ -69,12 +69,7 @@ impl FileLines {
     /// line indice corresponding to the given `pos` byte indice.
     ///
     /// # Returns
-    /// This function returns `None` when no line metadata is stored or
-    /// when we are querying the last line on an **incomplete** [`FileLines`].
-    /// This is the case for accuracy purposes.
-    ///
-    /// View [`SourceFile::complete_lines`](calsc_span::file::SourceFile::complete_lines) if
-    /// needed.
+    /// This function returns `None` when no line metadata is stored.
     ///
     /// # Example
     /// ```dont_run

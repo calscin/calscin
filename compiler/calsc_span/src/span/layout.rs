@@ -42,7 +42,7 @@ pub enum SpanLayout {
 /// -----------------------------------------------------------
 /// ```
 ///
-pub(crate) struct ZeroMetaLayoutVariant;
+pub struct ZeroMetaLayoutVariant;
 
 impl SpanLayout {
     /// Attempts creating a [`Span`] with the *best effort* layout for the given Span data.

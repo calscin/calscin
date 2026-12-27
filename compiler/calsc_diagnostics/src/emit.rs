@@ -91,3 +91,16 @@ impl<'a> DiagnosticEmitter for DiagEmit<'a> {
         }
     }
 }
+
+impl<'a> DiagEmit<'a> {
+    /// Creates a [`DiagEmit`] holding a debug emitter.
+    pub fn debug() -> DiagEmit<'a> {
+        DiagEmit::Debug(DebugEmitter(PhantomData))
+    }
+
+    /// Creates a [`DiagEmit`] holding a pretty emitter.
+    #[cfg(feature = "pretty_emitter")]
+    pub fn pretty(ctx: DiagnosticEmitContext<'a>) -> DiagEmit<'a> {
+        DiagEmit::Pretty(PrettyEmitter::new(ctx))
+    }
+}

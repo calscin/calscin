@@ -6,9 +6,12 @@
 
 pub mod char;
 
+/// Represents a position within a *lexer*-handled file.
 #[derive(Debug, Clone, Copy)]
 #[repr(transparent)]
+#[deprecated = "might be useless"]
 pub struct LexerPos {
+    /// The indice of the position
     pub ind: u32,
 }
 

@@ -5,6 +5,12 @@ use crate::{
     tokens::{Token, TokenKind, idents::parse_ident_kind},
 };
 
+/// Parses an identifier within the lexer using the `reader`.
+///
+/// An indentifier is a block of characters that follow given rules.
+/// The first character of the identifier must be either `_` or an ASCII letter.
+/// Other characters of the identifier must be either an ASCII alphadecimal character or `_`.
+///
 pub fn parse_identifier<'contents>(
     reader: &mut LexerCharReader<'contents>,
 ) -> Diagnosed<Token<'contents>> {
@@ -42,11 +48,11 @@ pub fn parse_identifier<'contents>(
 }
 
 #[inline]
-pub const fn can_be_ident_start(char: char) -> bool {
+pub(crate) const fn can_be_ident_start(char: char) -> bool {
     matches!(char, '_' | 'a'..='z' | 'A'..='Z')
 }
 
 #[inline]
-pub const fn can_be_ident_char(char: char) -> bool {
+pub(crate) const fn can_be_ident_char(char: char) -> bool {
     matches!(char, '_' | 'a'..='z' | 'A'..='Z' | '0'..='9')
 }
