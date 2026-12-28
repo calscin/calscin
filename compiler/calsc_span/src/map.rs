@@ -140,4 +140,8 @@ impl SourceMapFileIdx {
     pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
     }
+
+    pub(crate) fn inner(self) -> usize {
+        self.0
+    }
 }
