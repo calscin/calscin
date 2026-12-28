@@ -48,7 +48,7 @@ macro_rules! diag {
 macro_rules! emit {
     (global $prop: expr) => {{
         calsc_diagnostics::emit::global_emit(&[calsc_diagnostics::diag!($prop)]);
-        calsc_diagnostics::DiagOutput::GlobalAborted
+        unreachable!()
     }};
 
     (local $prop: expr) => {{
@@ -57,5 +57,5 @@ macro_rules! emit {
         calsc_diagnostics::DiagOutput::LocalAborted(Box::new(diag))
     }};
 
-    (delayed $prop: expr) => {{ calsc_diagnostics::DiagOutput::Delayed(Box::new(calsc_diagnostics::diag!($prop))) }};
+    (delayed $prop: expr) => {{ todo!() }};
 }
