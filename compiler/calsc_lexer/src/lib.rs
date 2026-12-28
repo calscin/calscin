@@ -80,6 +80,5 @@ pub(crate) fn try_create_span(start: u32, len: u32) -> Span {
         span
     } else {
         emit_macro!(global WideFileBug{});
-        unreachable!()
     }
 }

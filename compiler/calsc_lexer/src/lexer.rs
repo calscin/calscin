@@ -270,7 +270,7 @@ impl<'a> Iterator for PureLexer<'a> {
                         self.char_iter.f_idx,
                     );
 
-                    Some(Err(emit!(delayed InvalidTokenError { span })))
+                    Some(Err(emit!(local InvalidTokenError { span })))
                 }
             }
         }
@@ -284,21 +284,25 @@ impl<'a> Iterator for Lexer<'a> {
         let next = self.pure_lexer.next()?;
 
         match next {
-            Ok(v) => Some(v),
+            Ok(v) => return Some(v),
 
-            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
+            Err(DiagOutput::PreLocalAbort(diag)) => {
                 self.emitter.emit(&[*diag]);
-
-                let curr = self.pure_lexer.char_iter.pos();
-
-                Some(
-                    self.pure_lexer
-                        .char_iter
-                        .create_tok(TokenKind::Error, curr, curr),
-                )
             }
 
-            Err(DiagOutput::GlobalAborted) => unreachable!(),
+            Err(DiagOutput::HandledLocalAbort) => {}
+
+            Err(DiagOutput::GlobalUnwindAbort(diag)) => {
+                panic!("Lexer master recieved filled global abort! Diag: {diag:?}")
+            }
         }
+
+        let curr = self.pure_lexer.char_iter.pos();
+
+        Some(
+            self.pure_lexer
+                .char_iter
+                .create_tok(TokenKind::Error, curr, curr),
+        )
     }
 }

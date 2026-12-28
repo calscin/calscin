@@ -26,6 +26,4 @@ macro_rules! emit {
         let diag = calsc_diagnostics::diag!($prop);
         calsc_diagnostics::DiagOutput::PreLocalAbort(Box::new(diag))
     }};
-
-    (delayed $prop: expr) => {{ todo!() }};
 }
