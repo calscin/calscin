@@ -192,6 +192,10 @@ pub(crate) struct AnnotatedLineInfo<'a> {
     /// The source contents for the line.
     pub(crate) line: &'a str,
 
+    /// The source contents of the next line (if there's one).
+    /// This is used for rendering purposes.
+    pub(crate) next_line: Option<&'a str>,
+
     /// The real index of the line (first line of source is index `0`).
     pub(crate) line_index: usize,
 
@@ -255,6 +259,11 @@ impl PrettiedEmitSourceMap for SourceFile {
             .enumerate()
             .map(|(i, _)| AnnotatedLineInfo {
                 line: self.line_str(i),
+                next_line: if i + 1 < self.lines.lines().len() {
+                    Some(self.line_str(i + 1))
+                } else {
+                    None
+                },
                 line_index: i,
                 annotations: vec![],
                 keep: false,
@@ -410,6 +419,11 @@ impl PrettiedEmitSourceMap for SourceFile {
                 line_index: idx,
                 annotations: vec![],
                 keep: true,
+                next_line: if idx + 1 < self.lines.lines().len() {
+                    Some(self.line_str(idx + 1))
+                } else {
+                    None
+                },
             })
         }
     }
@@ -436,6 +450,11 @@ impl PrettiedEmitSourceMap for SourceFile {
                 line_index: idx,
                 annotations: vec![line],
                 keep: false,
+                next_line: if idx + 1 < self.lines.lines().len() {
+                    Some(self.line_str(idx + 1))
+                } else {
+                    None
+                },
             })
         }
     }

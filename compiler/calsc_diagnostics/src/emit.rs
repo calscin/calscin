@@ -7,7 +7,7 @@
 
 use std::marker::PhantomData;
 
-use calsc_span::SpanContext;
+use calsc_span::{ReadSource, SpanContext};
 
 use crate::Diagnostic;
 
@@ -35,8 +35,8 @@ pub trait DiagnosticEmitter {
 /// such as the source map to convert *Spans* into real file positions.
 ///
 pub struct DiagnosticEmitContext<'ctx> {
-    /// A reference to the span context.
-    pub spans: &'ctx SpanContext,
+    /// A source of source files
+    pub spans: ReadSource<'ctx>,
 }
 
 /// A very simple emitter that simply prints every Diagnostic using the [`Debug`](std::fmt::Debug) trait.
@@ -58,7 +58,7 @@ pub enum DiagEmit<'a> {
 
 impl<'ctx> DiagnosticEmitContext<'ctx> {
     /// Creates a [`DiagnosticEmitContext`] from the given contextes.
-    pub fn new(spans: &'ctx SpanContext) -> DiagnosticEmitContext<'ctx> {
+    pub fn new(spans: ReadSource<'ctx>) -> DiagnosticEmitContext<'ctx> {
         Self { spans }
     }
 }
@@ -67,8 +67,7 @@ impl<'ctx> DiagnosticEmitContext<'ctx> {
 /// Please note that this does not work with any Diagnostic containing spans and will cause some panics if
 /// still used with them
 pub fn global_emit(diags: &[Diagnostic]) {
-    let fake_span_ctx = SpanContext::new();
-    let fake_ctx = DiagnosticEmitContext::new(&fake_span_ctx);
+    let fake_ctx = DiagnosticEmitContext::new(ReadSource::Empty);
 
     let emitter = StatelessEmitter::new(fake_ctx);
 

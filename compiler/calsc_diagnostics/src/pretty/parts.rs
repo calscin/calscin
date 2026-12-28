@@ -313,7 +313,7 @@ impl<'a> Snippet<'a> {
     /// Converts [`DiagnosticSpans`] into a [`Snippet`] map.
     pub fn from_diag_spans(
         spans: &'a DiagnosticSpans,
-        emit: &PrettyEmitter<'a>,
+        emit: &'a PrettyEmitter<'a>,
     ) -> HashMap<SourceMapFileIdx, Snippet<'a>> {
         let mut map: HashMap<SourceMapFileIdx, Snippet<'a>> = HashMap::new();
 
@@ -325,7 +325,10 @@ impl<'a> Snippet<'a> {
                 continue;
             }
 
-            let file = emit.ctx.spans.source_map.file(primary_span.source);
+            let file = match emit.ctx.spans.file(primary_span.source) {
+                Some(file) => file,
+                None => continue, // We skip this file since it doesn't exist for some reason??
+            };
 
             let path: Option<&Path> = file.name.as_deref();
             let source = &file.contents;
@@ -346,7 +349,10 @@ impl<'a> Snippet<'a> {
             if let Some(snippet_ref) = map.get_mut(&span_wl.span.source) {
                 snippet_ref.append_annotation(annotation);
             } else {
-                let file = emit.ctx.spans.source_map.file(span_wl.span.source);
+                let file = match emit.ctx.spans.file(span_wl.span.source) {
+                    Some(file) => file,
+                    None => continue, // We skip this file since it doesn't exist for some reason??
+                };
 
                 let path: Option<&Path> = file.name.as_deref();
 
@@ -391,7 +397,7 @@ impl<'a> PrettiedDiagnostic<'a> {
     /// Converts a [`Diagnostic`] into a [`PrettiedDiagnostic`].
     pub fn from_diagnostic(
         diag: &'a Diagnostic,
-        emit: &PrettyEmitter<'a>,
+        emit: &'a PrettyEmitter<'a>,
     ) -> PrettiedDiagnostic<'a> {
         let title = Title::from_diagnostic(diag);
         let primary_category = diag.code.category.clone();

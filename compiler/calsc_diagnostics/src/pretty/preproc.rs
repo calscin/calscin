@@ -53,7 +53,7 @@ impl Preprocessed<'_> {
     ///
     pub(crate) fn preprocess<'a>(
         diags: &'a [PrettiedDiagnostic<'a>],
-        emit: &PrettyEmitter<'a>,
+        emit: &'a PrettyEmitter<'a>,
     ) -> Preprocessed<'a> {
         let mut max_line_num = None;
         let mut global_primary_path = None;
@@ -69,7 +69,11 @@ impl Preprocessed<'_> {
                 match part {
                     Part::Text(text) => parts.push(PreprocPart::Text(text)),
                     Part::AnnotatedSnippet(snippet) => {
-                        let source_file = emit.ctx.spans.source_map.file(snippet.source_fidx);
+                        let source_file = match emit.ctx.spans.file(snippet.source_fidx) {
+                            Some(file) => file,
+                            None => continue, // We skip this element since it wasn't a file that doesn't exist??
+                        };
+
                         let (depth, annotated_lines) = source_file.annot_lines(
                             snippet.annotations.clone(),
                             emit,
