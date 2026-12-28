@@ -1,3 +1,7 @@
+//!
+//! Utilities the lexer uses to read characters.
+//!
+
 use std::str::CharIndices;
 
 use calsc_span::{SourceMapFileIdx, Span};
@@ -6,18 +10,19 @@ use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 use crate::{
     iterator::LexerPos,
     tokens::{Token, TokenKind, escape_char_backslash},
+    try_create_span,
 };
 
 /// The reader used to read characters given to the lexer.
-/// This is essentially a wrapper of [`Chars`] (however uses [`PeekableChars`] to allow peeking) with
+/// This is essentially a wrapper of [`CharIndices`] (however uses [`PeekableChars`] to allow peeking) with
 /// additionally stored metadata.
 ///
-/// The lifetime `'contents` represents the validity of the char iterator. Thus the reader can only be used as long as the [`Chars`] iterator
+/// The lifetime `'contents` represents the validity of the char iterator. Thus the reader can only be used as long as the [`CharIndices`] iterator
 /// is within scope.
 ///
 /// This iterator can cheaply be cloned and doesn't require any additional heap allocations.
 ///
-/// The char reader can be construfcted with a [`Chars`] iterator using the [`LexerCharReader::new`] function.
+/// The char reader can be construfcted with a [`CharIndices`] iterator using the [`LexerCharReader::new`] function.
 ///
 /// # Example
 /// Assuming we want to create a reader for the contents of the file `helloworld.txt`, such thing can be done as follows:
@@ -30,9 +35,7 @@ use crate::{
 /// let mut ctx: SpanContext = SpanContext::new();
 /// let fidx = ctx.source_map.append_load("helloworld.txt".into()).unwrap();
 ///
-/// let file_contents: String = fs::read_to_string("helloworld.txt").unwrap();
-/// let file_chars: CharIndices<'_> = file_contents.char_indices();
-///
+/// let file_chars: CharIndices = ctx.source_map.file(fidx).contents.char_indices();
 /// let char_reader: LexerCharReader<'_> = LexerCharReader::new(file_chars, fidx);
 /// ```
 ///
@@ -42,6 +45,8 @@ pub struct LexerCharReader<'contents> {
     /// This indice is mainly used for parsing purposes (like determining if there was a space before a token).
     pub last_spacing_pos: usize,
 
+    /// The index of the source file we are reading from within the
+    /// source map ([`SourceMap`](calsc_span::SourceMap)).
     pub f_idx: SourceMapFileIdx,
 
     /// The *inner* character iterator of the reader.
@@ -219,7 +224,7 @@ impl<'contents> LexerCharReader<'contents> {
     pub fn pos(&self) -> LexerPos {
         let ind = self.contents.inner.offset();
 
-        LexerPos { ind: ind as u32 }
+        LexerPos(ind as u32)
     }
 
     /// Potentially reads the next character contained within the iterator and updates tracked data.
@@ -443,9 +448,10 @@ impl<'contents> LexerCharReader<'contents> {
         start: LexerPos,
         end: LexerPos,
     ) -> Token<'contents> {
-        let span = Span::from_start_end(start.ind, end.ind).unwrap(); // TODO: add a compiler bug diagnostic here!
+        let span_sz = end.0 - start.0;
+        let span = try_create_span(start.into(), span_sz);
 
-        Token::new(kind, span, self.has_previously_space(start.ind as usize))
+        Token::new(kind, span, self.has_previously_space(start.into()))
     }
 
     /// Consumes the reader and hands out the character iterator.
@@ -476,7 +482,9 @@ impl<'a> LexerCharReader<'a> {
     ///
     fn handle_special_char(&mut self, val: char) {
         if matches!(val, ' ' | '\n' | '\t') {
-            self.last_spacing_pos = self.pos().ind.saturating_sub(1) as usize;
+            let pos: usize = self.pos().into();
+
+            self.last_spacing_pos = pos.saturating_sub(1);
         }
     }
 }

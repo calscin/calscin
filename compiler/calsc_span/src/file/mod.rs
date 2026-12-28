@@ -4,10 +4,11 @@
 //! as information like their line bounds.
 //!
 
-use crate::BytePos;
+use crate::{BytePos, SourceMapFileIdx, file::scan::analyze_source};
 use std::{fs, io, path::PathBuf};
 
 pub mod lines;
+pub mod scan;
 pub use lines::{FileLines, SpanLine};
 
 /// A real file position.
@@ -39,6 +40,10 @@ pub struct SourceFile {
     ///
     pub name: Option<PathBuf>,
 
+    /// The index of the file within the [`SourceMap`](crate::SourceMap) it is currently stored
+    /// within.
+    pub file_idx: SourceMapFileIdx,
+
     /// The loaded contents of the file.
     /// Storing this here avoids having to read the file multiple times,
     /// potentially reducing the IO cost.
@@ -53,89 +58,49 @@ pub struct SourceFile {
 }
 
 impl SourceFile {
-    /// Creates a [`SourceFile`] from a [`String`], assuming it does not come from any file.
+    /// Creates a [`SourceFile`] from a [`String`] and treats it as not originating from any file.
+    /// Scans it's content to obtain metadata such as line starting indices and
+    /// multi byte character positions.
     ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::SourceFile;
+    /// It is recommended to use [`SourceMap::append_str`](crate::SourceMap::append_str) instead to not have to worry
+    /// about the index.
     ///
-    /// let content: String = "hello world :3".to_string();
-    /// let file: SourceFile = SourceFile::from_contents(content);
-    /// ```
-    ///
-    pub fn from_contents(contents: String) -> SourceFile {
+    pub fn from_contents(contents: String, file_idx: SourceMapFileIdx) -> SourceFile {
+        let mut lines = FileLines::new();
+
+        analyze_source(&contents, &mut lines);
+
         Self {
             name: None,
             contents,
-            lines: FileLines::new(),
+            lines,
+            file_idx,
         }
     }
 
-    /// Creates a [`SourceFile`] belonging to an actual file! (of path `path`).
-    /// This loads the file and then uses the loaded contents as the reference content.
+    /// Creates a [`SourceFile`] belonging to an actual file (of path `path`).
+    /// This loads the file and then use it's contents as the content stored within the [`SourceFile`].
+    /// Also scans the contents to obtain metadata such as line starting positions and
+    /// multi byte character positions.
     ///
     /// # Output
-    /// This returns an [`Err`] when reading the file failed, it hence returns an [`io::Result`] instead of [`Result`].
+    /// This returns an [`Err`] when reading the file failed.
     ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::file::SourceFile;
+    /// It is recommended to use [`SourceMap::append_load`](crate::SourceMap::append_load) instead to not have to worry
+    /// about the index.
     ///
-    /// let file: SourceFile = SourceFile::from_file("helloworld.txt".into())
-    ///     .expect("Couldn't read helloworld.txt!");
-    /// ```
-    ///
-    pub fn from_file(path: PathBuf) -> io::Result<SourceFile> {
+    pub fn from_file(path: PathBuf, file_idx: SourceMapFileIdx) -> io::Result<SourceFile> {
         let contents = fs::read_to_string(&path)?;
+        let mut lines = FileLines::new();
+
+        analyze_source(&contents, &mut lines);
 
         Ok(Self {
             name: Some(path),
             contents,
-            lines: FileLines::new(),
+            lines,
+            file_idx,
         })
-    }
-
-    /// Completes the potentially incomplete [`FileLines`]
-    /// by manually parsing the content string instead of relying on the lexer
-    /// for a progressive parsing.
-    ///
-    /// **This function should only be ran if lines aren't complete and will panic if
-    /// not done**
-    ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::file::SourceFile;
-    ///
-    /// let content: String = "hello world :3".to_string();
-    /// let mut file: SourceFile = SourceFile::from_contents(content);
-    ///
-    /// file.complete_lines();
-    /// ```
-    ///
-    pub fn complete_lines(&mut self) {
-        debug_assert!(!self.lines.is_complete());
-
-        let starting_point = self
-            .lines
-            .lines
-            .last()
-            .map(|line| line.start)
-            .unwrap_or(BytePos(0));
-
-        let mut i: usize = starting_point.0 as usize;
-        let source_bytes = self.contents.as_bytes();
-
-        while i < source_bytes.len() {
-            let byte = unsafe { *source_bytes.get_unchecked(i) };
-
-            if byte == b'\n' {
-                self.lines.append_line(SpanLine::new(BytePos(i as u32 + 1)));
-            }
-
-            i += 1;
-        }
-
-        self.lines.complete();
     }
 
     /// Obtains the [`str`] slice corresponding to the contents of the line with the given indice `line_idx`.

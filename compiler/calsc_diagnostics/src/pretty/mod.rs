@@ -6,7 +6,7 @@
 //!
 //! This formats the Diagnostic into a human nicely readable format and prints it out to `stdout`.
 //!
-//! The given [`Diagnostic`] fed to this emitter will first be transformed into *pretty parts* (defined within the [`part`] module) and
+//! The given [`Diagnostic`] fed to this emitter will first be transformed into *pretty parts* (defined within the [`parts`] module) and
 //! their given spans will be converted to real positions within the corresponding [`SourceFile`](calsc_span::file::SourceFile).
 //!
 //! The parts then go into a preprocessing, such process being handled within the [`preproc`] module.
@@ -56,14 +56,16 @@
 //! Using the Pretty emitter mainly revolves on creating a [`PrettyEmitter`] with a given [`DiagnosticEmitContext`]
 //! then simply using the emitter with the [`DiagnosticEmitter`] trait.
 //!
-//! Note that this emitter might require [`SourceFile::complete_lines`](calsc_span::file::SourceFile::complete_lines) when
-//! the lexer is not directly used (because the Pretty emitter might need forward lines).
-//!
 //! See:
 //! - [`PrettyEmitter`]
 //! - [`DiagnosticEmitter`]
 //!
 //!
+
+#![allow(
+    rustdoc::private_intra_doc_links,
+    reason = "This crate will be documented using document-private-items so it is fine"
+)]
 
 use crate::{
     Diagnostic,
@@ -73,7 +75,7 @@ use crate::{
 
 use std::io::Write;
 
-pub mod buff;
+pub(crate) mod buff;
 pub(crate) mod lines;
 pub mod parts;
 pub(crate) mod preproc;

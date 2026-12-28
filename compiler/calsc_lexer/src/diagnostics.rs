@@ -29,15 +29,6 @@ pub enum MissingCharError {
     },
 
     #[code(id = 1, category(error))]
-    #[title = "Missing one of {choices}"]
-    MultiChoice {
-        choices: String,
-
-        #[primary_span]
-        span: SpannedSource,
-    },
-
-    #[code(id = 1, category(error))]
     #[title = "Missing a character / symbol here"]
     None {},
 }
@@ -53,21 +44,4 @@ pub enum ExpectedCharError {
         #[primary_span]
         span: SpannedSource,
     },
-
-    #[code(id = 1, category(error))]
-    #[title = "Expected one of {choices} but got {got}"]
-    MultiChoice { got: char, choices: String },
-
-    #[code(id = 1, category(error))]
-    #[title = "Expected something, got {got}"]
-    UnknownChoice { got: char },
-}
-
-impl ExpectedCharError {
-    pub fn multichoice(got: char, choices: &[&'static str]) -> Self {
-        Self::MultiChoice {
-            got,
-            choices: choices.join(", "),
-        }
-    }
 }

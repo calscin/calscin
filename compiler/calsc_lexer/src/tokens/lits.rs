@@ -32,6 +32,7 @@ pub enum Literal<'file_content> {
     String(PeekableSizedChars<'file_content>),
 }
 
+/// A literal within the lexer that represents an *integer number*.
 #[derive(Debug, PartialEq)]
 pub struct IntLiteral {
     /// The actual value of the literal
@@ -44,6 +45,7 @@ pub struct IntLiteral {
     pub parsed_format: NumberLiteralFormat,
 }
 
+/// A literal within the lexer that represents a *floating number*.
 #[derive(Debug, PartialEq)]
 pub struct FloatingLiteral {
     /// The numerator part of the fraction

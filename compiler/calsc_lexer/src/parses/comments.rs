@@ -6,7 +6,7 @@ use crate::{
     diagnostics::ExpectedCharError,
     iterator::char::LexerCharReader,
     tokens::{Token, TokenKind, comments::Comment, is_terminating_char},
-    try_create_span, try_create_span_begin_end,
+    try_create_span,
 };
 
 /// Parses a comment within the lexer/
@@ -36,19 +36,19 @@ pub fn parse_comment<'contents>(
     if let read = reader.read()
         && read != '/'
     {
-        let span = SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
+        let span = SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
 
         return Err(emit!(delayed ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
     }
 
     let has_bound = reader.read() == '<';
-    let bounds_span = SpannedSource::new(try_create_span(reader.pos().ind, 1)?, reader.f_idx);
+    let bounds_span = SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
 
     let mut has_closed_with_bound = false;
 
     if is_global && has_bound {
         return Err(
-            emit!(delayed GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.ind, 3)?, reader.f_idx), bounds_introduced: bounds_span }),
+            emit!(delayed GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.into(), 3), reader.f_idx), bounds_introduced: bounds_span }),
         );
     }
 
@@ -86,10 +86,9 @@ pub fn parse_comment<'contents>(
     let end = reader.pos();
 
     if has_bound && !has_closed_with_bound {
-        let span = SpannedSource::new(
-            try_create_span_begin_end(start_pos.ind, end.ind)?,
-            reader.f_idx,
-        );
+        let span_sz = end.0 - start_pos.0;
+
+        let span = SpannedSource::new(try_create_span(start_pos.into(), span_sz), reader.f_idx);
 
         return Err(emit!(delayed NoClosingBoundsWStartBoundError { span }));
     }

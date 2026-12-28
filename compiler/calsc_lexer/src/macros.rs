@@ -23,7 +23,6 @@ macro_rules! token_kinds_ty {
         ///
         /// # Handling of parsing
         /// Most non-broad tokens are automatically parsed and handled through a macro, however broad token kinds require a *parser* in order to generate them.
-        /// These parsers are usually witin the [`crate::parses`] module.
         ///
         #[derive(PartialEq, Debug)]
         pub enum TokenKind<'file> {

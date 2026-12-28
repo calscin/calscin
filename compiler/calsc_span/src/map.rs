@@ -56,9 +56,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_load(&mut self, path: PathBuf) -> io::Result<SourceMapFileIdx> {
-        let file = SourceFile::from_file(path)?;
+        let f_idx = SourceMapFileIdx(self.files.len());
 
-        Ok(self.append(file))
+        let file = SourceFile::from_file(path, f_idx)?;
+        self.files.push(file);
+
+        Ok(f_idx)
     }
 
     /// Creates an unamed "file" with the given `str` contents.
@@ -74,29 +77,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let file = SourceFile::from_contents(str);
+        let f_idx = SourceMapFileIdx(self.files.len());
 
-        self.append(file)
-    }
-
-    /// Appends a generic [`SourceFile`] directly within the source map.
-    ///
-    /// # Example
-    /// ```
-    /// use calsc_span::file::SourceFile;
-    /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
-    ///
-    /// let mut map: SourceMap = SourceMap::new();
-    /// let file: SourceFile = SourceFile::from_contents("hello!!".to_string());
-    ///
-    /// let idx: SourceMapFileIdx = map.append(file);
-    /// ```
-    ///
-    pub fn append(&mut self, file: SourceFile) -> SourceMapFileIdx {
-        let idx = SourceMapFileIdx(self.files.len());
+        let file = SourceFile::from_contents(str, f_idx);
         self.files.push(file);
 
-        idx
+        f_idx
     }
 
     /// Obtains an immutable reference to the [`SourceFile`]

@@ -16,7 +16,9 @@ use crate::tokens::lits::Literal;
 /// A token contains a kind and additional data for broad kinds.
 /// Furthermore, [`Token`] also holds some "context" information about the token's position.
 ///
-/// The lifetime `'file` usually refers to the scope of the file's contents, such as the [`Chars`](std::str::Chars) scope if using a [`LexerTokenIterator`](crate::iterator::LexerTokenIterator).
+/// The lifetime `'file` usually refers to the lifetime of the file within the [`SpanContext`](calsc_span::SpanContext) given by
+/// the [`Lexer`](crate::Lexer) (or [`PureLexer`](crate::PureLexer)).
+///
 #[derive(Debug)]
 pub struct Token<'file> {
     /// The kind of token.
@@ -34,6 +36,7 @@ pub struct Token<'file> {
 
 token_kinds_ty!(
     EOF,
+    Error,
 
     NewLine <"\\n"> ['\n'],
     Tab <"\\t"> ['\t'],
