@@ -266,7 +266,7 @@ impl<'a> Iterator for PureLexer<'a> {
                     Some(Ok(tok))
                 } else {
                     let span = SpannedSource::new(
-                        try_create_span(self.char_iter.pos().into(), 1).unwrap(),
+                        try_create_span(self.char_iter.pos().into(), 1),
                         self.char_iter.f_idx,
                     );
 

@@ -38,7 +38,6 @@
 
 use calsc_diagnostics::emit as emit_macro;
 
-use calsc_diagnostics::Diagnosed;
 use calsc_proc_macros::Diagnostic;
 use calsc_span::Span;
 
@@ -67,22 +66,20 @@ pub use lexer::{Lexer, PureLexer};
 )]
 pub(crate) struct WideFileBug {}
 
-pub(crate) fn try_create_span(start: u32, len: u32) -> Diagnosed<Span> {
+/// Attempts creating a [`Span`] given the starting index and the size, if the creation fails
+/// (that no layout fits the given indice and size) emits globally a bug, causing the compiler to
+/// crash.
+///
+/// # Safety
+/// This is safe under the assumption that Lexer files are under 2^32 bytes.
+///
+pub(crate) fn try_create_span(start: u32, len: u32) -> Span {
     let span = Span::new(start, len);
 
     if let Some(span) = span {
-        Ok(span)
+        span
     } else {
-        Err(emit_macro!(global WideFileBug{}))
-    }
-}
-
-pub(crate) fn try_create_span_begin_end(begin: u32, end: u32) -> Diagnosed<Span> {
-    let span = Span::from_start_end(begin, end);
-
-    if let Some(span) = span {
-        Ok(span)
-    } else {
-        Err(emit_macro!(global WideFileBug{}))
+        emit_macro!(global WideFileBug{});
+        unreachable!()
     }
 }

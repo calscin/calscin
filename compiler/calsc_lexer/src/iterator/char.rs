@@ -10,6 +10,7 @@ use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 use crate::{
     iterator::LexerPos,
     tokens::{Token, TokenKind, escape_char_backslash},
+    try_create_span,
 };
 
 /// The reader used to read characters given to the lexer.
@@ -447,7 +448,8 @@ impl<'contents> LexerCharReader<'contents> {
         start: LexerPos,
         end: LexerPos,
     ) -> Token<'contents> {
-        let span = Span::from_start_end(start.into(), end.into()).unwrap(); // TODO: add a compiler bug diagnostic here!
+        let span_sz = end.0 - start.0;
+        let span = try_create_span(start.into(), span_sz);
 
         Token::new(kind, span, self.has_previously_space(start.into()))
     }
