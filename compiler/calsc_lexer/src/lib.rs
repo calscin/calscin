@@ -79,6 +79,6 @@ pub(crate) fn try_create_span(start: u32, len: u32) -> Span {
     if let Some(span) = span {
         span
     } else {
-        emit_macro!(global WideFileBug{});
+        emit_macro!(blind WideFileBug{});
     }
 }

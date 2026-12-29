@@ -17,10 +17,12 @@ macro_rules! diag {
 ///
 #[macro_export]
 macro_rules! emit {
-    (global $prop: expr) => {{
+    (blind $prop: expr) => {{
         calsc_diagnostics::emit::global_emit(&[calsc_diagnostics::diag!($prop)]);
         unreachable!()
     }};
+
+    (unwind $prop: expr) => {{ calsc_diagnostics::DiagOutput::GlobalUnwindAbort(Box::new(diag!($prop))) }};
 
     (local $prop: expr) => {{
         let diag = calsc_diagnostics::diag!($prop);
