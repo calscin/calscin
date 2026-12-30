@@ -27,7 +27,10 @@ pub type StatelessEmitter<'a> = DebugEmitter<'a>;
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
     /// Emits a given selection of diagnostics.
-    fn emit(&self, diag: &[Diagnostic]);
+    fn emit(&self, diag: &Diagnostic);
+
+    /// Obtains the file source held into the emitter.
+    fn file_source<'a>(&self) -> ReadSource<'a>;
 }
 
 /// The *context* of the Diagnostic emitting.
@@ -75,18 +78,31 @@ pub fn global_emit(diags: &[Diagnostic]) {
 }
 
 impl<'a> DiagnosticEmitter for DebugEmitter<'a> {
-    fn emit(&self, diag: &[Diagnostic]) {
+    fn emit(&self, diag: &Diagnostic) {
         println!("{diag:?}")
+    }
+
+    fn file_source<'a>(&self) -> ReadSource<'a> {
+        ReadSource::Empty
     }
 }
 
 impl<'a> DiagnosticEmitter for DiagEmit<'a> {
-    fn emit(&self, diag: &[Diagnostic]) {
+    fn emit(&self, diag: &Diagnostic) {
         match self {
             #[cfg(feature = "pretty_emitter")]
             Self::Pretty(pretty_emitter) => pretty_emitter.emit(diag),
 
             Self::Debug(debug_emitter) => debug_emitter.emit(diag),
+        }
+    }
+
+    fn file_source<'a>(&self) -> ReadSource<'a> {
+        match self {
+            #[cfg(feature = "pretty_emitter")]
+            Self::Pretty(pretty_emitter) => pretty_emitter.file_source(),
+
+            Self::Debug(debug_emit) => debug_emit.file_source(),
         }
     }
 }

@@ -293,7 +293,8 @@ impl<'a> Iterator for Lexer<'a> {
             Err(DiagOutput::HandledLocalAbort) => {}
 
             Err(DiagOutput::GlobalUnwindAbort(diag)) => {
-                panic!("Lexer master recieved filled global abort! Diag: {diag:?}")
+                self.emitter.emit(&[*diag]);
+                unreachable!() // Unreachable because emitter is supposed to exit the program
             }
         }
 

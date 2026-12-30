@@ -67,6 +67,8 @@
     reason = "This crate will be documented using document-private-items so it is fine"
 )]
 
+use calsc_span::ReadSource;
+
 use crate::{
     Diagnostic,
     emit::{DiagnosticEmitContext, DiagnosticEmitter},
@@ -105,13 +107,11 @@ pub struct PrettyEmitter<'ctx> {
 }
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
-    fn emit(&self, diags: &[Diagnostic]) {
+    fn emit(&self, diag: &Diagnostic) {
         let has_global_abort = diags.iter().any(|d| d.is_globally_aborting());
 
-        let prettied_vec: Vec<PrettiedDiagnostic<'_>> = diags
-            .iter()
-            .map(|diag| PrettiedDiagnostic::from_diagnostic(diag, self))
-            .collect();
+        let pretty_diagnostics = Vec::with_capacity(1 + diag.children.len());
+        pretty_diagnostics.push(PrettiedDiagnostic::from_diagnostic(diag, self));
 
         let str = self.render(&prettied_vec, &RenderingConfig::normal());
 
@@ -123,6 +123,10 @@ impl DiagnosticEmitter for PrettyEmitter<'_> {
         if has_global_abort {
             std::process::exit(1);
         }
+    }
+
+    fn file_source<'a>(&self) -> ReadSource<'a> {
+        self.ctx.spans
     }
 }
 
