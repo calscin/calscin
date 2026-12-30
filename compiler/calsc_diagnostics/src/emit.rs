@@ -7,7 +7,7 @@
 
 use std::marker::PhantomData;
 
-use calsc_span::{ReadSource, SpanContext};
+use calsc_span::ReadSource;
 
 use crate::Diagnostic;
 
@@ -30,7 +30,7 @@ pub trait DiagnosticEmitter {
     fn emit(&self, diag: &Diagnostic);
 
     /// Obtains the file source held into the emitter.
-    fn file_source<'a>(&self) -> ReadSource<'a>;
+    fn file_source<'a>(&'a self) -> ReadSource<'a>;
 }
 
 /// The *context* of the Diagnostic emitting.
@@ -66,28 +66,28 @@ impl<'ctx> DiagnosticEmitContext<'ctx> {
     }
 }
 
-/// Emits the given [`Diagnostic`] list globally without using any predefined emitter.
+/// Emits the given [`Diagnostic`] globally without using any predefined emitter.
 /// Please note that this does not work with any Diagnostic containing spans and will cause some panics if
 /// still used with them
-pub fn global_emit(diags: &[Diagnostic]) {
+pub fn global_emit(diag: &Diagnostic) {
     let fake_ctx = DiagnosticEmitContext::new(ReadSource::Empty);
 
     let emitter = StatelessEmitter::new(fake_ctx);
 
-    emitter.emit(diags);
+    emitter.emit(diag);
 }
 
-impl<'a> DiagnosticEmitter for DebugEmitter<'a> {
+impl DiagnosticEmitter for DebugEmitter<'_> {
     fn emit(&self, diag: &Diagnostic) {
         println!("{diag:?}")
     }
 
-    fn file_source<'a>(&self) -> ReadSource<'a> {
+    fn file_source<'a>(&'a self) -> ReadSource<'a> {
         ReadSource::Empty
     }
 }
 
-impl<'a> DiagnosticEmitter for DiagEmit<'a> {
+impl DiagnosticEmitter for DiagEmit<'_> {
     fn emit(&self, diag: &Diagnostic) {
         match self {
             #[cfg(feature = "pretty_emitter")]
@@ -97,7 +97,7 @@ impl<'a> DiagnosticEmitter for DiagEmit<'a> {
         }
     }
 
-    fn file_source<'a>(&self) -> ReadSource<'a> {
+    fn file_source<'a>(&'a self) -> ReadSource<'a> {
         match self {
             #[cfg(feature = "pretty_emitter")]
             Self::Pretty(pretty_emitter) => pretty_emitter.file_source(),

@@ -4,7 +4,7 @@
 
 use std::str::CharIndices;
 
-use calsc_span::{SourceMapFileIdx, Span};
+use calsc_span::SourceMapFileIdx;
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{

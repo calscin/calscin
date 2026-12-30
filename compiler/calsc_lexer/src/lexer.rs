@@ -287,13 +287,13 @@ impl<'a> Iterator for Lexer<'a> {
             Ok(v) => return Some(v),
 
             Err(DiagOutput::PreLocalAbort(diag)) => {
-                self.emitter.emit(&[*diag]);
+                self.emitter.emit(&diag);
             }
 
             Err(DiagOutput::HandledLocalAbort) => {}
 
             Err(DiagOutput::GlobalUnwindAbort(diag)) => {
-                self.emitter.emit(&[*diag]);
+                self.emitter.emit(&diag);
                 unreachable!() // Unreachable because emitter is supposed to exit the program
             }
         }

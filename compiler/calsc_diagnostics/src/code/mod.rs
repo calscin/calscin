@@ -18,6 +18,18 @@ pub struct DiagnosticCode {
 }
 
 impl DiagnosticCode {
+    /// Creates a [`DiagnosticCode`] with the given `code` and `category`.
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_diagnostics::{DiagnosticCode, Category};
+    ///
+    /// let code: DiagnosticCode = DiagnosticCode::new(None, Category::hidden());
+    ///
+    pub const fn new(code: Option<usize>, category: Category) -> DiagnosticCode {
+        Self { code, category }
+    }
+
     /// Creates a [`DiagnosticCode`] with the given `code` and `level`.
     ///
     /// # Example

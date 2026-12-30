@@ -14,7 +14,7 @@
 //! - [`Origin`]
 //!
 
-use std::{collections::HashMap, path::Path, range::Range};
+use std::{borrow::Cow, collections::HashMap, path::Path, range::Range};
 
 use calsc_span::{BytePos, SourceMapFileIdx, SpannedSource};
 
@@ -66,7 +66,7 @@ pub struct EmptyPadding;
 #[derive(Debug, Clone)]
 pub struct Title<'a> {
     pub(crate) code: DiagnosticCode,
-    pub(crate) text: &'a str,
+    pub(crate) text: Cow<'a, str>,
     pub(crate) is_primary: bool,
 }
 
@@ -190,7 +190,7 @@ impl AnnotationKind {
 impl<'a> Title<'a> {
     /// Creates a new [`Title`] given the new `code`, `text` and potentially being a primary title with `is_primary`.
     #[inline]
-    pub const fn new(code: DiagnosticCode, text: &'a str, is_primary: bool) -> Title<'a> {
+    pub const fn new(code: DiagnosticCode, text: Cow<'a, str>, is_primary: bool) -> Title<'a> {
         Self {
             code,
             text,
@@ -203,7 +203,7 @@ impl<'a> Title<'a> {
     pub fn from_diagnostic(diag: &'a Diagnostic) -> Title<'a> {
         Self {
             code: diag.code.clone(),
-            text: &diag.name,
+            text: Cow::from(&diag.name),
             is_primary: true,
         }
     }
@@ -392,44 +392,6 @@ impl<'a> PrettiedDiagnostic<'a> {
     /// Appends the given `part` to the [`PrettiedDiagnostic`].
     pub fn append_part(&mut self, part: Part<'a>) {
         self.parts.push(part);
-    }
-
-    /// Converts a [`Diagnostic`] into a [`PrettiedDiagnostic`].
-    pub fn from_diagnostic(
-        diag: &'a Diagnostic,
-        emit: &'a PrettyEmitter<'a>,
-    ) -> PrettiedDiagnostic<'a> {
-        let title = Title::from_diagnostic(diag);
-        let primary_category = diag.code.category.clone();
-        let mut snippet_map = Snippet::from_diag_spans(&diag.spans, emit);
-
-        let mut parts: Vec<Part<'a>> = Vec::with_capacity(snippet_map.len() + diag.messages.len());
-
-        snippet_map.drain().for_each(|entry| {
-            parts.push(Part::AnnotatedSnippet(entry.1));
-        });
-
-        for message in &diag.messages {
-            parts.push(Part::Text(Text::from_diag_message(message)))
-        }
-
-        for child in &diag.children {
-            let mut child_snippet_map = Snippet::from_diag_spans(&child.spans, emit);
-
-            child_snippet_map
-                .drain()
-                .for_each(|entry| parts.push(Part::AnnotatedSnippet(entry.1)));
-
-            for message in &child.messages {
-                parts.push(Part::Text(Text::from_diag_message(message)))
-            }
-        }
-
-        PrettiedDiagnostic {
-            title,
-            primary_cat: primary_category,
-            parts,
-        }
     }
 }
 

@@ -43,7 +43,7 @@ impl TitleLike for Title<'_> {
     }
 
     fn text(&self) -> &str {
-        self.text
+        &self.text
     }
 }
 

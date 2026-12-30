@@ -297,3 +297,10 @@ impl ChildDiagnostic {
         self
     }
 }
+
+impl DiagnosticMessage {
+    /// Checks if this message has a [`Category`] that comes with a style to display.
+    pub fn has_style(&self) -> bool {
+        !matches!(self.1, Category::Hide | Category::CategoryLess)
+    }
+}

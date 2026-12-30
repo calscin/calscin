@@ -5,10 +5,10 @@
 //! converted into [`AnsiStyle`].
 //!
 
-use crate::Category;
 #[cfg(feature = "ansi_styling")]
 use crate::ansi::AnsiStyle;
 use crate::pretty::rendering::Decoration;
+use crate::{Category, DiagnosticMessage};
 use crate::{Level, ansi::AnsiColor};
 
 /// The given styling presets used within the Pretty emitter.
@@ -246,4 +246,19 @@ impl Level {
             Self::Bug => AnsiStyle::new(AnsiColor::BrightMagenta).bold(true),
         }
     }
+}
+
+pub(crate) fn style_messages(messages: &[DiagnosticMessage]) -> String {
+    messages
+        .iter()
+        .filter_map(|m| {
+            let style = m.1.to_ansi();
+
+            if m.0.is_empty() {
+                None
+            } else {
+                Some(format!("{style}{}{style:#}", m.0))
+            }
+        })
+        .collect()
 }

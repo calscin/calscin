@@ -55,6 +55,7 @@ pub struct SpannedSource {
 /// - A single [`SourceFile`] (borrowed immutably for `'a`)
 /// - Nothing
 ///
+#[derive(Clone)]
 pub enum ReadSource<'a> {
     /// An entire [`SourceMap`]
     Map(&'a SourceMap),
@@ -108,7 +109,7 @@ impl SpanContext {
 
 impl<'a> ReadSource<'a> {
     /// An empty [`ReadSource`], is literally [`ReadSource::Empty`].
-    pub const EMPTY: ReadSource<'_> = ReadSource::Empty;
+    pub const EMPTY: ReadSource<'static> = ReadSource::Empty;
 
     /// Creates a [`ReadSource`] from the given [`SourceMap`] reference.
     pub const fn from_map(map: &'a SourceMap) -> ReadSource<'a> {
