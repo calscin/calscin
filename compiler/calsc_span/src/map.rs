@@ -151,6 +151,7 @@ impl SourceMapFileIdx {
     /// # Safety
     /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
     /// Furthermore, `ind` should fit within an [`u32`].
+    ///
     pub const unsafe fn from(idx: usize) -> SourceMapFileIdx {
         if idx >= u32::MAX as usize {
             panic!("Index doesn't fit within u32 for Span!");
@@ -159,14 +160,21 @@ impl SourceMapFileIdx {
         SourceMapFileIdx(idx as u32)
     }
 
+    /// Create a new [`SourceMapFileIdx`] from the given [`u32`] as the entry indice.
+    ///
+    /// # Safety
+    /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
+    ///
     pub const unsafe fn from_u32(idx: u32) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
     }
 
+    /// Obtains the inner value of the [`SourceMapFileIdx`]
     pub const fn into_u32(self) -> u32 {
         self.0
     }
 
+    /// Obtains the inner value of the [`SourceMapFileIdx`] as an [`usize`].
     pub const fn into_usize(self) -> usize {
         self.0 as usize
     }

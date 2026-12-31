@@ -4,6 +4,7 @@
 
 use calsc_proc_macros::Diagnostic;
 use calsc_span::Span;
+use calsc_utils::str::DisplayJoin;
 
 #[derive(Diagnostic)]
 #[code(id = 1, category(error))]
@@ -34,11 +35,21 @@ pub enum MissingCharError {
 }
 
 #[derive(Diagnostic)]
-pub enum ExpectedCharError {
+pub enum ExpectedCharError<'a> {
     #[code(id = 1, category(error))]
     #[title = "Expected {char} got {got}"]
     SingleChoice {
         char: char,
+        got: char,
+
+        #[primary_span]
+        span: Span,
+    },
+
+    #[code(id = 1, category(error))]
+    #[title = "Expected one of {choices} got {got}"]
+    MultiChoice {
+        choices: DisplayJoin<'a, char>,
         got: char,
 
         #[primary_span]
