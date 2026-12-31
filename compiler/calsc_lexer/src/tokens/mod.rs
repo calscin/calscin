@@ -41,8 +41,7 @@ token_kinds_ty!(
     EOF <"End of File">,
     Error <"???">,
 
-    NewLine <"\\n"> ['\n'],
-    Tab <"\\t"> ['\t'],
+    Whitespace <"whitespace">,
 
     Literal => [Literal<'file>] (val),
     Ident => [Ident<'file>] (val),
@@ -93,13 +92,6 @@ impl<'file> Token<'file> {
 
 impl<'file> TokenKind<'file> {
     /// Checks if the [`TokenKind`] is categorized as being *spacing sugar*.
-    /// `strictly_same_line` determines if the sugar should be forced to stay within **the current line**.
-    ///
-    /// The following kinds are spacing sugar:
-    /// - Tabs `\t`
-    /// - Newlines `\n` (only when `strictly_same_line` is false)
-    ///
-    /// *Spaces themselves aren't tokens and thus do not need to be there*
     ///
     /// Kinds that are marked as *spacing sugar* are naturally skipped within some parsing functions,
     /// allowing for both of these to parse the same on some parsers:
@@ -108,8 +100,8 @@ impl<'file> TokenKind<'file> {
     /// abc // Second
     /// ```
     ///
-    pub fn is_spacing_sugar(&self, strictly_same_line: bool) -> bool {
-        matches!(self, Self::Tab) || strictly_same_line && matches!(self, Self::NewLine)
+    pub fn is_spacing_sugar(&self) -> bool {
+        matches!(self, Self::Whitespace)
     }
 }
 
@@ -174,4 +166,27 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
         '0' => Some('\0'),
         _ => None,
     }
+}
+
+/// Checks if the given [`char`] is considered any kind of whitespace.
+pub const fn is_whitespace(c: char) -> bool {
+    matches!(
+        c,
+        // End-of-line chars
+        | '\u{000A}' // line breaks \n
+             | '\u{000B}' // vertical tab
+             | '\u{000C}' // form feed
+             | '\u{000D}' // carriage return
+             | '\u{0085}' // next line 
+             | '\u{2028}' // LINE SEP 
+             | '\u{2029}' // PARAGRAPH SEP
+
+             // Ignorable code points chars
+             | '\u{200E}' // Left to right mark
+             | '\u{200F}' // Right to left mark
+
+             // Horizontal space
+             | '\u{0009}' // tab (\t)
+             | '\u{0020}' // space
+    )
 }

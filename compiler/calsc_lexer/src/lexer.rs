@@ -9,6 +9,7 @@ use calsc_diagnostics::{
 };
 use calsc_span::{SourceMapFileIdx, file::SourceFile};
 
+use crate::tokens::is_whitespace;
 use crate::{
     diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
@@ -130,11 +131,11 @@ impl<'a> Lexer<'a> {
     ///
     /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
     ///
-    pub fn next_unspaced(&mut self, same_line: bool) -> Option<Token<'a>> {
+    pub fn next_unspaced(&mut self) -> Option<Token<'a>> {
         loop {
             let next = self.next()?;
 
-            if next.kind.is_spacing_sugar(same_line) {
+            if next.kind == TokenKind::Whitespace {
                 continue;
             }
 
@@ -152,7 +153,7 @@ impl<'a> Lexer<'a> {
     ///
     /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
     ///
-    pub fn peek_unspaced(&mut self, same_line: bool) -> Option<Diagnosed<Token<'a>>> {
+    pub fn peek_unspaced(&mut self) -> Option<Diagnosed<Token<'a>>> {
         let mut pure_clone = self.pure_lexer.clone();
 
         loop {
@@ -161,7 +162,7 @@ impl<'a> Lexer<'a> {
                 Err(e) => return Some(Err(e)),
             };
 
-            if next.kind.is_spacing_sugar(same_line) {
+            if next.kind == TokenKind::Whitespace {
                 continue;
             }
 
@@ -221,9 +222,21 @@ impl<'a> Iterator for PureLexer<'a> {
                 Some(Ok(self.char_iter.create_tok(TokenKind::EOF, curr, curr)))
             }
 
-            ' ' => {
-                self.char_iter.read();
-                self.next()
+            c if is_whitespace(c) => {
+                let start = self.char_iter.pos();
+
+                self.char_iter.skip();
+
+                // Peeks onto the next whitespaces to make only one whitespace token per whitespace "group"
+                while is_whitespace(self.char_iter.peek_opt()?) {
+                    self.char_iter.skip();
+                }
+
+                let end = self.char_iter.pos();
+
+                let tok = self.char_iter.create_tok(TokenKind::Whitespace, start, end);
+
+                Some(Ok(tok))
             }
 
             '0'..='9' | '-'
