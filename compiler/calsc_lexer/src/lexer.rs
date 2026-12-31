@@ -7,7 +7,7 @@ use calsc_diagnostics::{
     DiagOutput, Diagnosed,
     emit::{DiagEmit, DiagnosticEmitter},
 };
-use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
+use calsc_span::{SourceMapFileIdx, file::SourceFile};
 
 use crate::{
     diagnostics::InvalidTokenError,
@@ -265,10 +265,8 @@ impl<'a> Iterator for PureLexer<'a> {
 
                     Some(Ok(tok))
                 } else {
-                    let span = SpannedSource::new(
-                        try_create_span(self.char_iter.pos().into(), 1, self.char_iter.f_idx),
-                        self.char_iter.f_idx,
-                    );
+                    let span =
+                        try_create_span(self.char_iter.pos().into(), 1, self.char_iter.f_idx);
 
                     Some(Err(emit!(local InvalidTokenError { span })))
                 }

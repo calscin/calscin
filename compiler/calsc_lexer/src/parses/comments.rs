@@ -1,6 +1,6 @@
 use calsc_diagnostics::{Diagnosed, emit};
 use calsc_proc_macros::Diagnostic;
-use calsc_span::SpannedSource;
+use calsc_span::Span;
 
 use crate::{
     diagnostics::ExpectedCharError,
@@ -36,25 +36,19 @@ pub fn parse_comment<'contents>(
     if let read = reader.read()
         && read != '/'
     {
-        let span = SpannedSource::new(
-            try_create_span(reader.pos().into(), 1, reader.f_idx),
-            reader.f_idx,
-        );
+        let span = try_create_span(reader.pos().into(), 1, reader.f_idx);
 
         return Err(emit!(local ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
     }
 
     let has_bound = reader.read() == '<';
-    let bounds_span = SpannedSource::new(
-        try_create_span(reader.pos().into(), 1, reader.f_idx),
-        reader.f_idx,
-    );
+    let bounds_span = try_create_span(reader.pos().into(), 1, reader.f_idx);
 
     let mut has_closed_with_bound = false;
 
     if is_global && has_bound {
         return Err(
-            emit!(local GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.into(), 3, reader.f_idx), reader.f_idx), bounds_introduced: bounds_span }),
+            emit!(local GlobalCommentWBoundsError { comment_span: try_create_span(start_pos.into(), 3, reader.f_idx), bounds_introduced: bounds_span }),
         );
     }
 
@@ -94,10 +88,7 @@ pub fn parse_comment<'contents>(
     if has_bound && !has_closed_with_bound {
         let span_sz = end.0 - start_pos.0;
 
-        let span = SpannedSource::new(
-            try_create_span(start_pos.into(), span_sz, reader.f_idx),
-            reader.f_idx,
-        );
+        let span = try_create_span(start_pos.into(), span_sz, reader.f_idx);
 
         return Err(emit!(local NoClosingBoundsWStartBoundError { span }));
     }
@@ -118,7 +109,7 @@ pub fn parse_comment<'contents>(
 #[title = "A bounded comment must close with bounds!"]
 pub struct NoClosingBoundsWStartBoundError {
     #[primary_span]
-    pub span: SpannedSource,
+    pub span: Span,
 }
 
 #[derive(Diagnostic)]
@@ -126,8 +117,8 @@ pub struct NoClosingBoundsWStartBoundError {
 #[title = "A global comment cannot have bounds!"]
 pub struct GlobalCommentWBoundsError {
     #[primary_span]
-    pub comment_span: SpannedSource,
+    pub comment_span: Span,
 
     #[ctx_span = "Bounds for the comments were introduced here"]
-    pub bounds_introduced: SpannedSource,
+    pub bounds_introduced: Span,
 }

@@ -16,7 +16,7 @@
 
 use std::{borrow::Cow, collections::HashMap, path::Path, range::Range};
 
-use calsc_span::{BytePos, SourceMapFileIdx, SpannedSource};
+use calsc_span::{BytePos, SourceMapFileIdx, Span};
 
 use crate::{
     Category, Diagnostic, DiagnosticCode,
@@ -246,8 +246,8 @@ impl<'a> Annotation<'a> {
     /// Converts a [`SpanWithLabel`] to an [`Annotation`].
     #[inline]
     pub fn from_span_with_label(span: &'a SpanWithLabel) -> Annotation<'a> {
-        let start = span.span.span.start();
-        let end = span.span.span.end();
+        let start = span.span.start();
+        let end = span.span.end();
 
         Self {
             span: Range { start, end },
@@ -258,9 +258,9 @@ impl<'a> Annotation<'a> {
     }
 
     /// Converts a [`SpannedSource`] to an [`Annotation`].
-    pub fn from_primary_span(span: &'a SpannedSource) -> Annotation<'a> {
-        let start = span.span.start();
-        let end = span.span.end();
+    pub fn from_primary_span(span: &'a Span) -> Annotation<'a> {
+        let start = span.start();
+        let end = span.end();
 
         Self {
             span: Range { start, end },
@@ -271,9 +271,9 @@ impl<'a> Annotation<'a> {
     }
 
     /// Converts a [`SpannedSource`] to an [`Annotation`] with the given [`AnnotationKind].
-    pub fn from_other_span(span: &'a SpannedSource, kind: AnnotationKind) -> Annotation<'a> {
-        let start = span.span.start();
-        let end = span.span.end();
+    pub fn from_other_span(span: &'a Span, kind: AnnotationKind) -> Annotation<'a> {
+        let start = span.start();
+        let end = span.end();
 
         Self {
             span: Range { start, end },
@@ -318,14 +318,14 @@ impl<'a> Snippet<'a> {
         let mut map: HashMap<SourceMapFileIdx, Snippet<'a>> = HashMap::new();
 
         for primary_span in &spans.primary_spans {
-            if let Some(snippet_ref) = map.get_mut(&primary_span.source) {
+            if let Some(snippet_ref) = map.get_mut(&primary_span.source()) {
                 snippet_ref.append_annotation(Annotation::from_primary_span(primary_span));
 
                 // We do not make multiple snippets for a single file for now.
                 continue;
             }
 
-            let file = match emit.ctx.spans.file(primary_span.source) {
+            let file = match emit.ctx.spans.file(primary_span.source()) {
                 Some(file) => file,
                 None => continue, // We skip this file since it doesn't exist for some reason??
             };
@@ -334,22 +334,23 @@ impl<'a> Snippet<'a> {
             let source = &file.contents;
 
             // We first create the snippet
-            let mut snippet = Snippet::new(path, 1.into(), primary_span.source, source, true, true);
+            let mut snippet =
+                Snippet::new(path, 1.into(), primary_span.source(), source, true, true);
             let primary_annotation = Annotation::from_primary_span(primary_span);
 
             // And then add the primary annotation
             snippet.append_annotation(primary_annotation);
 
-            map.insert(primary_span.source, snippet);
+            map.insert(primary_span.source(), snippet);
         }
 
         for span_wl in &spans.spans_with_label {
             let annotation = Annotation::from_span_with_label(span_wl);
 
-            if let Some(snippet_ref) = map.get_mut(&span_wl.span.source) {
+            if let Some(snippet_ref) = map.get_mut(&span_wl.span.source()) {
                 snippet_ref.append_annotation(annotation);
             } else {
-                let file = match emit.ctx.spans.file(span_wl.span.source) {
+                let file = match emit.ctx.spans.file(span_wl.span.source()) {
                     Some(file) => file,
                     None => continue, // We skip this file since it doesn't exist for some reason??
                 };
@@ -359,10 +360,10 @@ impl<'a> Snippet<'a> {
                 let source = &file.contents;
 
                 let mut snippet =
-                    Snippet::new(path, 1.into(), span_wl.span.source, source, true, true);
+                    Snippet::new(path, 1.into(), span_wl.span.source(), source, true, true);
                 snippet.append_annotation(annotation);
 
-                map.insert(span_wl.span.source, snippet);
+                map.insert(span_wl.span.source(), snippet);
             }
         }
 

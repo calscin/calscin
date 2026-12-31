@@ -5,34 +5,29 @@
 
 use calsc_diagnostics::{Diagnosed, emit};
 use calsc_proc_macros::Diagnostic;
-use calsc_span::{SourceMapFileIdx, SpannedSource};
+use calsc_span::SourceMapFileIdx;
+use calsc_span::Span;
 use calsc_utils::str::DisplayJoin;
 
 use super::{Token, TokenKind};
 
 impl<'a> Token<'a> {
-    pub fn expect(&self, kind: &TokenKind<'a>, source: SourceMapFileIdx) -> Diagnosed<&Token<'a>> {
+    pub fn expect(&self, kind: &TokenKind<'a>) -> Diagnosed<&Token<'a>> {
         if &self.kind == kind {
             Ok(self)
         } else {
-            let span = SpannedSource::new(self.span, source);
-
-            Err(emit!(local ExpectedTokenKindError::Single { choice: kind, got: &self.kind, span }))
+            Err(
+                emit!(local ExpectedTokenKindError::Single { choice: kind, got: &self.kind, span: self.span }),
+            )
         }
     }
 
-    pub fn expect_any(
-        &self,
-        kinds: &[TokenKind<'a>],
-        source: SourceMapFileIdx,
-    ) -> Diagnosed<&Token<'a>> {
+    pub fn expect_any(&self, kinds: &[TokenKind<'a>]) -> Diagnosed<&Token<'a>> {
         if kinds.contains(&self.kind) {
             Ok(self)
         } else {
-            let span = SpannedSource::new(self.span, source);
-
             Err(
-                emit!(local ExpectedTokenKindError::Multi { choices: DisplayJoin::from(", ", kinds), got: &self.kind, span }),
+                emit!(local ExpectedTokenKindError::Multi { choices: DisplayJoin::from(", ", kinds), got: &self.kind, span: self.span }),
             )
         }
     }
@@ -47,7 +42,7 @@ pub(crate) enum ExpectedTokenKindError<'a, 'refs> {
         got: &'refs TokenKind<'a>,
 
         #[primary_span]
-        span: SpannedSource,
+        span: Span,
     },
 
     #[code(id = 1, category(error))]
@@ -57,6 +52,6 @@ pub(crate) enum ExpectedTokenKindError<'a, 'refs> {
         got: &'refs TokenKind<'a>,
 
         #[primary_span]
-        span: SpannedSource,
+        span: Span,
     },
 }

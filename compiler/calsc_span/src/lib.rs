@@ -38,6 +38,7 @@ pub struct BytePos(pub(crate) u32);
 
 /// A [`Span`] with a source (usually a source file map indice.)
 #[derive(Debug, Clone)]
+#[deprecated = "Span contains sources already"]
 pub struct SpannedSource {
     /// The inner span.
     pub span: Span,

@@ -3,7 +3,7 @@
 //!
 
 use calsc_proc_macros::Diagnostic;
-use calsc_span::SpannedSource;
+use calsc_span::Span;
 
 #[derive(Diagnostic)]
 #[code(id = 1, category(error))]
@@ -14,7 +14,7 @@ use calsc_span::SpannedSource;
 )]
 pub struct InvalidTokenError {
     #[primary_span]
-    pub span: SpannedSource,
+    pub span: Span,
 }
 
 #[derive(Diagnostic)]
@@ -25,7 +25,7 @@ pub enum MissingCharError {
         choice: char,
 
         #[primary_span]
-        span: SpannedSource,
+        span: Span,
     },
 
     #[code(id = 1, category(error))]
@@ -42,6 +42,6 @@ pub enum ExpectedCharError {
         got: char,
 
         #[primary_span]
-        span: SpannedSource,
+        span: Span,
     },
 }

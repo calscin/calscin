@@ -2,7 +2,7 @@
 //! Definitions related to diagnostics and anything closely related to them.
 //!
 
-use calsc_span::SpannedSource;
+use calsc_span::Span;
 
 #[cfg(feature = "diag_origin_track")]
 use crate::diags::origin::DiagnosticOrigin;
@@ -169,7 +169,7 @@ impl Diagnostic {
     ///     .primary_span(span);
     /// ```
     ///
-    pub fn primary_span(mut self, span: SpannedSource) -> Diagnostic {
+    pub fn primary_span(mut self, span: Span) -> Diagnostic {
         self.spans.push_primary(span);
         self
     }
@@ -267,7 +267,7 @@ impl ChildDiagnostic {
     ///     .primary_span(span);
     /// ```
     ///
-    pub fn primary_span(mut self, primary_span: SpannedSource) -> ChildDiagnostic {
+    pub fn primary_span(mut self, primary_span: Span) -> ChildDiagnostic {
         self.spans.push_primary(primary_span);
         self
     }
