@@ -2,6 +2,9 @@
 //! Definitions related to literal tokens within the lexer.
 //!
 
+use std::fmt::Display;
+use std::fmt::Write;
+
 use calsc_utils::str::PeekableSizedChars;
 
 /// Represents a literal within the lexer. A literal is a "raw value" (like a number or more!)
@@ -139,6 +142,49 @@ impl<'file> PartialEq for Literal<'file> {
                 true
             }
             _ => false,
+        }
+    }
+}
+
+impl Display for IntLiteral {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if !self.positive {
+            f.write_char('-')?;
+        }
+
+        self.value.fmt(f)
+    }
+}
+
+impl Display for FloatingLiteral {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if !self.positive {
+            f.write_char('-')?;
+        }
+
+        let mask = (1 << 64) - 1;
+
+        if (self.denominator & !mask) | (self.numerator & !mask) != 0 {
+            write!(f, "{}/{}", self.numerator, self.denominator)
+        } else {
+            let num = self.numerator as f64;
+            let den = self.denominator as f64;
+
+            let res = num / den;
+
+            res.fmt(f)
+        }
+    }
+}
+
+impl<'a> Display for Literal<'a> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Integer(int) => write!(f, "{int}"),
+            Self::Floating(floating) => write!(f, "{floating}"),
+            Self::Boolean(bool) => write!(f, "{bool}"),
+            Self::Char(char) => write!(f, "'{char}'"),
+            Self::String(str) => write!(f, "\"{str}\""),
         }
     }
 }

@@ -26,6 +26,8 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     type VariantParamsGlue = Option<TokenStreamV2>;
     type VariantGlue = ((VariantBody, VariantParamsGlue), Option<Ident>);
 
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
     // Variant glues
     let variant_glues: Vec<VariantGlue> = match &input.data {
         Data::Struct(_) => vec![(diagnostic_variant_glue(&input, None)?, None)],
@@ -69,7 +71,7 @@ pub(crate) fn diagnostic_derive_macro(input: TokenStream) -> Result<TokenStream,
     };
 
     Ok(quote! {
-        impl calsc_diagnostics::IntoDiagnostic for #name {
+        impl #impl_generics  calsc_diagnostics::IntoDiagnostic for #name #ty_generics #where_clause {
             #[track_caller]
             fn into_diag(self) -> calsc_diagnostics::Diagnostic {
                 #func_body

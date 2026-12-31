@@ -4,7 +4,7 @@
 
 use std::str::CharIndices;
 
-use calsc_span::{SourceMapFileIdx, Span};
+use calsc_span::SourceMapFileIdx;
 use calsc_utils::str::{PeekableChars, PeekableSizedChars};
 
 use crate::{
@@ -449,7 +449,7 @@ impl<'contents> LexerCharReader<'contents> {
         end: LexerPos,
     ) -> Token<'contents> {
         let span_sz = end.0 - start.0;
-        let span = try_create_span(start.into(), span_sz);
+        let span = try_create_span(start.into(), span_sz, self.f_idx);
 
         Token::new(kind, span, self.has_previously_space(start.into()))
     }

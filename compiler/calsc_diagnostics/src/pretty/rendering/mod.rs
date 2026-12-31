@@ -586,9 +586,9 @@ impl<'a> PrettyEmitter<'a> {
                     }
 
                     Ordering::Equal => {
-                        let file = self.ctx.spans.source_map.file(snippet.source_fidx);
-                        let unannot_line =
-                            file.line_str(annotated_lines[annotated_line_idx].line_index + 1);
+                        let unannot_line = annotated_lines[annotated_line_idx]
+                            .next_line
+                            .expect("Expected to have a next line after line!");
 
                         let last_buffer_line_num = buffer.num_lines();
 

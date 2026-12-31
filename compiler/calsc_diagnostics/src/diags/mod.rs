@@ -2,7 +2,7 @@
 //! Definitions related to diagnostics and anything closely related to them.
 //!
 
-use calsc_span::SpannedSource;
+use calsc_span::Span;
 
 #[cfg(feature = "diag_origin_track")]
 use crate::diags::origin::DiagnosticOrigin;
@@ -156,20 +156,19 @@ impl Diagnostic {
     /// # Example
     /// ```no_run
     /// use calsc_diagnostics::{Diagnostic, DiagnosticCode};
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
+    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx};
     ///
     /// let mut ctx = SpanContext::new();
     /// let fidx = ctx.source_map.append_load("test.txt".into())
     ///     .expect("Couldn't load file!");
     ///
-    /// let span: Span = Span::new(0, 25).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
+    /// let span: Span = Span::new(0, 25, fidx).unwrap();
     ///
     /// let diagnostic: Diagnostic = Diagnostic::new(DiagnosticCode::hidden(), "peak title".to_string())
     ///     .primary_span(span);
     /// ```
     ///
-    pub fn primary_span(mut self, span: SpannedSource) -> Diagnostic {
+    pub fn primary_span(mut self, span: Span) -> Diagnostic {
         self.spans.push_primary(span);
         self
     }
@@ -181,14 +180,13 @@ impl Diagnostic {
     /// # Example
     /// ```no_run
     /// use calsc_diagnostics::{Diagnostic, DiagnosticCode, SpanWithLabel};
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
+    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx};
     ///
     /// let mut ctx = SpanContext::new();
     /// let fidx = ctx.source_map.append_load("test.txt".into())
     ///     .expect("Couldn't load file!");
     ///
-    /// let span: Span = Span::new(0, 25).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
+    /// let span: Span = Span::new(0, 25, fidx).unwrap();
     ///
     /// let diagnostic: Diagnostic = Diagnostic::new(DiagnosticCode::hidden(), "peak title".to_string())
     ///     .label_span(SpanWithLabel::new(span, "label :3".to_string()));
@@ -267,7 +265,7 @@ impl ChildDiagnostic {
     ///     .primary_span(span);
     /// ```
     ///
-    pub fn primary_span(mut self, primary_span: SpannedSource) -> ChildDiagnostic {
+    pub fn primary_span(mut self, primary_span: Span) -> ChildDiagnostic {
         self.spans.push_primary(primary_span);
         self
     }
@@ -295,5 +293,12 @@ impl ChildDiagnostic {
     pub fn label_span(mut self, label_span: SpanWithLabel) -> ChildDiagnostic {
         self.spans.push_with_label(label_span);
         self
+    }
+}
+
+impl DiagnosticMessage {
+    /// Checks if this message has a [`Category`] that comes with a style to display.
+    pub fn has_style(&self) -> bool {
+        !matches!(self.1, Category::Hide | Category::CategoryLess)
     }
 }

@@ -5,9 +5,12 @@
 pub mod comments;
 pub mod idents;
 pub mod lits;
+pub mod utils;
+
+use calsc_span::Span;
+use comments::{Comment, CommentBounds, CommentType};
 
 use crate::macros::token_kinds_ty;
-use crate::tokens::comments::Comment;
 use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
 
@@ -35,15 +38,14 @@ pub struct Token<'file> {
 }
 
 token_kinds_ty!(
-    EOF,
-    Error,
+    EOF <"End of File">,
+    Error <"???">,
 
-    NewLine <"\\n"> ['\n'],
-    Tab <"\\t"> ['\t'],
+    Whitespace <"whitespace">,
 
-    Literal => [Literal<'file>],
-    Ident => [Ident<'file>],
-    Comment => [Comment<'file>],
+    Literal => [Literal<'file>] (val),
+    Ident => [Ident<'file>] (val),
+    Comment => [Comment<'file>] (val),
 
     SemiColon <";"> [';'],
     Dot <"."> ['.'],
@@ -84,6 +86,40 @@ impl<'file> Token<'file> {
             kind,
             span,
             has_space_previously,
+        }
+    }
+}
+
+impl<'file> TokenKind<'file> {
+    /// Examples of non-meaningful tokens in order to display some diagnostics.
+    /// This should **not** be used to check if a token is meaningfull
+    pub(crate) const NON_MEANINGFUL_TOKENS: [TokenKind<'static>; 3] = [
+        TokenKind::Whitespace,
+        TokenKind::Comment(Comment {
+            content: "",
+            kind: CommentType::Inlay(CommentBounds::Bounded),
+        }),
+        TokenKind::Comment(Comment {
+            content: "",
+            kind: CommentType::Inlay(CommentBounds::Unbounded),
+        }),
+    ];
+
+    /// Checks if the token is *meaningful* parsing wise.
+    ///
+    /// Non-meaningful tokens are tokens that can be easily discarded by the parsing such as:
+    /// - Whitespaces
+    /// - inlay / inline comments
+    ///
+    pub fn is_meaningful(&self) -> bool {
+        match self {
+            Self::Whitespace => false,
+            Self::Comment(comment)
+                if comment.kind.is_bounded_inlay() || comment.kind.is_unbounded_inlay() =>
+            {
+                false
+            }
+            _ => true,
         }
     }
 }
@@ -151,5 +187,25 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
     }
 }
 
-use calsc_span::Span;
-pub(crate) use parse_token_kind;
+/// Checks if the given [`char`] is considered any kind of whitespace.
+pub const fn is_whitespace(c: char) -> bool {
+    matches!(
+        c,
+        // End-of-line chars
+        | '\u{000A}' // line breaks \n
+             | '\u{000B}' // vertical tab
+             | '\u{000C}' // form feed
+             | '\u{000D}' // carriage return
+             | '\u{0085}' // next line 
+             | '\u{2028}' // LINE SEP 
+             | '\u{2029}' // PARAGRAPH SEP
+
+             // Ignorable code points chars
+             | '\u{200E}' // Left to right mark
+             | '\u{200F}' // Right to left mark
+
+             // Horizontal space
+             | '\u{0009}' // tab (\t)
+             | '\u{0020}' // space
+    )
+}

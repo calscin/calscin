@@ -7,7 +7,7 @@
 
 use std::marker::PhantomData;
 
-use calsc_span::SpanContext;
+use calsc_span::ReadSource;
 
 use crate::Diagnostic;
 
@@ -27,7 +27,10 @@ pub type StatelessEmitter<'a> = DebugEmitter<'a>;
 /// An emitter that can take some [`Diagnostic`] and process them.
 pub trait DiagnosticEmitter {
     /// Emits a given selection of diagnostics.
-    fn emit(&self, diag: &[Diagnostic]);
+    fn emit(&self, diag: &Diagnostic);
+
+    /// Obtains the file source held into the emitter.
+    fn file_source<'a>(&'a self) -> ReadSource<'a>;
 }
 
 /// The *context* of the Diagnostic emitting.
@@ -35,8 +38,8 @@ pub trait DiagnosticEmitter {
 /// such as the source map to convert *Spans* into real file positions.
 ///
 pub struct DiagnosticEmitContext<'ctx> {
-    /// A reference to the span context.
-    pub spans: &'ctx SpanContext,
+    /// A source of source files
+    pub spans: ReadSource<'ctx>,
 }
 
 /// A very simple emitter that simply prints every Diagnostic using the [`Debug`](std::fmt::Debug) trait.
@@ -58,36 +61,48 @@ pub enum DiagEmit<'a> {
 
 impl<'ctx> DiagnosticEmitContext<'ctx> {
     /// Creates a [`DiagnosticEmitContext`] from the given contextes.
-    pub fn new(spans: &'ctx SpanContext) -> DiagnosticEmitContext<'ctx> {
+    pub fn new(spans: ReadSource<'ctx>) -> DiagnosticEmitContext<'ctx> {
         Self { spans }
     }
 }
 
-/// Emits the given [`Diagnostic`] list globally without using any predefined emitter.
+/// Emits the given [`Diagnostic`] globally without using any predefined emitter.
 /// Please note that this does not work with any Diagnostic containing spans and will cause some panics if
 /// still used with them
-pub fn global_emit(diags: &[Diagnostic]) {
-    let fake_span_ctx = SpanContext::new();
-    let fake_ctx = DiagnosticEmitContext::new(&fake_span_ctx);
+pub fn global_emit(diag: &Diagnostic) {
+    let fake_ctx = DiagnosticEmitContext::new(ReadSource::Empty);
 
     let emitter = StatelessEmitter::new(fake_ctx);
 
-    emitter.emit(diags);
+    emitter.emit(diag);
 }
 
-impl<'a> DiagnosticEmitter for DebugEmitter<'a> {
-    fn emit(&self, diag: &[Diagnostic]) {
+impl DiagnosticEmitter for DebugEmitter<'_> {
+    fn emit(&self, diag: &Diagnostic) {
         println!("{diag:?}")
+    }
+
+    fn file_source<'a>(&'a self) -> ReadSource<'a> {
+        ReadSource::Empty
     }
 }
 
-impl<'a> DiagnosticEmitter for DiagEmit<'a> {
-    fn emit(&self, diag: &[Diagnostic]) {
+impl DiagnosticEmitter for DiagEmit<'_> {
+    fn emit(&self, diag: &Diagnostic) {
         match self {
             #[cfg(feature = "pretty_emitter")]
             Self::Pretty(pretty_emitter) => pretty_emitter.emit(diag),
 
             Self::Debug(debug_emitter) => debug_emitter.emit(diag),
+        }
+    }
+
+    fn file_source<'a>(&'a self) -> ReadSource<'a> {
+        match self {
+            #[cfg(feature = "pretty_emitter")]
+            Self::Pretty(pretty_emitter) => pretty_emitter.file_source(),
+
+            Self::Debug(debug_emit) => debug_emit.file_source(),
         }
     }
 }

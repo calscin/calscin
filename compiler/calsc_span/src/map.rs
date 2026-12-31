@@ -9,12 +9,12 @@ use std::{io, path::PathBuf};
 use crate::file::SourceFile;
 
 /// Represents a indice of a [`SourceFile`] within a [`SourceMap`].
-/// This is equivalent and ABI compatible with a [`usize`] altough
+/// This is equivalent and ABI compatible with a [`u32`] altough
 /// instancing one yourself isn't recommended.
 /// Get one using [`SourceMap`] methods.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(transparent)]
-pub struct SourceMapFileIdx(usize);
+pub struct SourceMapFileIdx(u32);
 
 /// The source map.
 /// Container of all [`SourceFile`] and allows their storage within the
@@ -56,7 +56,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_load(&mut self, path: PathBuf) -> io::Result<SourceMapFileIdx> {
-        let f_idx = SourceMapFileIdx(self.files.len());
+        if self.files.len() >= u32::MAX as usize {
+            return Err(io::ErrorKind::QuotaExceeded.into());
+        }
+
+        // SAFETY: Safe because upper "if" checks for self.files.len to be fitting in u32
+        let f_idx = SourceMapFileIdx(self.files.len() as u32);
 
         let file = SourceFile::from_file(path, f_idx)?;
         self.files.push(file);
@@ -73,16 +78,22 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string())
+    ///      .expect("Map too big!");
     /// ```
     ///
-    pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let f_idx = SourceMapFileIdx(self.files.len());
+    pub fn append_str(&mut self, str: String) -> Result<SourceMapFileIdx, ()> {
+        if self.files.len() >= u32::MAX as usize {
+            return Err(());
+        }
+
+        // SAFETY: Safe because upper "if" checks for self.files.len to be fitting in u32
+        let f_idx = SourceMapFileIdx(self.files.len() as u32);
 
         let file = SourceFile::from_contents(str, f_idx);
         self.files.push(file);
 
-        f_idx
+        Ok(f_idx)
     }
 
     /// Obtains an immutable reference to the [`SourceFile`]
@@ -96,13 +107,14 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string())
+    ///      .expect("Map too big!");
     ///
     /// let myfile: &SourceFile = map.file(idx);
     /// ```
     ///
     pub fn file(&self, idx: SourceMapFileIdx) -> &SourceFile {
-        &self.files[idx.0]
+        &self.files[idx.into_usize()]
     }
 
     /// Obtains a mutable reference to the [`SourceFile`]
@@ -116,13 +128,14 @@ impl SourceMap {
     /// use calsc_span::map::{SourceMap, SourceMapFileIdx};
     ///
     /// let mut map: SourceMap = SourceMap::new();
-    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
+    /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string())
+    ///       .expect("Map too big!");
     ///
     /// let myfile: &mut SourceFile = map.file_mut(idx);
     /// ```
     ///
     pub fn file_mut(&mut self, idx: SourceMapFileIdx) -> &mut SourceFile {
-        &mut self.files[idx.0]
+        &mut self.files[idx.into_usize()]
     }
 }
 
@@ -137,7 +150,44 @@ impl SourceMapFileIdx {
     ///
     /// # Safety
     /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
-    pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
+    /// Furthermore, `ind` should fit within an [`u32`].
+    ///
+    pub const unsafe fn from(idx: usize) -> SourceMapFileIdx {
+        if idx >= u32::MAX as usize {
+            panic!("Index doesn't fit within u32 for Span!");
+        }
+
+        SourceMapFileIdx(idx as u32)
+    }
+
+    /// Create a new [`SourceMapFileIdx`] from the given [`u32`] as the entry indice.
+    ///
+    /// # Safety
+    /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
+    ///
+    pub const unsafe fn from_u32(idx: u32) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
+    }
+
+    /// Obtains the inner value of the [`SourceMapFileIdx`]
+    pub const fn into_u32(self) -> u32 {
+        self.0
+    }
+
+    /// Obtains the inner value of the [`SourceMapFileIdx`] as an [`usize`].
+    pub const fn into_usize(self) -> usize {
+        self.0 as usize
+    }
+}
+
+impl From<SourceMapFileIdx> for usize {
+    fn from(value: SourceMapFileIdx) -> Self {
+        value.0 as usize
+    }
+}
+
+impl From<SourceMapFileIdx> for u32 {
+    fn from(value: SourceMapFileIdx) -> Self {
+        value.0
     }
 }

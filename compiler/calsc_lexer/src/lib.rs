@@ -39,7 +39,7 @@
 use calsc_diagnostics::emit as emit_macro;
 
 use calsc_proc_macros::Diagnostic;
-use calsc_span::Span;
+use calsc_span::{SourceMapFileIdx, Span};
 
 pub(crate) mod diagnostics;
 pub mod lexer;
@@ -73,13 +73,12 @@ pub(crate) struct WideFileBug {}
 /// # Safety
 /// This is safe under the assumption that Lexer files are under 2^32 bytes.
 ///
-pub(crate) fn try_create_span(start: u32, len: u32) -> Span {
-    let span = Span::new(start, len);
+pub(crate) fn try_create_span(start: u32, len: u32, source: SourceMapFileIdx) -> Span {
+    let span = Span::new(start, len, source);
 
     if let Some(span) = span {
         span
     } else {
-        emit_macro!(global WideFileBug{});
-        unreachable!()
+        emit_macro!(blind WideFileBug{});
     }
 }

@@ -7,8 +7,12 @@ use calsc_diagnostics::{
     DiagOutput, Diagnosed,
     emit::{DiagEmit, DiagnosticEmitter},
 };
-use calsc_span::{SourceMapFileIdx, SpannedSource, file::SourceFile};
+use calsc_span::{SourceMapFileIdx, file::SourceFile};
+use calsc_utils::str::DisplayJoin;
 
+use crate::diagnostics::MissingTokenError;
+use crate::tokens::is_whitespace;
+use crate::tokens::utils::ExpectedTokenKindError;
 use crate::{
     diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
@@ -119,6 +123,78 @@ impl<'a> Lexer<'a> {
     pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
         self.pure_lexer.peek_n::<N>()
     }
+
+    /// Obtains the next token within the [`Lexer`].
+    /// Errors if there is none.
+    ///
+    pub fn next_d(&mut self) -> Diagnosed<Token<'a>> {
+        let pos = self.pure_lexer.char_iter.pos();
+
+        match self.next() {
+            Some(val) => Ok(val),
+            None => Err(
+                emit!(local MissingTokenError { span: try_create_span(pos.0, 1, self.pure_lexer.char_iter.f_idx)  } ),
+            ),
+        }
+    }
+
+    /// Obtains the next *meaningful* token within the [`Lexer`] if there's one.
+    /// Meaningful tokens are defined within [`TokenKind::is_meaningful`].
+    ///
+    #[inline]
+    pub fn next_meaningful_opt(&mut self) -> Option<Token<'a>> {
+        loop {
+            let next = self.next()?;
+
+            if !next.kind.is_meaningful() {
+                continue;
+            }
+
+            return Some(next);
+        }
+    }
+
+    /// Obtains the next *meaningful* token within the [`Lexer`].
+    /// Errors if there is none.
+    ///
+    #[inline]
+    pub fn next_meaningful(&mut self) -> Diagnosed<Token<'a>> {
+        let pos = self.pure_lexer.char_iter.pos();
+
+        let next = self.peek();
+        let next_meaningful = self.next_meaningful_opt();
+
+        match (next, next_meaningful) {
+            (_, Some(tok)) => Ok(tok),
+            (Some(Ok(tok)), None) => Err(
+                emit!(local ExpectedTokenKindError::InvertedMulti { invalids: DisplayJoin::from(", ", TokenKind::NON_MEANINGFUL_TOKENS.as_slice()), got: &tok.kind, span: tok.span }),
+            ),
+            // Here next_meaningful_opt would already emit lexer parsing diagnostics.
+            (Some(Err(_)), None) | (None, None) => Err(
+                emit!(local MissingTokenError {  span: try_create_span(pos.0, 1, self.pure_lexer.char_iter.f_idx) }),
+            ),
+        }
+    }
+
+    /// Obtains the next *meaningful* token within the [`Lexer`] if there's one without incrementing the iterator.
+    /// Meaningful tokens are defind within [`TokenKind::is_meaningful`].
+    ///
+    pub fn peek_meaningful(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut peek_clone = self.pure_lexer.clone();
+
+        loop {
+            let next = match peek_clone.next()? {
+                Ok(v) => v,
+                Err(err) => return Some(Err(err)),
+            };
+
+            if !next.kind.is_meaningful() {
+                continue;
+            }
+
+            return Some(Ok(next));
+        }
+    }
 }
 
 impl<'a> PureLexer<'a> {
@@ -172,9 +248,23 @@ impl<'a> Iterator for PureLexer<'a> {
                 Some(Ok(self.char_iter.create_tok(TokenKind::EOF, curr, curr)))
             }
 
-            ' ' => {
-                self.char_iter.read();
-                self.next()
+            c if is_whitespace(c) => {
+                let start = self.char_iter.pos();
+
+                self.char_iter.skip();
+
+                // Peeks onto the next whitespaces to make only one whitespace token per whitespace "group"
+                while let Some(peek_char) = self.char_iter.peek_opt()
+                    && is_whitespace(peek_char)
+                {
+                    self.char_iter.skip();
+                }
+
+                let end = self.char_iter.pos();
+
+                let tok = self.char_iter.create_tok(TokenKind::Whitespace, start, end);
+
+                Some(Ok(tok))
             }
 
             '0'..='9' | '-'
@@ -265,12 +355,10 @@ impl<'a> Iterator for PureLexer<'a> {
 
                     Some(Ok(tok))
                 } else {
-                    let span = SpannedSource::new(
-                        try_create_span(self.char_iter.pos().into(), 1),
-                        self.char_iter.f_idx,
-                    );
+                    let span =
+                        try_create_span(self.char_iter.pos().into(), 1, self.char_iter.f_idx);
 
-                    Some(Err(emit!(delayed InvalidTokenError { span })))
+                    Some(Err(emit!(local InvalidTokenError { span })))
                 }
             }
         }
@@ -284,21 +372,26 @@ impl<'a> Iterator for Lexer<'a> {
         let next = self.pure_lexer.next()?;
 
         match next {
-            Ok(v) => Some(v),
+            Ok(v) => return Some(v),
 
-            Err(DiagOutput::Delayed(diag) | DiagOutput::LocalAborted(diag)) => {
-                self.emitter.emit(&[*diag]);
-
-                let curr = self.pure_lexer.char_iter.pos();
-
-                Some(
-                    self.pure_lexer
-                        .char_iter
-                        .create_tok(TokenKind::Error, curr, curr),
-                )
+            Err(DiagOutput::PreLocalAbort(diag)) => {
+                self.emitter.emit(&diag);
             }
 
-            Err(DiagOutput::GlobalAborted) => unreachable!(),
+            Err(DiagOutput::HandledLocalAbort) => {}
+
+            Err(DiagOutput::GlobalUnwindAbort(diag)) => {
+                self.emitter.emit(&diag);
+                unreachable!() // Unreachable because emitter is supposed to exit the program
+            }
         }
+
+        let curr = self.pure_lexer.char_iter.pos();
+
+        Some(
+            self.pure_lexer
+                .char_iter
+                .create_tok(TokenKind::Error, curr, curr),
+        )
     }
 }

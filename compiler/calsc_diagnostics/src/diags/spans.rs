@@ -2,13 +2,13 @@
 //! Definitions related to spans within the Diagnostics.
 //!
 
-use calsc_span::SpannedSource;
+use calsc_span::Span;
 
 /// Represents a Span that has a label.
 #[derive(Debug, Clone)]
 pub struct SpanWithLabel {
     /// The actual span (with a source).
-    pub span: SpannedSource,
+    pub span: Span,
 
     /// The label
     pub label: String,
@@ -17,7 +17,7 @@ pub struct SpanWithLabel {
 /// The container of Spans within a Diagnostic and child Diagnostic.
 #[derive(Debug, Default)]
 pub struct DiagnosticSpans {
-    pub(crate) primary_spans: Vec<SpannedSource>,
+    pub(crate) primary_spans: Vec<Span>,
     pub(crate) spans_with_label: Vec<SpanWithLabel>,
 }
 
@@ -56,7 +56,7 @@ impl DiagnosticSpans {
     /// ```
     ///
     #[inline]
-    pub fn push_primary(&mut self, span: SpannedSource) {
+    pub fn push_primary(&mut self, span: Span) {
         self.primary_spans.push(span);
     }
 
@@ -92,7 +92,7 @@ impl DiagnosticSpans {
     /// ```
     ///
     #[inline]
-    pub fn primary_spans(&self) -> &[SpannedSource] {
+    pub fn primary_spans(&self) -> &[Span] {
         &self.primary_spans
     }
 
@@ -115,7 +115,7 @@ impl DiagnosticSpans {
 impl SpanWithLabel {
     /// Creates a new [`SpanWithLabel`] with the provided `span` and `label`.
     #[inline]
-    pub const fn new(span: SpannedSource, label: String) -> SpanWithLabel {
+    pub const fn new(span: Span, label: String) -> SpanWithLabel {
         Self { span, label }
     }
 }

@@ -2,8 +2,7 @@
 //! Parsing of complex elements within the lexer such as numbers and more.
 //!
 
-use calsc_diagnostics::{Diagnosed, diag_latch, emit};
-use calsc_span::SpannedSource;
+use calsc_diagnostics::{Diagnosed, emit};
 use calsc_utils::str::PeekableSizedChars;
 
 use crate::{
@@ -34,8 +33,6 @@ pub mod num;
 pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     reader: &mut LexerCharReader<'contents>,
 ) -> Diagnosed<Token<'contents>> {
-    diag_latch!({});
-
     let delimiter_char = const { if CHAR_LITERAL { '\'' } else { '\"' } };
 
     let text_start_pos = reader.pos();
@@ -72,26 +69,19 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
         if let Some((char, _)) = content_iter.read_escape_opt(true) {
             lit = Literal::Char(char)
         } else {
-            return Err(emit!(delayed MissingCharError::None{}));
+            return Err(emit!(local MissingCharError::None{}));
         }
     } else {
         lit = Literal::String(content_iter)
     }
 
     if reader.read_opt() != Some(delimiter_char) {
-        let invalid_del_span =
-            SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
+        let invalid_del_span = try_create_span(reader.pos().into(), 1, reader.f_idx);
 
         return Err(
-            emit!(delayed MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),
+            emit!(local MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),
         );
     }
-
-    assert_eq!(
-        reader.read_opt(),
-        Some(delimiter_char),
-        "The text literal was not properly closed using the delimiter"
-    );
 
     let text_lit_end = reader.pos();
 

@@ -36,35 +36,25 @@ pub struct SpanContext {
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);
 
-/// A [`Span`] with a source (usually a source file map indice.)
-#[derive(Debug, Clone)]
-pub struct SpannedSource {
-    /// The inner span.
-    pub span: Span,
+/// Represents a source of [`SourceFile`] that you can only read to.
+/// This exists mostly to allow the lexer to use traditional *Spanned* APIs (such as Diagnostics) even though the Lexer only has access to it's own file
+/// (such behavior might be relayed onto the AST too!).
+///
+/// A source can be one of follows:
+/// - An entire [`SourceMap`] (borrowed immutably for `'a`)
+/// - A single [`SourceFile`] (borrowed immutably for `'a`)
+/// - Nothing
+///
+#[derive(Clone)]
+pub enum ReadSource<'a> {
+    /// An entire [`SourceMap`]
+    Map(&'a SourceMap),
 
-    /// The source
-    pub source: SourceMapFileIdx,
-}
+    /// The source is a single [`SourceFile`]
+    File(&'a SourceFile),
 
-impl SpannedSource {
-    /// Creates a new [`SpannedSource`] based on the given `span` and `source`.
-    ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
-    ///
-    /// let mut ctx = SpanContext::new();
-    /// let fidx = ctx.source_map.append_load("test.txt".into())
-    ///     .expect("Couldn't load file!");
-    ///
-    /// let span: Span = Span::new(0, 15).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
-    /// ```
-    ///
-    #[inline]
-    pub const fn new(span: Span, source: SourceMapFileIdx) -> Self {
-        Self { span, source }
-    }
+    /// The source is nothing
+    Empty,
 }
 
 impl SpanContext {
@@ -82,6 +72,41 @@ impl SpanContext {
     pub const fn new() -> SpanContext {
         Self {
             source_map: SourceMap::new(),
+        }
+    }
+}
+
+impl<'a> ReadSource<'a> {
+    /// An empty [`ReadSource`], is literally [`ReadSource::Empty`].
+    pub const EMPTY: ReadSource<'static> = ReadSource::Empty;
+
+    /// Creates a [`ReadSource`] from the given [`SourceMap`] reference.
+    pub const fn from_map(map: &'a SourceMap) -> ReadSource<'a> {
+        Self::Map(map)
+    }
+
+    /// Creates a [`ReadSource`] from the given singular [`SourceFile`] reference.
+    pub const fn from_file(file: &'a SourceFile) -> ReadSource<'a> {
+        Self::File(file)
+    }
+
+    /// Uses the source to find a [`SourceFile`] contained within it that **has the index `file_idx`**.
+    ///
+    /// A map source will behave like a map, returning [`Some`] if `f_idx` is a valid index, [`None`] if not.
+    /// A file source will only return [`Some`] if the contained file matches the given `f_idx`.
+    /// An empty source always returns [`None`].
+    ///
+    pub fn file(&'a self, file_idx: SourceMapFileIdx) -> Option<&'a SourceFile> {
+        match self {
+            Self::Map(map) => map.files.get(file_idx.into_usize()),
+            Self::File(file) => {
+                if file.file_idx == file_idx {
+                    Some(file)
+                } else {
+                    None
+                }
+            }
+            Self::Empty => None,
         }
     }
 }

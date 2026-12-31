@@ -5,7 +5,7 @@
 use crate::macros::ident_kinds_ty;
 
 ident_kinds_ty!(
-    Generic => [&'file str],
+    Generic => [&'file str] (val),
 
     Fn <"fn"> ["fn"],
     Return <"ret"> ["ret"],
@@ -26,5 +26,3 @@ ident_kinds_ty!(
 
     +Generic
 );
-
-pub(crate) use parse_ident_kind;

@@ -14,9 +14,9 @@
 //! - [`Origin`]
 //!
 
-use std::{collections::HashMap, path::Path, range::Range};
+use std::{borrow::Cow, collections::HashMap, path::Path, range::Range};
 
-use calsc_span::{BytePos, SourceMapFileIdx, SpannedSource};
+use calsc_span::{BytePos, SourceMapFileIdx, Span};
 
 use crate::{
     Category, Diagnostic, DiagnosticCode,
@@ -66,7 +66,7 @@ pub struct EmptyPadding;
 #[derive(Debug, Clone)]
 pub struct Title<'a> {
     pub(crate) code: DiagnosticCode,
-    pub(crate) text: &'a str,
+    pub(crate) text: Cow<'a, str>,
     pub(crate) is_primary: bool,
 }
 
@@ -190,7 +190,7 @@ impl AnnotationKind {
 impl<'a> Title<'a> {
     /// Creates a new [`Title`] given the new `code`, `text` and potentially being a primary title with `is_primary`.
     #[inline]
-    pub const fn new(code: DiagnosticCode, text: &'a str, is_primary: bool) -> Title<'a> {
+    pub const fn new(code: DiagnosticCode, text: Cow<'a, str>, is_primary: bool) -> Title<'a> {
         Self {
             code,
             text,
@@ -203,7 +203,7 @@ impl<'a> Title<'a> {
     pub fn from_diagnostic(diag: &'a Diagnostic) -> Title<'a> {
         Self {
             code: diag.code.clone(),
-            text: &diag.name,
+            text: Cow::from(&diag.name),
             is_primary: true,
         }
     }
@@ -246,8 +246,8 @@ impl<'a> Annotation<'a> {
     /// Converts a [`SpanWithLabel`] to an [`Annotation`].
     #[inline]
     pub fn from_span_with_label(span: &'a SpanWithLabel) -> Annotation<'a> {
-        let start = span.span.span.start();
-        let end = span.span.span.end();
+        let start = span.span.start();
+        let end = span.span.end();
 
         Self {
             span: Range { start, end },
@@ -258,9 +258,9 @@ impl<'a> Annotation<'a> {
     }
 
     /// Converts a [`SpannedSource`] to an [`Annotation`].
-    pub fn from_primary_span(span: &'a SpannedSource) -> Annotation<'a> {
-        let start = span.span.start();
-        let end = span.span.end();
+    pub fn from_primary_span(span: &'a Span) -> Annotation<'a> {
+        let start = span.start();
+        let end = span.end();
 
         Self {
             span: Range { start, end },
@@ -271,9 +271,9 @@ impl<'a> Annotation<'a> {
     }
 
     /// Converts a [`SpannedSource`] to an [`Annotation`] with the given [`AnnotationKind].
-    pub fn from_other_span(span: &'a SpannedSource, kind: AnnotationKind) -> Annotation<'a> {
-        let start = span.span.start();
-        let end = span.span.end();
+    pub fn from_other_span(span: &'a Span, kind: AnnotationKind) -> Annotation<'a> {
+        let start = span.start();
+        let end = span.end();
 
         Self {
             span: Range { start, end },
@@ -313,50 +313,57 @@ impl<'a> Snippet<'a> {
     /// Converts [`DiagnosticSpans`] into a [`Snippet`] map.
     pub fn from_diag_spans(
         spans: &'a DiagnosticSpans,
-        emit: &PrettyEmitter<'a>,
+        emit: &'a PrettyEmitter<'a>,
     ) -> HashMap<SourceMapFileIdx, Snippet<'a>> {
         let mut map: HashMap<SourceMapFileIdx, Snippet<'a>> = HashMap::new();
 
         for primary_span in &spans.primary_spans {
-            if let Some(snippet_ref) = map.get_mut(&primary_span.source) {
+            if let Some(snippet_ref) = map.get_mut(&primary_span.source()) {
                 snippet_ref.append_annotation(Annotation::from_primary_span(primary_span));
 
                 // We do not make multiple snippets for a single file for now.
                 continue;
             }
 
-            let file = emit.ctx.spans.source_map.file(primary_span.source);
+            let file = match emit.ctx.spans.file(primary_span.source()) {
+                Some(file) => file,
+                None => continue, // We skip this file since it doesn't exist for some reason??
+            };
 
             let path: Option<&Path> = file.name.as_deref();
             let source = &file.contents;
 
             // We first create the snippet
-            let mut snippet = Snippet::new(path, 1.into(), primary_span.source, source, true, true);
+            let mut snippet =
+                Snippet::new(path, 1.into(), primary_span.source(), source, true, true);
             let primary_annotation = Annotation::from_primary_span(primary_span);
 
             // And then add the primary annotation
             snippet.append_annotation(primary_annotation);
 
-            map.insert(primary_span.source, snippet);
+            map.insert(primary_span.source(), snippet);
         }
 
         for span_wl in &spans.spans_with_label {
             let annotation = Annotation::from_span_with_label(span_wl);
 
-            if let Some(snippet_ref) = map.get_mut(&span_wl.span.source) {
+            if let Some(snippet_ref) = map.get_mut(&span_wl.span.source()) {
                 snippet_ref.append_annotation(annotation);
             } else {
-                let file = emit.ctx.spans.source_map.file(span_wl.span.source);
+                let file = match emit.ctx.spans.file(span_wl.span.source()) {
+                    Some(file) => file,
+                    None => continue, // We skip this file since it doesn't exist for some reason??
+                };
 
                 let path: Option<&Path> = file.name.as_deref();
 
                 let source = &file.contents;
 
                 let mut snippet =
-                    Snippet::new(path, 1.into(), span_wl.span.source, source, true, true);
+                    Snippet::new(path, 1.into(), span_wl.span.source(), source, true, true);
                 snippet.append_annotation(annotation);
 
-                map.insert(span_wl.span.source, snippet);
+                map.insert(span_wl.span.source(), snippet);
             }
         }
 
@@ -386,44 +393,6 @@ impl<'a> PrettiedDiagnostic<'a> {
     /// Appends the given `part` to the [`PrettiedDiagnostic`].
     pub fn append_part(&mut self, part: Part<'a>) {
         self.parts.push(part);
-    }
-
-    /// Converts a [`Diagnostic`] into a [`PrettiedDiagnostic`].
-    pub fn from_diagnostic(
-        diag: &'a Diagnostic,
-        emit: &PrettyEmitter<'a>,
-    ) -> PrettiedDiagnostic<'a> {
-        let title = Title::from_diagnostic(diag);
-        let primary_category = diag.code.category.clone();
-        let mut snippet_map = Snippet::from_diag_spans(&diag.spans, emit);
-
-        let mut parts: Vec<Part<'a>> = Vec::with_capacity(snippet_map.len() + diag.messages.len());
-
-        snippet_map.drain().for_each(|entry| {
-            parts.push(Part::AnnotatedSnippet(entry.1));
-        });
-
-        for message in &diag.messages {
-            parts.push(Part::Text(Text::from_diag_message(message)))
-        }
-
-        for child in &diag.children {
-            let mut child_snippet_map = Snippet::from_diag_spans(&child.spans, emit);
-
-            child_snippet_map
-                .drain()
-                .for_each(|entry| parts.push(Part::AnnotatedSnippet(entry.1)));
-
-            for message in &child.messages {
-                parts.push(Part::Text(Text::from_diag_message(message)))
-            }
-        }
-
-        PrettiedDiagnostic {
-            title,
-            primary_cat: primary_category,
-            parts,
-        }
     }
 }
 

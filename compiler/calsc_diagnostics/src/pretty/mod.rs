@@ -67,13 +67,17 @@
     reason = "This crate will be documented using document-private-items so it is fine"
 )]
 
+use calsc_span::ReadSource;
+use parts::{Part, Snippet, Text, Title};
+use style::style_messages;
+
 use crate::{
-    Diagnostic,
+    Diagnostic, DiagnosticCode, DiagnosticMessage,
     emit::{DiagnosticEmitContext, DiagnosticEmitter},
     pretty::{parts::PrettiedDiagnostic, rendering::RenderingConfig},
 };
 
-use std::io::Write;
+use std::{borrow::Cow, io::Write};
 
 pub(crate) mod buff;
 pub(crate) mod lines;
@@ -90,11 +94,11 @@ pub(crate) mod title;
 ///
 /// # Example
 /// ```
-/// use calsc_span::{SpanContext};
+/// use calsc_span::{SpanContext, ReadSource};
 /// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
 ///
 /// let span_ctx = SpanContext::new();
-/// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
+/// let emit_ctx = DiagnosticEmitContext::new(ReadSource::from_map(&span_ctx.source_map));
 ///
 /// let pretty = PrettyEmitter::new(emit_ctx);
 /// ```
@@ -105,24 +109,68 @@ pub struct PrettyEmitter<'ctx> {
 }
 
 impl DiagnosticEmitter for PrettyEmitter<'_> {
-    fn emit(&self, diags: &[Diagnostic]) {
-        let has_global_abort = diags.iter().any(|d| d.is_globally_aborting());
+    fn emit(&self, diag: &Diagnostic) {
+        let mut pretty_diagnostics = Vec::with_capacity(1 + diag.children.len());
+        let primary_category = diag.code.category.clone();
+        let mut snippet_map = Snippet::from_diag_spans(&diag.spans, self);
 
-        let prettied_vec: Vec<PrettiedDiagnostic<'_>> = diags
-            .iter()
-            .map(|diag| PrettiedDiagnostic::from_diagnostic(diag, self))
-            .collect();
+        let title = Title::from_diagnostic(diag);
 
-        let str = self.render(&prettied_vec, &RenderingConfig::normal());
+        let mut parts = Vec::with_capacity(snippet_map.len() + diag.messages.len());
+
+        snippet_map.drain().for_each(|entry| {
+            parts.push(Part::AnnotatedSnippet(entry.1));
+        });
+
+        for message in &diag.messages {
+            parts.push(Part::Text(Text::from_diag_message(message)))
+        }
+
+        pretty_diagnostics.push(PrettiedDiagnostic {
+            title,
+            primary_cat: primary_category,
+            parts,
+        });
+
+        for child in &diag.children {
+            let msg = if child.messages.iter().any(|msg| msg.has_style()) {
+                style_messages(&child.messages)
+            } else {
+                collect_messages(&child.messages)
+            };
+
+            let child_title = Title::new(
+                DiagnosticCode::new(None, child.category.clone()),
+                Cow::from(msg),
+                false,
+            );
+
+            let parts = Snippet::from_diag_spans(&child.spans, self)
+                .drain()
+                .map(|(_, snippet)| Part::AnnotatedSnippet(snippet))
+                .collect::<Vec<_>>();
+
+            pretty_diagnostics.push(PrettiedDiagnostic {
+                title: child_title,
+                primary_cat: child.category.clone(),
+                parts,
+            });
+        }
+
+        let str = self.render(&pretty_diagnostics, &RenderingConfig::normal());
 
         std::io::stdout()
             .write_all(str.as_bytes())
             .expect("Couldn't write diagnostic to stdout:");
 
         // If there's at least one diagnostic with a global abort, we shut this compiler down!
-        if has_global_abort {
+        if diag.is_globally_aborting() {
             std::process::exit(1);
         }
+    }
+
+    fn file_source<'a>(&'a self) -> ReadSource<'a> {
+        self.ctx.spans.clone()
     }
 }
 
@@ -131,11 +179,11 @@ impl<'a> PrettyEmitter<'a> {
     ///
     /// # Example
     /// ```
-    /// use calsc_span::{SpanContext};
+    /// use calsc_span::{SpanContext, ReadSource};
     /// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
     ///
     /// let span_ctx = SpanContext::new();
-    /// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
+    /// let emit_ctx = DiagnosticEmitContext::new(ReadSource::from_map(&span_ctx.source_map));
     ///
     /// let pretty = PrettyEmitter::new(emit_ctx);
     /// ```
@@ -214,4 +262,8 @@ pub(crate) fn char_width(ch: char) -> usize {
         '\t' => 4,
         _ => 1,
     }
+}
+
+pub(crate) fn collect_messages(messages: &[DiagnosticMessage]) -> String {
+    messages.iter().map(|msg| msg.0.as_str()).collect()
 }

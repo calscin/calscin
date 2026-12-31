@@ -15,7 +15,7 @@
 //! Currently the prefix is represented as `1` bit.
 //!
 
-use crate::span::Span;
+use crate::{SourceMapFileIdx, span::Span};
 use calsc_utils::bitfield::BitField;
 
 /// Friendly enum to identify the different layouts a [`Span`] can use.
@@ -30,19 +30,19 @@ pub enum SpanLayout {
     ZeroMeta,
 }
 
-/// The *Zero-Metadata* layout.
+/// The *Small File (Len variant)* layout.
 ///
-/// The Zero-Metadata layout is the ideal layout for most common Spans as it allows for close-to ideal
-/// maximum bounds for the starting indice and size (`32` bits for the starting indice and `31` for the size)!
+/// The Zero-Metadata layout is the ideal layout for most common Spans as it allows for up to `32` unique files and up to
+/// `2^26` bytes of length and a starting point of up to `2^32` indices.
 ///
 /// The layout can be represented as such:
 /// ```text
-/// -----------------------------------------------------------
-/// |  PREFIX (1 bit)  |  Len  (31 bits)  |  Start (32 bits)  |
-/// -----------------------------------------------------------
+/// --------------------------------------------------------------------------------------
+/// |  PREFIX (1 bit)  |  Source Indice (5 bits)  |  Len  (26 bits)  |  Start (32 bits)  |
+/// -------------------------------------------------------------------------------------
 /// ```
 ///
-pub struct ZeroMetaLayoutVariant;
+pub struct SmallFileLayoutLenVariant;
 
 impl SpanLayout {
     /// Attempts creating a [`Span`] with the *best effort* layout for the given Span data.
@@ -52,11 +52,14 @@ impl SpanLayout {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::BytePos;
     /// use calsc_span::span::Span;
     /// use calsc_span::span::layout::SpanLayout;
     ///
-    /// let span: Span = SpanLayout::attempt_make(0, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = SpanLayout::attempt_make(0, 5, fidx)
     ///    .expect("Span did not fit in layout!");
     ///
     /// assert_eq!(span.layout(), SpanLayout::ZeroMeta);
@@ -66,17 +69,18 @@ impl SpanLayout {
     /// ```
     ///
     #[inline(always)] // We strictly enforce inlining because we only have one layout.
-    pub const fn attempt_make(start: u32, len: u32) -> Option<Span> {
-        ZeroMetaLayoutVariant::try_new(len, start)
+    pub const fn attempt_make(start: u32, len: u32, source: SourceMapFileIdx) -> Option<Span> {
+        SmallFileLayoutLenVariant::try_new(len, start, source)
     }
 }
 
-impl ZeroMetaLayoutVariant {
+impl SmallFileLayoutLenVariant {
     pub(crate) const PREFIX_VAL: u32 = 0b1;
 
     pub(crate) const PREFIX: BitField = BitField::first(1);
 
-    pub(crate) const LEN: BitField = Self::PREFIX.below(32 - 1);
+    pub(crate) const FILE: BitField = Self::PREFIX.below(5);
+    pub(crate) const LEN: BitField = Self::PREFIX.below(32 - 6);
     pub(crate) const START: BitField = Self::LEN.below(32);
 
     /// Attempts creating a new [`Span`] strictly using only the *Zero-Metadata* layout.
@@ -84,13 +88,15 @@ impl ZeroMetaLayoutVariant {
     /// See [`ZeroMetaLayoutVariant`] for layout details.
     ///
     #[inline]
-    pub const fn try_new(len: u32, start: u32) -> Option<Span> {
-        if Self::LEN.toobig_mask(len) != 0 {
+    pub const fn try_new(len: u32, start: u32, f_idx: SourceMapFileIdx) -> Option<Span> {
+        if (Self::LEN.toobig_mask(len) | Self::FILE.toobig_mask(f_idx.into_u32())) != 0 {
             return None;
         }
 
-        let span_inner =
-            Self::PREFIX.set(Self::PREFIX_VAL) | Self::LEN.set(len) | Self::START.set(start);
+        let span_inner = Self::PREFIX.set(Self::PREFIX_VAL)
+            | Self::FILE.set(f_idx.into_u32())
+            | Self::LEN.set(len)
+            | Self::START.set(start);
 
         Some(Span(span_inner))
     }
@@ -111,5 +117,14 @@ impl ZeroMetaLayoutVariant {
     #[inline(always)]
     pub const fn read_start(span_inner: u64) -> u32 {
         Self::START.get_from_raw_val(span_inner)
+    }
+
+    /// Reads the Source file index of the span assuming a *Zero-Metadata* layout.
+    ///
+    /// See [`ZeroMetaLayoutVariant`] for layout details.
+    ///
+    #[inline(always)]
+    pub const fn read_source(span_inner: u64) -> SourceMapFileIdx {
+        unsafe { SourceMapFileIdx::from_u32(Self::FILE.get_from_raw_val(span_inner)) }
     }
 }
