@@ -7,8 +7,6 @@ pub mod idents;
 pub mod lits;
 pub mod utils;
 
-use std::fmt::Display;
-
 use calsc_span::Span;
 
 use crate::macros::token_kinds_ty;

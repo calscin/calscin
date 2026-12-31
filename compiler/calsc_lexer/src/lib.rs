@@ -36,12 +36,10 @@
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 #![warn(missing_docs)]
 
-use std::fmt::Display;
-
 use calsc_diagnostics::emit as emit_macro;
 
 use calsc_proc_macros::Diagnostic;
-use calsc_span::Span;
+use calsc_span::{SourceMapFileIdx, Span};
 
 pub(crate) mod diagnostics;
 pub mod lexer;
@@ -54,7 +52,6 @@ pub(crate) mod macros;
 // Re-exports
 
 pub use lexer::{Lexer, PureLexer};
-use tokens::TokenKind;
 
 #[derive(Diagnostic)]
 #[code(id = 999, category(bug))]
@@ -76,8 +73,8 @@ pub(crate) struct WideFileBug {}
 /// # Safety
 /// This is safe under the assumption that Lexer files are under 2^32 bytes.
 ///
-pub(crate) fn try_create_span(start: u32, len: u32) -> Span {
-    let span = Span::new(start, len);
+pub(crate) fn try_create_span(start: u32, len: u32, source: SourceMapFileIdx) -> Span {
+    let span = Span::new(start, len, source);
 
     if let Some(span) = span {
         span

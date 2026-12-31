@@ -77,8 +77,10 @@ pub fn parse_text_literal<'contents, const CHAR_LITERAL: bool>(
     }
 
     if reader.read_opt() != Some(delimiter_char) {
-        let invalid_del_span =
-            SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
+        let invalid_del_span = SpannedSource::new(
+            try_create_span(reader.pos().into(), 1, reader.f_idx),
+            reader.f_idx,
+        );
 
         return Err(
             emit!(local MissingCharError::SingleChoice { choice: delimiter_char, span: invalid_del_span }),

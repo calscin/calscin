@@ -5,10 +5,9 @@
 
 use std::mem;
 
-use crate::{
-    BytePos, SourceMapFileIdx,
-    span::layout::{SpanLayout, ZeroMetaLayoutVariantSmolFile},
-};
+use layout::SmallFileLayoutLenVariant;
+
+use crate::{BytePos, SourceMapFileIdx, span::layout::SpanLayout};
 
 pub mod layout;
 
@@ -136,8 +135,8 @@ impl Span {
     ///
     #[inline]
     pub const fn layout(&self) -> SpanLayout {
-        if ZeroMetaLayoutVariantSmolFile::PREFIX.get_from_raw_val(self.0)
-            == ZeroMetaLayoutVariantSmolFile::PREFIX_VAL
+        if SmallFileLayoutLenVariant::PREFIX.get_from_raw_val(self.0)
+            == SmallFileLayoutLenVariant::PREFIX_VAL
         {
             SpanLayout::ZeroMeta
         } else {
@@ -161,7 +160,7 @@ impl Span {
     pub const fn start(self) -> BytePos {
         match self.layout() {
             // Avoid using `.into()` here to preserve const compatibility on stable.
-            SpanLayout::ZeroMeta => BytePos(ZeroMetaLayoutVariantSmolFile::read_start(self.0)),
+            SpanLayout::ZeroMeta => BytePos(SmallFileLayoutLenVariant::read_start(self.0)),
         }
     }
 
@@ -180,7 +179,7 @@ impl Span {
     #[inline]
     pub const fn len(self) -> u32 {
         match self.layout() {
-            SpanLayout::ZeroMeta => ZeroMetaLayoutVariantSmolFile::read_len(self.0),
+            SpanLayout::ZeroMeta => SmallFileLayoutLenVariant::read_len(self.0),
         }
     }
 
@@ -221,7 +220,7 @@ impl Span {
     #[inline]
     pub const fn source(self) -> SourceMapFileIdx {
         match self.layout() {
-            SpanLayout::ZeroMeta => ZeroMetaLayoutVariantSmolFile::read_source(self.0),
+            SpanLayout::ZeroMeta => SmallFileLayoutLenVariant::read_source(self.0),
         }
     }
 
@@ -247,7 +246,7 @@ impl Span {
     ///
     #[inline(always)]
     pub const fn with_start(self, start: BytePos) -> Option<Span> {
-        Self::new(start.0, self.len())
+        Self::new(start.0, self.len(), self.source())
     }
 
     /// Makes a new [`Span`] identical to this one besides a different length (said new length being `len`).
@@ -271,7 +270,7 @@ impl Span {
     ///
     #[inline(always)]
     pub const fn with_len(self, len: BytePos) -> Option<Span> {
-        Self::new(self.start().0, len.0)
+        Self::new(self.start().0, len.0, self.source())
     }
 }
 
@@ -412,8 +411,8 @@ impl Span {
 
         let split_pos = self.start().0 + idx;
 
-        let first = Span::from_start_end(self.start().0, split_pos).unwrap(); // This should be be fine since `first len <= self len`.
-        let second = Span::from_start_end(split_pos, self.end().0).unwrap(); // This should be fine since `second len <= self len`.
+        let first = Span::from_start_end(self.start().0, split_pos, self.source()).unwrap(); // This should be be fine since `first len <= self len`.
+        let second = Span::from_start_end(split_pos, self.end().0, self.source()).unwrap(); // This should be fine since `second len <= self len`.
 
         (first, second)
     }

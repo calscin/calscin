@@ -36,19 +36,25 @@ pub fn parse_comment<'contents>(
     if let read = reader.read()
         && read != '/'
     {
-        let span = SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
+        let span = SpannedSource::new(
+            try_create_span(reader.pos().into(), 1, reader.f_idx),
+            reader.f_idx,
+        );
 
         return Err(emit!(local ExpectedCharError::SingleChoice { char: '/', got: read, span } ));
     }
 
     let has_bound = reader.read() == '<';
-    let bounds_span = SpannedSource::new(try_create_span(reader.pos().into(), 1), reader.f_idx);
+    let bounds_span = SpannedSource::new(
+        try_create_span(reader.pos().into(), 1, reader.f_idx),
+        reader.f_idx,
+    );
 
     let mut has_closed_with_bound = false;
 
     if is_global && has_bound {
         return Err(
-            emit!(local GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.into(), 3), reader.f_idx), bounds_introduced: bounds_span }),
+            emit!(local GlobalCommentWBoundsError { comment_span: SpannedSource::new(try_create_span(start_pos.into(), 3, reader.f_idx), reader.f_idx), bounds_introduced: bounds_span }),
         );
     }
 
@@ -88,7 +94,10 @@ pub fn parse_comment<'contents>(
     if has_bound && !has_closed_with_bound {
         let span_sz = end.0 - start_pos.0;
 
-        let span = SpannedSource::new(try_create_span(start_pos.into(), span_sz), reader.f_idx);
+        let span = SpannedSource::new(
+            try_create_span(start_pos.into(), span_sz, reader.f_idx),
+            reader.f_idx,
+        );
 
         return Err(emit!(local NoClosingBoundsWStartBoundError { span }));
     }

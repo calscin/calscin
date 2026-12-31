@@ -30,19 +30,19 @@ pub enum SpanLayout {
     ZeroMeta,
 }
 
-/// The *Zero-Metadata* layout.
+/// The *Small File (Len variant)* layout.
 ///
-/// The Zero-Metadata layout is the ideal layout for most common Spans as it allows for close-to ideal
-/// maximum bounds for the starting indice and size (`32` bits for the starting indice and `31` for the size)!
+/// The Zero-Metadata layout is the ideal layout for most common Spans as it allows for up to `32` unique files and up to
+/// `2^26` bytes of length and a starting point of up to `2^32` indices.
 ///
 /// The layout can be represented as such:
 /// ```text
-/// -----------------------------------------------------------
-/// |  PREFIX (1 bit)  |  Len  (31 bits)  |  Start (32 bits)  |
-/// -----------------------------------------------------------
+/// --------------------------------------------------------------------------------------
+/// |  PREFIX (1 bit)  |  Source Indice (5 bits)  |  Len  (26 bits)  |  Start (32 bits)  |
+/// -------------------------------------------------------------------------------------
 /// ```
 ///
-pub struct ZeroMetaLayoutVariantSmolFile;
+pub struct SmallFileLayoutLenVariant;
 
 impl SpanLayout {
     /// Attempts creating a [`Span`] with the *best effort* layout for the given Span data.
@@ -67,11 +67,11 @@ impl SpanLayout {
     ///
     #[inline(always)] // We strictly enforce inlining because we only have one layout.
     pub const fn attempt_make(start: u32, len: u32, source: SourceMapFileIdx) -> Option<Span> {
-        ZeroMetaLayoutVariantSmolFile::try_new(len, start, source)
+        SmallFileLayoutLenVariant::try_new(len, start, source)
     }
 }
 
-impl ZeroMetaLayoutVariantSmolFile {
+impl SmallFileLayoutLenVariant {
     pub(crate) const PREFIX_VAL: u32 = 0b1;
 
     pub(crate) const PREFIX: BitField = BitField::first(1);
