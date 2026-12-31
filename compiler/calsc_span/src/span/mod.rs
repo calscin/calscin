@@ -6,8 +6,8 @@
 use std::mem;
 
 use crate::{
-    BytePos,
-    span::layout::{SpanLayout, ZeroMetaLayoutVariant},
+    BytePos, SourceMapFileIdx,
+    span::layout::{SpanLayout, ZeroMetaLayoutVariantSmolFile},
 };
 
 pub mod layout;
@@ -85,8 +85,8 @@ impl Span {
     /// ```
     ///
     #[inline(always)]
-    pub const fn new(start: u32, len: u32) -> Option<Span> {
-        SpanLayout::attempt_make(start, len)
+    pub const fn new(start: u32, len: u32, source: SourceMapFileIdx) -> Option<Span> {
+        SpanLayout::attempt_make(start, len, source)
     }
 
     /// A variant of [`Span::new`] that takes a *start indice* and an *end indice* instead
@@ -108,13 +108,17 @@ impl Span {
     /// ```
     ///
     #[inline]
-    pub const fn from_start_end(mut start: u32, mut end: u32) -> Option<Span> {
+    pub const fn from_start_end(
+        mut start: u32,
+        mut end: u32,
+        source: SourceMapFileIdx,
+    ) -> Option<Span> {
         if start > end {
             mem::swap(&mut start, &mut end);
         }
 
         let len = end - start;
-        Self::new(start, len)
+        Self::new(start, len, source)
     }
 
     /// Obtain the Span layout currently used by the Span as an [`SpanLayout`].
@@ -132,8 +136,8 @@ impl Span {
     ///
     #[inline]
     pub const fn layout(&self) -> SpanLayout {
-        if ZeroMetaLayoutVariant::PREFIX.get_from_raw_val(self.0)
-            == ZeroMetaLayoutVariant::PREFIX_VAL
+        if ZeroMetaLayoutVariantSmolFile::PREFIX.get_from_raw_val(self.0)
+            == ZeroMetaLayoutVariantSmolFile::PREFIX_VAL
         {
             SpanLayout::ZeroMeta
         } else {
@@ -157,7 +161,7 @@ impl Span {
     pub const fn start(self) -> BytePos {
         match self.layout() {
             // Avoid using `.into()` here to preserve const compatibility on stable.
-            SpanLayout::ZeroMeta => BytePos(ZeroMetaLayoutVariant::read_start(self.0)),
+            SpanLayout::ZeroMeta => BytePos(ZeroMetaLayoutVariantSmolFile::read_start(self.0)),
         }
     }
 
@@ -176,7 +180,7 @@ impl Span {
     #[inline]
     pub const fn len(self) -> u32 {
         match self.layout() {
-            SpanLayout::ZeroMeta => ZeroMetaLayoutVariant::read_len(self.0),
+            SpanLayout::ZeroMeta => ZeroMetaLayoutVariantSmolFile::read_len(self.0),
         }
     }
 
@@ -197,6 +201,28 @@ impl Span {
     pub const fn end(self) -> BytePos {
         // Avoid the nightly feature requirement for const `+` operator for BytePos.
         BytePos(self.start().0 + self.len())
+    }
+
+    /// Obtains the source file indice (*within the map*) as a [`SourceMapFileIdx`].
+    ///
+    /// # Example
+    /// ```
+    /// use calsc_span::span::Span;
+    /// use calsc_span::SourceMapFileIdx;
+    ///
+    /// # let f_idx = unsafe { SourceMapFileIdx::from_usize(0) };
+    ///
+    /// let span: Span = Span::new(1, 25, f_idx)
+    ///      .expect("Layout did not fit!");
+    ///
+    /// assert_eq!(span.source(), f_idx);
+    /// ```
+    ///
+    #[inline]
+    pub const fn source(self) -> SourceMapFileIdx {
+        match self.layout() {
+            SpanLayout::ZeroMeta => ZeroMetaLayoutVariantSmolFile::read_source(self.0),
+        }
     }
 
     /// Makes a new [`Span`] identical to this one besides a different

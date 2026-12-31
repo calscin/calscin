@@ -129,7 +129,7 @@ impl<'a> ReadSource<'a> {
     ///
     pub fn file(&'a self, file_idx: SourceMapFileIdx) -> Option<&'a SourceFile> {
         match self {
-            Self::Map(map) => map.files.get(file_idx.inner()),
+            Self::Map(map) => map.files.get(file_idx.into_usize()),
             Self::File(file) => {
                 if file.file_idx == file_idx {
                     Some(file)

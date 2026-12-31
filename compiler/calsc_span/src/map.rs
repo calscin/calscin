@@ -56,7 +56,12 @@ impl SourceMap {
     /// ```
     ///
     pub fn append_load(&mut self, path: PathBuf) -> io::Result<SourceMapFileIdx> {
-        let f_idx = SourceMapFileIdx(self.files.len());
+        if self.files.len() >= u32::MAX as usize {
+            return Err(io::ErrorKind::QuotaExceeded.into());
+        }
+
+        // SAFETY: Safe because upper "if" checks for self.files.len to be fitting in u32
+        let f_idx = SourceMapFileIdx(self.files.len() as u32);
 
         let file = SourceFile::from_file(path, f_idx)?;
         self.files.push(file);
@@ -76,13 +81,18 @@ impl SourceMap {
     /// let idx: SourceMapFileIdx = map.append_str("meow :3".to_string());
     /// ```
     ///
-    pub fn append_str(&mut self, str: String) -> SourceMapFileIdx {
-        let f_idx = SourceMapFileIdx(self.files.len());
+    pub fn append_str(&mut self, str: String) -> Result<SourceMapFileIdx, ()> {
+        if self.files.len() >= u32::MAX as usize {
+            return Err(());
+        }
+
+        // SAFETY: Safe because upper "if" checks for self.files.len to be fitting in u32
+        let f_idx = SourceMapFileIdx(self.files.len() as u32);
 
         let file = SourceFile::from_contents(str, f_idx);
         self.files.push(file);
 
-        f_idx
+        Ok(f_idx)
     }
 
     /// Obtains an immutable reference to the [`SourceFile`]
@@ -102,7 +112,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn file(&self, idx: SourceMapFileIdx) -> &SourceFile {
-        &self.files[idx.into()]
+        &self.files[idx.into_usize()]
     }
 
     /// Obtains a mutable reference to the [`SourceFile`]
@@ -122,7 +132,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn file_mut(&mut self, idx: SourceMapFileIdx) -> &mut SourceFile {
-        &mut self.files[idx.into()]
+        &mut self.files[idx.into_usize()]
     }
 }
 
@@ -138,16 +148,24 @@ impl SourceMapFileIdx {
     /// # Safety
     /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
     /// Furthermore, `ind` should fit within an [`u32`].
-    pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
+    pub const unsafe fn from(idx: usize) -> SourceMapFileIdx {
         if idx >= u32::MAX as usize {
-            panic!("Index {idx} doesn't fit within u32");
+            panic!("Index doesn't fit within u32 for Span!");
         }
 
         SourceMapFileIdx(idx as u32)
     }
 
-    pub unsafe fn from_u32(idx: u32) -> SourceMapFileIdx {
+    pub const unsafe fn from_u32(idx: u32) -> SourceMapFileIdx {
         SourceMapFileIdx(idx)
+    }
+
+    pub const fn into_u32(self) -> u32 {
+        self.0
+    }
+
+    pub const fn into_usize(self) -> usize {
+        self.0 as usize
     }
 }
 
