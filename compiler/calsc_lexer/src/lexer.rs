@@ -169,8 +169,8 @@ impl<'a> Lexer<'a> {
             (Some(Ok(tok)), None) => Err(
                 emit!(local ExpectedTokenKindError::InvertedMulti { invalids: DisplayJoin::from(", ", TokenKind::NON_MEANINGFUL_TOKENS.as_slice()), got: &tok.kind, span: tok.span }),
             ),
-            (Some(Err(e)), None) => Err(e),
-            (None, None) => Err(
+            // Here next_meaningful_opt would already emit lexer parsing diagnostics.
+            (Some(Err(_)), None) | (None, None) => Err(
                 emit!(local MissingTokenError {  span: try_create_span(pos.0, 1, self.pure_lexer.char_iter.f_idx) }),
             ),
         }
@@ -254,7 +254,9 @@ impl<'a> Iterator for PureLexer<'a> {
                 self.char_iter.skip();
 
                 // Peeks onto the next whitespaces to make only one whitespace token per whitespace "group"
-                while is_whitespace(self.char_iter.peek_opt()?) {
+                while let Some(peek_char) = self.char_iter.peek_opt()
+                    && is_whitespace(peek_char)
+                {
                     self.char_iter.skip();
                 }
 

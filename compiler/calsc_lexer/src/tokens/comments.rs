@@ -84,12 +84,16 @@ impl<'contents> Display for Comment<'contents> {
         };
 
         f.write_str(prefix)?;
-        f.write_str("comment: ")?;
+        f.write_str("comment")?;
+
+        if !self.content.is_empty() {
+            f.write_str(": ")?;
+        }
 
         let strip = self.content.trim();
         let stripped = strip.len() >= COMMENT_DISPLAY_MAX_LEN;
 
-        let comment_str = &self.content[..COMMENT_DISPLAY_MAX_LEN];
+        let comment_str = &self.content[..strip.len().min(COMMENT_DISPLAY_MAX_LEN)];
 
         f.write_str(comment_str)?;
 
