@@ -8,9 +8,9 @@ pub mod lits;
 pub mod utils;
 
 use calsc_span::Span;
+use comments::{Comment, CommentBounds, CommentType};
 
 use crate::macros::token_kinds_ty;
-use crate::tokens::comments::Comment;
 use crate::tokens::idents::Ident;
 use crate::tokens::lits::Literal;
 
@@ -91,6 +91,20 @@ impl<'file> Token<'file> {
 }
 
 impl<'file> TokenKind<'file> {
+    /// Examples of non-meaningful tokens in order to display some diagnostics.
+    /// This should **not** be used to check if a token is meaningfull
+    pub(crate) const NON_MEANINGFUL_TOKENS: [TokenKind<'static>; 3] = [
+        TokenKind::Whitespace,
+        TokenKind::Comment(Comment {
+            content: "",
+            kind: CommentType::Inlay(CommentBounds::Bounded),
+        }),
+        TokenKind::Comment(Comment {
+            content: "",
+            kind: CommentType::Inlay(CommentBounds::Unbounded),
+        }),
+    ];
+
     /// Checks if the token is *meaningful* parsing wise.
     ///
     /// Non-meaningful tokens are tokens that can be easily discarded by the parsing such as:

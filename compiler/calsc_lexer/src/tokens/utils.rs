@@ -105,6 +105,16 @@ pub(crate) enum ExpectedTokenKindError<'a, 'refs> {
         #[primary_span]
         span: Span,
     },
+
+    #[code(id = 1, category(error))]
+    #[title = "Expected none of {invalids} but got {got}"]
+    InvertedMulti {
+        invalids: DisplayJoin<'refs, TokenKind<'a>>,
+        got: &'refs TokenKind<'a>,
+
+        #[primary_span]
+        span: Span,
+    },
 }
 
 #[derive(Diagnostic)]

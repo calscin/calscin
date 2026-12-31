@@ -8,8 +8,11 @@ use calsc_diagnostics::{
     emit::{DiagEmit, DiagnosticEmitter},
 };
 use calsc_span::{SourceMapFileIdx, file::SourceFile};
+use calsc_utils::str::DisplayJoin;
 
+use crate::diagnostics::MissingTokenError;
 use crate::tokens::is_whitespace;
+use crate::tokens::utils::ExpectedTokenKindError;
 use crate::{
     diagnostics::InvalidTokenError,
     iterator::char::LexerCharReader,
@@ -121,10 +124,25 @@ impl<'a> Lexer<'a> {
         self.pure_lexer.peek_n::<N>()
     }
 
+    /// Obtains the next token within the [`Lexer`].
+    /// Errors if there is none.
+    ///
+    pub fn next_d(&mut self) -> Diagnosed<Token<'a>> {
+        let pos = self.pure_lexer.char_iter.pos();
+
+        match self.next() {
+            Some(val) => Ok(val),
+            None => Err(
+                emit!(local MissingTokenError { span: try_create_span(pos.0, 1, self.pure_lexer.char_iter.f_idx)  } ),
+            ),
+        }
+    }
+
     /// Obtains the next *meaningful* token within the [`Lexer`] if there's one.
     /// Meaningful tokens are defined within [`TokenKind::is_meaningful`].
     ///
-    pub fn next_meaningful(&mut self) -> Option<Token<'a>> {
+    #[inline]
+    pub fn next_meaningful_opt(&mut self) -> Option<Token<'a>> {
         loop {
             let next = self.next()?;
 
@@ -133,6 +151,28 @@ impl<'a> Lexer<'a> {
             }
 
             return Some(next);
+        }
+    }
+
+    /// Obtains the next *meaningful* token within the [`Lexer`].
+    /// Errors if there is none.
+    ///
+    #[inline]
+    pub fn next_meaningful(&mut self) -> Diagnosed<Token<'a>> {
+        let pos = self.pure_lexer.char_iter.pos();
+
+        let next = self.peek();
+        let next_meaningful = self.next_meaningful_opt();
+
+        match (next, next_meaningful) {
+            (_, Some(tok)) => Ok(tok),
+            (Some(Ok(tok)), None) => Err(
+                emit!(local ExpectedTokenKindError::InvertedMulti { invalids: DisplayJoin::from(", ", TokenKind::NON_MEANINGFUL_TOKENS.as_slice()), got: &tok.kind, span: tok.span }),
+            ),
+            (Some(Err(e)), None) => Err(e),
+            (None, None) => Err(
+                emit!(local MissingTokenError {  span: try_create_span(pos.0, 1, self.pure_lexer.char_iter.f_idx) }),
+            ),
         }
     }
 

@@ -13,13 +13,22 @@ use calsc_utils::str::DisplayJoin;
     msg = "This happens when the lexer encounters an unexpected character that cannot be a part of a lexer token",
     category(info)
 )]
-pub struct InvalidTokenError {
+pub(crate) struct InvalidTokenError {
     #[primary_span]
     pub span: Span,
 }
 
 #[derive(Diagnostic)]
-pub enum MissingCharError {
+#[code(id = 1, category(error))]
+#[title = "Missing lexer token"]
+#[message(msg = "Expected something, got nothing", category(info))]
+pub(crate) struct MissingTokenError {
+    #[primary_span]
+    pub span: Span,
+}
+
+#[derive(Diagnostic)]
+pub(crate) enum MissingCharError {
     #[code(id = 1, category(error))]
     #[title = "Missing {choice} here"]
     SingleChoice {
@@ -35,7 +44,7 @@ pub enum MissingCharError {
 }
 
 #[derive(Diagnostic)]
-pub enum ExpectedCharError<'a> {
+pub(crate) enum ExpectedCharError<'a> {
     #[code(id = 1, category(error))]
     #[title = "Expected {char} got {got}"]
     SingleChoice {
