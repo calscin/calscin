@@ -34,6 +34,8 @@ pub(crate) fn child_diagnostic_derive_macro(input: TokenStream) -> Result<TokenS
         _ => return Err(SynError::new(input.span(), "Unions are not supported!")),
     };
 
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
     let func_body = if let Data::Struct(_) = &input.data {
         &variant_glues[0].0.0
     } else {
@@ -59,7 +61,7 @@ pub(crate) fn child_diagnostic_derive_macro(input: TokenStream) -> Result<TokenS
     };
 
     Ok(quote! {
-        impl calsc_diagnostics::IntoChildDiagnostic for #name {
+        impl #impl_generics  calsc_diagnostics::IntoChildDiagnostic for #name #ty_generics #where_clause {
             fn into_child(&self) -> calsc_diagnostics::ChildDiagnostic {
                 #func_body
             }

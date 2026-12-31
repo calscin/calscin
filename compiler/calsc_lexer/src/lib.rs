@@ -36,6 +36,8 @@
 #![cfg_attr(docsrs, feature(doc_notable_trait))]
 #![warn(missing_docs)]
 
+use std::fmt::Display;
+
 use calsc_diagnostics::emit as emit_macro;
 
 use calsc_proc_macros::Diagnostic;
@@ -52,6 +54,7 @@ pub(crate) mod macros;
 // Re-exports
 
 pub use lexer::{Lexer, PureLexer};
+use tokens::TokenKind;
 
 #[derive(Diagnostic)]
 #[code(id = 999, category(bug))]

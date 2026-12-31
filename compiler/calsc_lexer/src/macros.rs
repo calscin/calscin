@@ -53,6 +53,8 @@ macro_rules! token_kinds_ty {
                 }
             };
         }
+
+        pub(crate) use parse_token_kind;
     };
 
     (@display $entry:ident $fmt:ident <$repr: literal>) => {
@@ -122,6 +124,8 @@ macro_rules! ident_kinds_ty {
                 }
             }
         }
+
+        pub(crate) use parse_ident_kind;
     };
 
     (@display $entry:ident $fmt: ident <$repr: literal>) => {

@@ -7,6 +7,10 @@ pub mod idents;
 pub mod lits;
 pub mod utils;
 
+use std::fmt::Display;
+
+use calsc_span::Span;
+
 use crate::macros::token_kinds_ty;
 use crate::tokens::comments::Comment;
 use crate::tokens::idents::Ident;
@@ -151,7 +155,3 @@ pub const fn escape_char_backslash(char: char) -> Option<char> {
         _ => None,
     }
 }
-
-use calsc_diagnostics::{Diagnosed, emit};
-use calsc_span::Span;
-pub(crate) use parse_token_kind;

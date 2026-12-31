@@ -23,6 +23,8 @@ pub struct PeekableSizedChars<'chars> {
     pub elems_left: usize,
 }
 
+pub struct DisplayJoin<'a, K>(&'static str, &'a [K]);
+
 impl<'chars> PeekableChars<'chars> {
     pub fn peek(&self) -> Option<char> {
         let mut copy = self.inner.clone();
@@ -95,3 +97,37 @@ common_fmt! {[PeekableSizedChars<'chars>] -> 'chars, f, self, {
 common_fmt! {[PeekableChars<'chars>] -> 'chars, f, self, {
   write!(f, "{}", self.inner.as_str())
 }}
+
+impl<'a, K: Display> DisplayJoin<'a, K> {
+    pub fn from(seperator: &'static str, elems: &'a [K]) -> DisplayJoin<'a, K> {
+        Self(seperator, elems)
+    }
+}
+
+impl<'a, A: Display> Display for DisplayJoin<'a, A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, elem) in self.1.iter().enumerate() {
+            elem.fmt(f)?;
+
+            if i < self.1.len() - 1 {
+                f.write_str(self.0)?;
+            }
+        }
+
+        Ok(())
+    }
+}
+
+impl<'a, A: Debug> Debug for DisplayJoin<'a, A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, elem) in self.1.iter().enumerate() {
+            elem.fmt(f)?;
+
+            if i < self.1.len() - 1 {
+                f.write_str(self.0)?;
+            }
+        }
+
+        Ok(())
+    }
+}
