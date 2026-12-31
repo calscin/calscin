@@ -19,7 +19,7 @@ macro_rules! token_kinds_ty {
         ///
         /// Said broad token kinds contain additional data from the kind, these include things like the literal's value or the string's text.
         ///
-        /// There currently are **two** broad token kinds: [`TokenKind::Ident`] and [`TokenKind::Literal`].
+        /// There currently are **three** broad token kinds: [`TokenKind::Ident`], [`TokenKind::Literal`] and [`TokenKind::Comment`].
         ///
         /// # Handling of parsing
         /// Most non-broad tokens are automatically parsed and handled through a macro, however broad token kinds require a *parser* in order to generate them.

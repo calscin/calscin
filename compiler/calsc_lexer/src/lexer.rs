@@ -119,6 +119,55 @@ impl<'a> Lexer<'a> {
     pub fn peek_n<const N: usize>(&self) -> Option<Diagnosed<Token<'a>>> {
         self.pure_lexer.peek_n::<N>()
     }
+
+    /// Obtains the next [`Token`] if there's one, that isn't **spacing sugar**.
+    /// Spacing sugar is defined [here](TokenKind::is_spacing_sugar).
+    ///
+    /// # Returns
+    /// Returns [`None`] if there wasn't any *non-spacing sugar* token.
+    ///
+    /// Returns [`Err`] if there was an error within any intermediate (or last) tokens.
+    ///
+    /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
+    ///
+    pub fn next_unspaced(&mut self, same_line: bool) -> Option<Token<'a>> {
+        loop {
+            let next = self.next()?;
+
+            if next.kind.is_spacing_sugar(same_line) {
+                continue;
+            }
+
+            return Some(next);
+        }
+    }
+
+    /// Obtains the [`Token`] if there's one, that isn't **spacing sugar**.
+    /// Spacing sugar is defined [here](TokenKind::is_spacing_sugar).
+    ///
+    /// # Returns
+    /// Returns [`None`] if there wasn't any *non-spacing sugar* token.
+    ///
+    /// Returns [`Err`] if there was an error within any intermediate (or last) tokens.
+    ///
+    /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
+    ///
+    pub fn peek_unspaced(&mut self, same_line: bool) -> Option<Diagnosed<Token<'a>>> {
+        let mut pure_clone = self.pure_lexer.clone();
+
+        loop {
+            let next = match pure_clone.next()? {
+                Ok(val) => val,
+                Err(e) => return Some(Err(e)),
+            };
+
+            if next.kind.is_spacing_sugar(same_line) {
+                continue;
+            }
+
+            return Some(Ok(next));
+        }
+    }
 }
 
 impl<'a> PureLexer<'a> {

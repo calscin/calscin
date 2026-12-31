@@ -91,6 +91,28 @@ impl<'file> Token<'file> {
     }
 }
 
+impl<'file> TokenKind<'file> {
+    /// Checks if the [`TokenKind`] is categorized as being *spacing sugar*.
+    /// `strictly_same_line` determines if the sugar should be forced to stay within **the current line**.
+    ///
+    /// The following kinds are spacing sugar:
+    /// - Tabs `\t`
+    /// - Newlines `\n` (only when `strictly_same_line` is false)
+    ///
+    /// *Spaces themselves aren't tokens and thus do not need to be there*
+    ///
+    /// Kinds that are marked as *spacing sugar* are naturally skipped within some parsing functions,
+    /// allowing for both of these to parse the same on some parsers:
+    /// ```text
+    /// a       b       c // First
+    /// abc // Second
+    /// ```
+    ///
+    pub fn is_spacing_sugar(&self, strictly_same_line: bool) -> bool {
+        matches!(self, Self::Tab) || strictly_same_line && matches!(self, Self::NewLine)
+    }
+}
+
 /// Determines if the given `char` is a character that terminates most parsing in the lexer (such as string parsing, number parsing or more).
 /// These "terminating" chars being currently the following:
 /// - ```\n```
