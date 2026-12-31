@@ -94,11 +94,11 @@ pub(crate) mod title;
 ///
 /// # Example
 /// ```
-/// use calsc_span::{SpanContext};
+/// use calsc_span::{SpanContext, ReadSource};
 /// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
 ///
 /// let span_ctx = SpanContext::new();
-/// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
+/// let emit_ctx = DiagnosticEmitContext::new(ReadSource::from_map(&span_ctx.source_map));
 ///
 /// let pretty = PrettyEmitter::new(emit_ctx);
 /// ```
@@ -179,11 +179,11 @@ impl<'a> PrettyEmitter<'a> {
     ///
     /// # Example
     /// ```
-    /// use calsc_span::{SpanContext};
+    /// use calsc_span::{SpanContext, ReadSource};
     /// use calsc_diagnostics::{emit::DiagnosticEmitContext, pretty::PrettyEmitter};
     ///
     /// let span_ctx = SpanContext::new();
-    /// let emit_ctx = DiagnosticEmitContext::new(&span_ctx);
+    /// let emit_ctx = DiagnosticEmitContext::new(ReadSource::from_map(&span_ctx.source_map));
     ///
     /// let pretty = PrettyEmitter::new(emit_ctx);
     /// ```

@@ -156,14 +156,13 @@ impl Diagnostic {
     /// # Example
     /// ```no_run
     /// use calsc_diagnostics::{Diagnostic, DiagnosticCode};
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
+    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx};
     ///
     /// let mut ctx = SpanContext::new();
     /// let fidx = ctx.source_map.append_load("test.txt".into())
     ///     .expect("Couldn't load file!");
     ///
-    /// let span: Span = Span::new(0, 25).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
+    /// let span: Span = Span::new(0, 25, fidx).unwrap();
     ///
     /// let diagnostic: Diagnostic = Diagnostic::new(DiagnosticCode::hidden(), "peak title".to_string())
     ///     .primary_span(span);
@@ -181,14 +180,13 @@ impl Diagnostic {
     /// # Example
     /// ```no_run
     /// use calsc_diagnostics::{Diagnostic, DiagnosticCode, SpanWithLabel};
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
+    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx};
     ///
     /// let mut ctx = SpanContext::new();
     /// let fidx = ctx.source_map.append_load("test.txt".into())
     ///     .expect("Couldn't load file!");
     ///
-    /// let span: Span = Span::new(0, 25).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
+    /// let span: Span = Span::new(0, 25, fidx).unwrap();
     ///
     /// let diagnostic: Diagnostic = Diagnostic::new(DiagnosticCode::hidden(), "peak title".to_string())
     ///     .label_span(SpanWithLabel::new(span, "label :3".to_string()));

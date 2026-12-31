@@ -36,17 +36,6 @@ pub struct SpanContext {
 #[repr(transparent)]
 pub struct BytePos(pub(crate) u32);
 
-/// A [`Span`] with a source (usually a source file map indice.)
-#[derive(Debug, Clone)]
-#[deprecated = "Span contains sources already"]
-pub struct SpannedSource {
-    /// The inner span.
-    pub span: Span,
-
-    /// The source
-    pub source: SourceMapFileIdx,
-}
-
 /// Represents a source of [`SourceFile`] that you can only read to.
 /// This exists mostly to allow the lexer to use traditional *Spanned* APIs (such as Diagnostics) even though the Lexer only has access to it's own file
 /// (such behavior might be relayed onto the AST too!).
@@ -66,27 +55,6 @@ pub enum ReadSource<'a> {
 
     /// The source is nothing
     Empty,
-}
-
-impl SpannedSource {
-    /// Creates a new [`SpannedSource`] based on the given `span` and `source`.
-    ///
-    /// # Example
-    /// ```no_run
-    /// use calsc_span::{Span, SpanContext, map::SourceMapFileIdx, SpannedSource};
-    ///
-    /// let mut ctx = SpanContext::new();
-    /// let fidx = ctx.source_map.append_load("test.txt".into())
-    ///     .expect("Couldn't load file!");
-    ///
-    /// let span: Span = Span::new(0, 15).unwrap();
-    /// let span: SpannedSource = SpannedSource::new(span, fidx);
-    /// ```
-    ///
-    #[inline]
-    pub const fn new(span: Span, source: SourceMapFileIdx) -> Self {
-        Self { span, source }
-    }
 }
 
 impl SpanContext {

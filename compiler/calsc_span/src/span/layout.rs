@@ -52,11 +52,14 @@ impl SpanLayout {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::BytePos;
     /// use calsc_span::span::Span;
     /// use calsc_span::span::layout::SpanLayout;
     ///
-    /// let span: Span = SpanLayout::attempt_make(0, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = SpanLayout::attempt_make(0, 5, fidx)
     ///    .expect("Span did not fit in layout!");
     ///
     /// assert_eq!(span.layout(), SpanLayout::ZeroMeta);

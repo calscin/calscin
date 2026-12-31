@@ -62,24 +62,31 @@ impl Span {
     ///
     /// # Examples
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::BytePos;
     /// use calsc_span::span::Span;
     /// use calsc_span::span::layout::SpanLayout;
     ///
-    /// let span: Span = Span::new(0, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(0, 5, fidx)
     ///     .expect("Span did not fit in layout!");
     ///
     /// assert_eq!(span.layout(), SpanLayout::ZeroMeta);
     /// assert_eq!(span.start(), 0.into());
     /// assert_eq!(span.end(), 5.into());
     /// assert_eq!(span.len(), 5);
+    /// assert_eq!(span.source(), fidx);
     /// ```
     ///
     /// ```should_panic
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
     /// // This is obviously too big and will panic.
-    /// let span: Span = Span::new(0, u32::MAX)
+    /// let span: Span = Span::new(0, u32::MAX, fidx)
     ///     .expect("Span did not fit layout!");
     /// ```
     ///
@@ -93,12 +100,15 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::BytePos;
     /// use calsc_span::span::Span;
     /// use calsc_span::span::layout::SpanLayout;
     ///
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
     /// // Matches from indice 2 to 5
-    /// let span: Span = Span::from_start_end(2, 5)
+    /// let span: Span = Span::from_start_end(2, 5, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.start(), 2.into());
@@ -124,10 +134,13 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     /// use calsc_span::span::layout::SpanLayout;
     ///
-    /// let span: Span = Span::new(1, 9)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(1, 9, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.layout(), SpanLayout::ZeroMeta);
@@ -148,9 +161,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(12, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(12, 5, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.start(), 12.into());
@@ -168,9 +184,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(1, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(1, 5, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.len(), 5);
@@ -187,10 +206,13 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     /// use calsc_span::BytePos;
     ///
-    /// let span: Span = Span::new(1, 25)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(1, 25, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.end(), 26.into());
@@ -209,7 +231,7 @@ impl Span {
     /// use calsc_span::span::Span;
     /// use calsc_span::SourceMapFileIdx;
     ///
-    /// # let f_idx = unsafe { SourceMapFileIdx::from_usize(0) };
+    /// # let f_idx = unsafe { SourceMapFileIdx::from(0) };
     ///
     /// let span: Span = Span::new(1, 25, f_idx)
     ///      .expect("Layout did not fit!");
@@ -229,9 +251,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(1, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(1, 5, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.start(), 1.into());
@@ -253,9 +278,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(1, 5)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(1, 5, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert_eq!(span.start(), 1.into());
@@ -279,9 +307,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(5, 0)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(5, 0, fidx)
     ///     .expect("Layout did not fit!");
     ///
     /// assert!(span.is_empty());
@@ -306,12 +337,15 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let self_span: Span = Span::new(0, 35)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let self_span: Span = Span::new(0, 35, fidx)
     ///     .expect("Did not fit!");
     ///
-    /// let other_span: Span = Span::new(7, 23)
+    /// let other_span: Span = Span::new(7, 23, fidx)
     ///     .expect("Did not fit!");
     ///
     /// assert!(self_span.contains(other_span));
@@ -337,12 +371,15 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let self_span: Span = Span::new(0, 9)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let self_span: Span = Span::new(0, 9, fidx)
     ///     .expect("Did not fit!");
     ///
-    /// let other_span: Span = Span::new(8, 11)
+    /// let other_span: Span = Span::new(8, 11, fidx)
     ///     .expect("Did not fit!");
     ///
     /// assert!(self_span.overlaps(other_span));
@@ -368,12 +405,15 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let self_span: Span = Span::new(0, 7)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let self_span: Span = Span::new(0, 7, fidx)
     ///     .expect("Did not fit!");
     ///
-    /// let other_span: Span = Span::new(7, 11)
+    /// let other_span: Span = Span::new(7, 11, fidx)
     ///     .expect("Did not fit!");
     ///
     /// assert!(self_span.overlaps_or_adjacent(other_span));
@@ -391,9 +431,12 @@ impl Span {
     ///
     /// # Example
     /// ```
+    /// # use calsc_span::SourceMapFileIdx;
     /// use calsc_span::span::Span;
     ///
-    /// let span: Span = Span::new(0, 12)
+    /// # let fidx = unsafe { SourceMapFileIdx::from(0) };
+    ///
+    /// let span: Span = Span::new(0, 12, fidx)
     ///      .expect("Did not fit!");
     ///
     /// let (first_span, second_span) = span.split_at(5);
