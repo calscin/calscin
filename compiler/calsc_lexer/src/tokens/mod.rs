@@ -91,17 +91,22 @@ impl<'file> Token<'file> {
 }
 
 impl<'file> TokenKind<'file> {
-    /// Checks if the [`TokenKind`] is categorized as being *spacing sugar*.
+    /// Checks if the token is *meaningful* parsing wise.
     ///
-    /// Kinds that are marked as *spacing sugar* are naturally skipped within some parsing functions,
-    /// allowing for both of these to parse the same on some parsers:
-    /// ```text
-    /// a       b       c // First
-    /// abc // Second
-    /// ```
+    /// Non-meaningful tokens are tokens that can be easily discarded by the parsing such as:
+    /// - Whitespaces
+    /// - inlay / inline comments
     ///
-    pub fn is_spacing_sugar(&self) -> bool {
-        matches!(self, Self::Whitespace)
+    pub fn is_meaningful(&self) -> bool {
+        match self {
+            Self::Whitespace => false,
+            Self::Comment(comment)
+                if comment.kind.is_bounded_inlay() || comment.kind.is_unbounded_inlay() =>
+            {
+                false
+            }
+            _ => true,
+        }
     }
 }
 

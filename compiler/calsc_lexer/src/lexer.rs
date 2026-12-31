@@ -121,21 +121,14 @@ impl<'a> Lexer<'a> {
         self.pure_lexer.peek_n::<N>()
     }
 
-    /// Obtains the next [`Token`] if there's one, that isn't **spacing sugar**.
-    /// Spacing sugar is defined [here](TokenKind::is_spacing_sugar).
+    /// Obtains the next *meaningful* token within the [`Lexer`] if there's one.
+    /// Meaningful tokens are defined within [`TokenKind::is_meaningful`].
     ///
-    /// # Returns
-    /// Returns [`None`] if there wasn't any *non-spacing sugar* token.
-    ///
-    /// Returns [`Err`] if there was an error within any intermediate (or last) tokens.
-    ///
-    /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
-    ///
-    pub fn next_unspaced(&mut self) -> Option<Token<'a>> {
+    pub fn next_meaningful(&mut self) -> Option<Token<'a>> {
         loop {
             let next = self.next()?;
 
-            if next.kind == TokenKind::Whitespace {
+            if !next.kind.is_meaningful() {
                 continue;
             }
 
@@ -143,26 +136,19 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Obtains the [`Token`] if there's one, that isn't **spacing sugar**.
-    /// Spacing sugar is defined [here](TokenKind::is_spacing_sugar).
+    /// Obtains the next *meaningful* token within the [`Lexer`] if there's one without incrementing the iterator.
+    /// Meaningful tokens are defind within [`TokenKind::is_meaningful`].
     ///
-    /// # Returns
-    /// Returns [`None`] if there wasn't any *non-spacing sugar* token.
-    ///
-    /// Returns [`Err`] if there was an error within any intermediate (or last) tokens.
-    ///
-    /// Returns [`Ok`] with the next *non-spacing sugar* token if there's a **parsed** one.
-    ///
-    pub fn peek_unspaced(&mut self) -> Option<Diagnosed<Token<'a>>> {
-        let mut pure_clone = self.pure_lexer.clone();
+    pub fn peek_meaningful(&self) -> Option<Diagnosed<Token<'a>>> {
+        let mut peek_clone = self.pure_lexer.clone();
 
         loop {
-            let next = match pure_clone.next()? {
-                Ok(val) => val,
-                Err(e) => return Some(Err(e)),
+            let next = match peek_clone.next()? {
+                Ok(v) => v,
+                Err(err) => return Some(Err(err)),
             };
 
-            if next.kind == TokenKind::Whitespace {
+            if !next.kind.is_meaningful() {
                 continue;
             }
 
