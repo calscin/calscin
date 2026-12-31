@@ -9,12 +9,12 @@ use std::{io, path::PathBuf};
 use crate::file::SourceFile;
 
 /// Represents a indice of a [`SourceFile`] within a [`SourceMap`].
-/// This is equivalent and ABI compatible with a [`usize`] altough
+/// This is equivalent and ABI compatible with a [`u32`] altough
 /// instancing one yourself isn't recommended.
 /// Get one using [`SourceMap`] methods.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(transparent)]
-pub struct SourceMapFileIdx(usize);
+pub struct SourceMapFileIdx(u32);
 
 /// The source map.
 /// Container of all [`SourceFile`] and allows their storage within the
@@ -102,7 +102,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn file(&self, idx: SourceMapFileIdx) -> &SourceFile {
-        &self.files[idx.0]
+        &self.files[idx.into()]
     }
 
     /// Obtains a mutable reference to the [`SourceFile`]
@@ -122,7 +122,7 @@ impl SourceMap {
     /// ```
     ///
     pub fn file_mut(&mut self, idx: SourceMapFileIdx) -> &mut SourceFile {
-        &mut self.files[idx.0]
+        &mut self.files[idx.into()]
     }
 }
 
@@ -137,11 +137,28 @@ impl SourceMapFileIdx {
     ///
     /// # Safety
     /// `ind` should refer to a valid [`SourceMap`] indice. Otherwise would cause panics.
+    /// Furthermore, `ind` should fit within an [`u32`].
     pub unsafe fn from(idx: usize) -> SourceMapFileIdx {
-        SourceMapFileIdx(idx)
+        if idx >= u32::MAX as usize {
+            panic!("Index {idx} doesn't fit within u32");
+        }
+
+        SourceMapFileIdx(idx as u32)
     }
 
-    pub(crate) fn inner(self) -> usize {
-        self.0
+    pub unsafe fn from_u32(idx: u32) -> SourceMapFileIdx {
+        SourceMapFileIdx(idx)
+    }
+}
+
+impl From<SourceMapFileIdx> for usize {
+    fn from(value: SourceMapFileIdx) -> Self {
+        value.0 as usize
+    }
+}
+
+impl From<SourceMapFileIdx> for u32 {
+    fn from(value: SourceMapFileIdx) -> Self {
+        value.0
     }
 }
